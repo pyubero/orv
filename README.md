@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: early development.** Issues, milestones and history work from the terminal. Questions, Git links, the dashboard, reports, `--json` and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
+> **Status: early development.** Issues, milestones and history work from the terminal. Questions, Git links, the dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
 
 ## Why
 
@@ -72,9 +72,9 @@ Everything to be done is an issue: a task, a bug, a feature. Labels tell them ap
 
 - An issue is **open**, **in progress** or **closed**.
 - It can have labels, a milestone, a parent issue, and other issues it has to wait for.
-- "Blocked" is worked out, never set by hand: an issue is blocked while an issue it waits for is still open, or while a blocking question has no answer.
+- "Blocked" is worked out, never set by hand: an issue is blocked while an issue it waits for or one of its sub-issues is still open, or while a blocking question has no answer.
 - An issue can't be closed while it has open sub-issues.
-- Starting an issue claims it. Anyone else who tries is told who has it, and can take it over explicitly.
+- Starting an issue claims it. Anyone else who tries is told who has it, and can take it over explicitly. Reopening an issue in progress gives up the claim, so `orv next` offers it again.
 
 ### Milestones
 
@@ -146,7 +146,7 @@ orv next            Show the next issue that is ready to start
 orv start           Claim an issue
 orv note            Add a progress note to an issue
 orv close           Close an issue, saying what was done
-orv reopen          Reopen a closed issue
+orv reopen          Reopen a closed issue, or put a claimed one back
 orv milestone       Create, list, close and reopen milestones
 
 orv ask             Ask the project owner something

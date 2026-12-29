@@ -23,3 +23,5 @@
 2026-12-29 — a milestone can't be closed while it has open issues — same rule as parent issues
 2026-12-29 — a parent counts as waiting for its sub-issues when looking for loops — it can't close before them
 2026-12-29 — starting a blocked issue by name is allowed; only `orv next` skips it — orv informs, it doesn't enforce
+2026-12-29 — a parent is blocked until its sub-issues are closed, so `orv next` skips it (user's choice) — an agent couldn't close it anyway
+2026-12-29 — `orv reopen` also releases a claimed issue (user's choice) — an agent that stops partway must not hold it forever

@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 1. Everything works except `--json` output.
+**Current step:** 2. Step 1 is finished.
 
 ## Version 0.1
 
