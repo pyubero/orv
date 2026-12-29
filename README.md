@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: early development.** Issues, milestones, questions and history work from the terminal. Git links, the dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
+> **Status: early development.** Issues, milestones, questions, history and Git links work from the terminal. The dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
 
 ## Why
 
@@ -86,7 +86,7 @@ Everything to be done is an issue: a task, a bug, a feature. Labels tell them ap
 
 ### Milestones
 
-A milestone groups issues towards a goal, such as a release. orv shows how many of its issues are closed, not an estimated percentage. Naming a new milestone on an issue creates it, and it can't be closed while it has open issues. A milestone can name the Git tag it shipped as.
+A milestone groups issues towards a goal, such as a release. orv shows how many of its issues are closed, not an estimated percentage. Naming a new milestone on an issue creates it, and it can't be closed while it has open issues. When you close it, you can name the Git tag it shipped as: `orv milestone close v0.1 --tag v0.1.0`.
 
 ### Questions
 
@@ -104,7 +104,7 @@ Every change is added to a log that orv never rewrites. The summary view and the
 
 ## Working with Git
 
-orv works without Git, but is better with it. Mention an issue in a commit's trailer:
+orv works without Git, but is better with it. Mention an issue on a `Refs:` line of its own in the commit message:
 
 ```
 Add account table
@@ -112,10 +112,10 @@ Add account table
 Refs: orv-1
 ```
 
-`orv show orv-1` then lists the commits that mention it, from every local branch. The links are read from Git each time rather than stored, so they stay correct after a rebase.
+`orv show orv-1` then lists the commits that mention it, from every local branch and worktree. One line can name several issues: `Refs: orv-1, orv-4`. The links are read from Git each time rather than stored, so they stay correct after a rebase.
 
 - **Commits found in Git are shown separately from what an agent reported.** "The tests pass" is the agent's word; a commit is something orv can look up.
-- **Worktrees share one project.** Agents working in separate worktrees see the same issues and questions.
+- **Worktrees share one project.** Run `orv init` in the main checkout, and agents working in separate worktrees see the same issues and questions.
 - **orv never commits, pushes or changes branches.**
 
 ## Your data

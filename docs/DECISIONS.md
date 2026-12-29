@@ -6,7 +6,7 @@
 2026-12-29 — Go, server-rendered HTML, hand-written CSS and very little JavaScript (user's choice) — one small binary and no frontend build step
 2026-12-29 — the dashboard is pretty and lightweight, without animations (user's choice) — clarity over effects
 2026-12-29 — skills and CLAUDE.md notes come just before release (user's choice) — they should describe commands that have settled
-2026-12-29 — commits are linked by a `Refs: orv-N` trailer and looked up in Git, not stored — links survive rebases; `#N` would clash with GitHub's own issue links
+2026-12-29 — commits are linked by a `Refs: orv-N` line anywhere in the message and looked up in Git, not stored — links survive rebases; `#N` would clash with GitHub's own issue links; changed 2026-12-29 from Git trailers only, which miss squash merges and lines followed by a sign-off paragraph
 2026-12-29 — "labels", not "tags" — "tag" already means a Git tag
 2026-12-29 — no agent heartbeats — coding agents are sessions, not services; the last logged action is enough
 2026-12-29 — no separate dependency-approval feature — it is an ordinary approval request
@@ -29,3 +29,5 @@
 2026-12-29 — agents can answer questions, and orv always shows who answered (user's choice) — orv records, it doesn't enforce
 2026-12-29 — an issue can be closed with a question unanswered, with a note — same reason
 2026-12-29 — `orv next` reminds agents of unfinished issues they hold, and `next` and `start` show an issue's answers — a new session must find answers without being told where to look
+2026-12-29 — remote branches, tags and stashes aren't searched for commits — they can hold old copies of rebased commits; accepted limit: a commit that exists only on a remote branch doesn't show
+2026-12-29 — `orv init` is refused in an extra worktree — the other worktrees couldn't see that project, and it would be lost with the worktree

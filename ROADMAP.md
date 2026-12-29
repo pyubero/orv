@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 3. Steps 1 and 2 are finished.
+**Current step:** 4. Steps 1 to 3 are finished.
 
 ## Version 0.1
 
@@ -36,7 +36,7 @@ The feature that makes orv more than a tracker.
 
 ### 3. Git
 
-- Find commits that mention an issue in a `Refs:` trailer, across all local branches
+- Find commits that mention an issue on a `Refs:` line, across all local branches
 - One shared project across worktrees
 - Milestones can name the Git tag they shipped as
 - Everything still works in a folder without Git
