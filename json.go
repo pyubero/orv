@@ -28,6 +28,7 @@ type issueView struct {
 type milestoneView struct {
 	Name   string `json:"name"`
 	Closed bool   `json:"closed"`
+	Tag    string `json:"tag,omitempty"`
 	Issues int    `json:"issues"`
 	Done   int    `json:"issues_closed"`
 }

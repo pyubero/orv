@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"unicode"
@@ -459,13 +460,22 @@ func cmdShow(args []string) error {
 			history = append(history, e)
 		}
 	}
+	path, err := projectLog()
+	if err != nil {
+		return err
+	}
+	commits, err := commitsFor(filepath.Dir(filepath.Dir(path)), id)
+	if err != nil {
+		note("couldn't look for commits: %v", err)
+	}
 	if *asJSON {
 		return sayJSON(struct {
 			issueView
 			SubIssues []ID        `json:"sub_issues"`
 			Questions []*Question `json:"questions"`
+			Commits   []Commit    `json:"commits"`
 			History   []Event     `json:"history"`
-		}{st.view(is), childIDs, list(st.questionsOn(id)), history})
+		}{st.view(is), childIDs, list(st.questionsOn(id)), list(commits), history})
 	}
 	say("%s\n", st.line(is))
 	if is.Milestone != "" {
@@ -490,6 +500,12 @@ func cmdShow(args []string) error {
 		}
 	}
 	st.sayIssueQuestions(id)
+	if len(commits) > 0 {
+		say("\nCommits found in Git\n")
+		for _, c := range commits {
+			say("  %.10s  %s  %s  %s\n", c.Hash, c.Date.Local().Format("2006-01-02 15:04"), c.Author, c.Subject)
+		}
+	}
 	say("\nHistory\n")
 	for _, e := range history {
 		say("  %s\n", describe(e))
@@ -537,6 +553,7 @@ func cmdNext(args []string) error {
 	if err != nil {
 		return err
 	}
+	noteRefs(is.ID)
 	if *asJSON {
 		return sayJSON(st.view(is))
 	}
@@ -578,6 +595,7 @@ func cmdStart(args []string) error {
 	if err != nil {
 		return err
 	}
+	noteRefs(id)
 	say("%s\n", st.line(st.Issues[id-1]))
 	st.sayIssueQuestions(id)
 	return nil
@@ -687,7 +705,7 @@ func (st *State) readyIDs() []ID {
 }
 
 func cmdMilestone(args []string) error {
-	const synopsis = "milestone [--json]\n       orv milestone new|close|reopen <name>"
+	const synopsis = "milestone [--json]\n       orv milestone new|close|reopen <name> [--tag <tag>]"
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
 		fs := newFlags("milestone")
 		asJSON := jsonFlag(fs)
@@ -700,7 +718,7 @@ func cmdMilestone(args []string) error {
 		}
 		views := []milestoneView{}
 		for _, m := range st.Milestones {
-			v := milestoneView{Name: m.Name, Closed: m.Closed}
+			v := milestoneView{Name: m.Name, Closed: m.Closed, Tag: m.Tag}
 			for _, is := range st.Issues {
 				if is.Milestone == m.Name {
 					v.Issues++
@@ -718,12 +736,21 @@ func cmdMilestone(args []string) error {
 			state := ""
 			if v.Closed {
 				state = "  (closed)"
+				if v.Tag != "" {
+					state = fmt.Sprintf("  (closed, shipped as %s)", v.Tag)
+				}
 			}
 			say("%s  %d of %d issues closed%s\n", v.Name, v.Done, v.Issues, state)
 		}
 		return nil
 	}
-	pos, err := parse(newFlags("milestone"), args, synopsis, 2)
+	d := nameData{}
+	fs := newFlags("milestone")
+	fs.Func("tag", "the Git `tag` it shipped as, when closing", func(s string) (err error) {
+		d.Tag, err = oneLine("tag", s)
+		return err
+	})
+	pos, err := parse(fs, args, synopsis, 2)
 	if err != nil {
 		return err
 	}
@@ -735,16 +762,25 @@ func cmdMilestone(args []string) error {
 	if err != nil {
 		return err
 	}
+	if d.Tag != "" && action != "closed" {
+		return errors.New("--tag only goes with `orv milestone close`")
+	}
+	d.Name = name
 	if name == "none" {
 		return errors.New(`"none" can't be a milestone; it means "no milestone"`)
 	}
 	if _, err := change("milestone."+action, func(st *State, _ string) (any, error) {
-		if m := st.milestone(name); m != nil && action != "created" && m.Closed == (action == "closed") {
+		if m := st.milestone(name); m != nil && action != "created" && m.Closed == (action == "closed") && d.Tag == "" {
 			return nil, fmt.Errorf("milestone %s is %s already", name, map[bool]string{true: "closed", false: "open"}[m.Closed])
 		}
-		return nameData{name}, nil
+		return d, nil
 	}); err != nil {
 		return err
+	}
+	if d.Tag != "" && inGit(".") {
+		if _, err := git(".", "rev-parse", "--verify", "--quiet", "refs/tags/"+d.Tag); err != nil {
+			note("Git has no tag %s yet", d.Tag)
+		}
 	}
 	say("Milestone %s %s\n", name, action)
 	return nil

@@ -28,16 +28,31 @@ type Event struct {
 	Data  json.RawMessage `json:"data,omitempty"`
 }
 
-// findLog looks for a project in dir and then in each folder above it.
+// findLog looks for a project in dir and then in each folder above it. At the
+// top of an extra Git worktree it turns to the main checkout, so that all
+// worktrees share one project.
 func findLog(dir string) (string, error) {
+	start := dir
 	for {
 		path := filepath.Join(dir, stateDir, logName)
 		_, err := os.Stat(path)
 		if err == nil {
 			return path, nil
 		}
-		if !errors.Is(err, fs.ErrNotExist) {
+		if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
 			return "", err
+		}
+		// Worktrees and submodules have a .git file instead of a folder.
+		if info, err := os.Stat(filepath.Join(dir, ".git")); err == nil && info.Mode().IsRegular() {
+			if checkout := mainCheckout(dir); checkout != "" {
+				below, err := filepath.Rel(dir, start)
+				if err != nil {
+					return "", err
+				}
+				if path, err := findLog(filepath.Join(checkout, below)); !errors.Is(err, errNoProject) {
+					return path, err
+				}
+			}
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {

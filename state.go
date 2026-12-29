@@ -56,6 +56,7 @@ type Issue struct {
 type Milestone struct {
 	Name   string
 	Closed bool
+	Tag    string // the Git tag it shipped as
 }
 
 // issueChange is the data of every issue event. In an edit, nil means unchanged.
@@ -72,6 +73,7 @@ type issueChange struct {
 
 type nameData struct {
 	Name string `json:"name"`
+	Tag  string `json:"tag,omitempty"`
 }
 
 // State is the project as it stands after all events in the log.
@@ -126,7 +128,7 @@ func (st *State) apply(e Event) error {
 			st.Name = d.Name
 			return nil
 		}
-		return st.applyMilestone(e.Type, action, d.Name)
+		return st.applyMilestone(e.Type, action, d)
 	case "issue":
 		var c issueChange
 		if err := json.Unmarshal(e.Data, &c); err != nil {
@@ -143,7 +145,8 @@ func unknownEvent(kind string) error {
 	return fmt.Errorf("unknown entry %q; it may come from a newer version of orv", kind)
 }
 
-func (st *State) applyMilestone(kind, action, name string) error {
+func (st *State) applyMilestone(kind, action string, d nameData) error {
+	name := d.Name
 	m := st.milestone(name)
 	if action == "created" {
 		if m != nil {
@@ -157,9 +160,9 @@ func (st *State) applyMilestone(kind, action, name string) error {
 	}
 	switch action {
 	case "closed":
-		m.Closed = true
+		m.Closed, m.Tag = true, d.Tag
 	case "reopened":
-		m.Closed = false
+		m.Closed, m.Tag = false, ""
 	default:
 		return unknownEvent(kind)
 	}

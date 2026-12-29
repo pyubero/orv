@@ -80,6 +80,14 @@ func cmdInit(args []string) error {
 	if err != nil {
 		return err
 	}
+	// A project inside an extra worktree would be invisible to the others, and
+	// lost with it. A bare repository like app.git has no folder to use instead.
+	if checkout := mainCheckout(dir); checkout != "" && !strings.HasSuffix(checkout, ".git") {
+		if path, err := findLog(dir); err == nil {
+			return fmt.Errorf("this worktree already shares the project in %s", filepath.Dir(path))
+		}
+		return fmt.Errorf("this is an extra Git worktree; run `orv init` in %s so that all worktrees share the project", checkout)
+	}
 	existing, err := findLog(dir)
 	if err != nil && !errors.Is(err, errNoProject) {
 		return err
@@ -108,7 +116,7 @@ func cmdInit(args []string) error {
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(nameData{name})
+	data, err := json.Marshal(nameData{Name: name})
 	if err != nil {
 		return err
 	}
