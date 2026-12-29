@@ -614,10 +614,12 @@ func cmdNote(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := addNote(actor(), id, pos[1]); err != nil {
+	st, err := addNote(actor(), id, pos[1])
+	if err != nil {
 		return err
 	}
 	say("Noted on %s\n", id)
+	st.noteNews(actor(), id)
 	return nil
 }
 
@@ -646,6 +648,7 @@ func closeOrReopen(args []string, name, noteHelp string, do func(who string, id 
 	}
 	say("%s\n", st.line(st.Issues[id-1]))
 	if st.Issues[id-1].Status == statusClosed {
+		st.noteNews(actor(), id)
 		for _, q := range st.questionsOn(id) {
 			if q.Open() {
 				note("%s was closed with %s unanswered", id, q.ID)
@@ -784,6 +787,25 @@ func (st *State) history(id ID) []Event {
 		}
 	}
 	return found
+}
+
+// noteNews tells an agent what others added to an issue since its previous
+// entry there, if it ever started the issue. The entry it just made is the
+// last one in the history.
+func (st *State) noteNews(who string, id ID) {
+	history := st.history(id)
+	news, started := "", false
+	for _, e := range history[:len(history)-1] {
+		if e.Actor != who {
+			news += "\n  " + describe(e)
+			continue
+		}
+		news = ""
+		started = started || e.Type == "issue.started"
+	}
+	if started && news != "" {
+		note("new on %s since your last entry; `orv show %s` has the details:%s", id, id, news)
+	}
 }
 
 func eventNote(e Event) string {

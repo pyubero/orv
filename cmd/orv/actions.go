@@ -32,14 +32,13 @@ func editIssue(who string, id ID, build func(*Issue) (issueChange, error)) (st *
 	return st, newMilestone, err
 }
 
-func addNote(who string, id ID, text string) error {
+func addNote(who string, id ID, text string) (*State, error) {
 	if strings.TrimSpace(text) == "" {
-		return errors.New("the note can't be empty")
+		return nil, errors.New("the note can't be empty")
 	}
-	_, err := change(who, "issue.noted", func(*State, string) (any, error) {
+	return change(who, "issue.noted", func(*State, string) (any, error) {
 		return issueChange{ID: id, Note: text}, nil
 	})
-	return err
 }
 
 // closeIssue also returns the issues that were ready before.

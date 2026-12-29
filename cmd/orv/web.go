@@ -227,7 +227,10 @@ func routes() http.Handler {
 	handle("GET /issues/{id}/edit", "edit", editPage)
 	act("POST /issues", "edit", newIssuePage, createFromForm)
 	act("POST /issues/{id}/edit", "edit", editPage, editFromForm)
-	act("POST /issues/{id}/note", "issue", issuePage, issueAction(addNote))
+	act("POST /issues/{id}/note", "issue", issuePage, issueAction(func(who string, id ID, text string) error {
+		_, err := addNote(who, id, text)
+		return err
+	}))
 	act("POST /issues/{id}/close", "issue", issuePage, issueAction(func(who string, id ID, text string) error {
 		_, _, err := closeIssue(who, id, text)
 		return err

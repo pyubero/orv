@@ -30,6 +30,7 @@ Keep your name until your work is finished, also in a later session: that is how
 1. Run `orv` to see where things stand. If an issue is in progress under your name, run `orv show` on it, read any answers and carry on with it.
 2. Otherwise run `orv next --start` to claim an issue, then `orv show` to read all of it.
 3. Add an `orv note` whenever the owner would want to know: when you settle on an approach, finish a part, or hit a problem. On work that takes more than a few minutes, silence looks like being stuck. Put `--` before text that starts with a dash: `orv note orv-1 -- "- first point"`.
+   `orv note`, `orv ask` and `orv close` also tell you what others added to your issue since your last entry. Read it before you go on: the owner may have changed the task or an answer, and the latest answer counts. If it changes work you just closed, use `orv reopen`, then `orv start`.
 4. In a Git project, put the line `Refs: orv-N` in every commit message, with the number of the issue.
 5. When the work is done and checked, run `orv close` with `--note` saying what you did, how you checked it, and what you didn't check.
 6. Go on with `orv next --start`. Stop when no issue is ready.

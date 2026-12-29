@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 7. Steps 1 to 6 are finished. The trial on orv itself went well: two agents closed four issues in ten minutes, asked the owner three questions, and a new session picked up an answer by itself. The instructions and skills for agents are done; the release is next.
+**Current step:** 7. Steps 1 to 6 are finished. The trial on orv itself went well: two agents closed four issues in ten minutes, asked the owner three questions, and a new session picked up an answer by itself. The instructions and skills for agents are done. Before the release, agents and the owner get to hear from each other sooner.
 
 ## Version 0.1
 
@@ -75,6 +75,7 @@ Left until just before release, so it describes commands that have stopped chang
 - A few skills, such as working on an issue, asking the owner well, and planning a milestone
 - `orv guide`, which prints the instructions, and notes in `CLAUDE.md` and `AGENTS.md` that point to it
 - Adding them is always your choice, and never overwrites what is already in those files
+- Agents already at work are told what others added to their issue
 - Linux binaries, checksums and install instructions
 
 **Done when:** on a clean machine, a new user goes from installing orv to an agent closing its first issue using only the README.

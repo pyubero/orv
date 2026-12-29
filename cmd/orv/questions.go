@@ -264,6 +264,9 @@ func cmdAsk(args []string) error {
 	if err != nil {
 		return err
 	}
+	if q.Issue != 0 {
+		st.noteNews(actor(), q.Issue)
+	}
 	if *asJSON {
 		return sayJSON(st.Questions[q.ID-1])
 	}

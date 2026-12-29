@@ -51,6 +51,54 @@ func TestNewSessionFindsAnswer(t *testing.T) {
 	}
 }
 
+// An agent that is already working must hear a changed answer and a note, and
+// nothing that is its own, old or about another issue.
+func TestWorkingAgentHearsNews(t *testing.T) {
+	p := newProject(t)
+	hears := func(agent string, args []string, want ...string) {
+		t.Helper()
+		out := p.ok(agent, args...)
+		_, news, _ := strings.Cut(out, "since your last entry")
+		if len(want) == 0 && news != "" {
+			t.Errorf("orv %q told %s old news: %s", args, agent, out)
+		}
+		for _, text := range want {
+			if !strings.Contains(news, text) {
+				t.Errorf("orv %q didn't tell %s %q: %s", args, agent, text, out)
+			}
+		}
+		if strings.Contains(news, "backend  ") || strings.Contains(news, "Elsewhere") {
+			t.Errorf("orv %q told %s too much: %s", args, agent, out)
+		}
+	}
+	p.ok("owner", "new", "Store accounts")
+	p.ok("owner", "new", "Another issue")
+	p.ok("owner", "note", "1", "Written before anyone started")
+	p.ok("backend", "next", "--start")
+	hears("backend", []string{"note", "1", "Looking at databases"})
+	askDatabase(p)
+	p.ok("owner", "answer", "q-1", "1")
+	p.ok("backend", "wait", "q-1")
+	p.ok("backend", "note", "1", "Using SQLite")
+
+	p.ok("owner", "answer", "q-1", "2", "--note", "We need many writers")
+	p.ok("owner", "note", "1", "Stop: do it differently")
+	p.ok("owner", "note", "2", "Elsewhere")
+	hears("backend", []string{"note", "1", "Half done"},
+		"answered q-1: PostgreSQL", "We need many writers", "owner  noted orv-1: Stop: do it differently")
+	hears("backend", []string{"note", "1", "Changed it"})
+
+	p.ok("owner", "edit", "1", "--title", "Store all accounts")
+	hears("backend", []string{"ask", "Which port?", "--issue", "1"}, `edited orv-1: title "Store all accounts"`)
+	hears("backend", []string{"ask", "Unrelated?"})
+
+	p.ok("owner", "note", "1", "One more thing")
+	hears("owner", []string{"note", "1", "The owner never started it"})
+	p.ok("other", "start", "1", "--take")
+	hears("backend", []string{"close", "1"}, "One more thing", "other  started orv-1")
+	hears("backend", []string{"note", "1", "Closed it"})
+}
+
 func TestAnswers(t *testing.T) {
 	p := newProject(t)
 	p.ok("o", "new", "Work")
