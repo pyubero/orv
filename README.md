@@ -4,6 +4,8 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
+Git records what changed in the code; orv records what's left to do, who's on it, and what you decided.
+
 > **Status: early.** orv works and is used to build itself, but few people have tried it. It runs on Linux.
 
 ## Why
