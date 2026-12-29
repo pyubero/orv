@@ -69,11 +69,11 @@ func TestReadmeExample(t *testing.T) {
 		"owner", "new", "Store user accounts", "--label", "backend", "--milestone", "v0.1")
 	p.want("orv-2  Login screen  [frontend]  (blocked by orv-1)\n",
 		"owner", "new", "Login screen", "--label", "frontend", "--milestone", "v0.1", "--after", "orv-1")
-	p.want("orv-1  Store user accounts\n", "backend", "next", "--start")
+	p.want("orv-1  Store user accounts\n", "developer", "next", "--start")
 	p.want("orv-1  Store user accounts  [backend]  (closed)\nNow ready: orv-2  Login screen  [frontend]\n",
-		"backend", "close", "orv-1", "--note", "Added the table")
+		"developer", "close", "orv-1", "--note", "Added the table")
 	p.want("v0.1  1 of 2 issues closed\n", "owner", "milestone")
-	if out := p.ok("owner", "show", "orv-1"); !strings.Contains(out, "backend  closed orv-1: Added the table") {
+	if out := p.ok("owner", "show", "orv-1"); !strings.Contains(out, "developer  closed orv-1: Added the table") {
 		t.Errorf("show: %s", out)
 	}
 	if out := p.ok("owner"); !strings.Contains(out, "Demo: 1 of 2 issues closed") {

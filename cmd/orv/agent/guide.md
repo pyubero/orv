@@ -6,9 +6,24 @@ orv tracks this project's issues and questions. The project owner supervises thr
 
 Put your name in front of every command, because most agents' shells forget settings between commands:
 
-    ORV_AGENT=your-name orv next
+    ORV_AGENT=developer orv next
 
-Use the name the owner gave you. If you have none, pick a short one that `orv log` doesn't show yet. Keep the same name in later sessions: that is how you find your unfinished work again.
+Use the name the owner gave you, in lowercase. If you have none, pick the role below that fits your work best:
+
+- `developer`: features and fixes, and any general work
+- `architect`: structure and technical choices
+- `designer`: interface and user experience
+- `tester`: tests and finding bugs
+- `reviewer`: checking other agents' work
+- `analyst`: requirements and data
+- `researcher`: comparing options and finding facts
+- `writer`: documentation and other text
+- `operator`: builds, releases and infrastructure
+- `maintainer`: upgrades, cleanup and small repairs
+
+If `orv log` already shows that name, another agent has it, so add a number: `developer-2`. The name only says who you are: any agent can take any issue.
+
+Keep the same name in later sessions: that is how you find your unfinished work again.
 
 ## The work
 

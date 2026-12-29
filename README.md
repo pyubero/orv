@@ -43,7 +43,7 @@ orv new "Something small that needs doing"
 orv view                 # open the dashboard, and leave it running
 ```
 
-Then start an agent in the same folder and tell it: "You are agent-a. Work through the open orv issues." It claims the issue, asks you in the dashboard when it needs a decision, and closes the issue when it's done.
+Then start an agent in the same folder and tell it: "You are the developer. Work through the open orv issues." It claims the issue, asks you in the dashboard when it needs a decision, and closes the issue when it's done.
 
 ## Quick look
 
@@ -68,7 +68,7 @@ orv-2  Login screen  [frontend]  (blocked by orv-1)
 An agent takes the next issue and gets stuck on a decision:
 
 ```console
-$ export ORV_AGENT=backend
+$ export ORV_AGENT=developer
 $ orv next --start
 orv-1  Store user accounts
 
@@ -86,15 +86,15 @@ You see it in the terminal or the dashboard, and answer:
 ```console
 $ orv
 1 question needs you
-  q-1  Which database should we use?  (backend, decision, blocks orv-1)
+  q-1  Which database should we use?  (developer, decision, blocks orv-1)
 
 my-app: 0 of 2 issues closed
 
 In progress
-  orv-1  Store user accounts  [backend]  (in progress: backend, blocked by q-1)
+  orv-1  Store user accounts  [backend]  (in progress: developer, blocked by q-1)
 
 $ orv answer q-1 1 --note "Revisit if we ever need a second server"
-q-1  Which database should we use?  (backend, decision, on orv-1)
+q-1  Which database should we use?  (developer, decision, on orv-1)
   Answer: SQLite: no server to run  (by you)
   Note: Revisit if we ever need a second server
 ```
@@ -142,7 +142,7 @@ $ orv integrate agents   # a note in AGENTS.md, which many other agents read
 
 orv only adds to these files and never changes what is already in them. `orv integrate` on its own shows the note first. The Claude skills cover working through issues, asking good questions, and planning a milestone.
 
-Then give each agent a name and a task, for example: "You are agent-a. Work through the open orv issues." Use the same name again in a later session, so that the agent finds its unfinished work. Several agents can share one folder, but separate Git worktrees keep them out of each other's way.
+Then give each agent a name and a task, for example: "You are the developer. Work through the open orv issues." `orv guide` suggests roles from a development team, such as `developer`, `tester` and `writer`, but any name works. A second agent in the same role adds a number, as in `developer-2`. Use the same name again in a later session, so that the agent finds its unfinished work. Several agents can share one folder, but separate Git worktrees keep them out of each other's way.
 
 ## Working with Git
 

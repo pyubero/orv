@@ -60,3 +60,4 @@
 2026-12-29 — the dashboard releases or reopens an issue only if it is still held as the page showed; `orv reopen` doesn't check — a page can be older than the claim
 2026-12-29 — exported and imported files follow the user's umask, and are written directly where hard links don't exist — private stays private, and USB sticks work; accepted limit: on such a drive a power cut can leave half a file
 2026-12-29 — new labels can't contain a comma (user's choice) — the dashboard separates labels with commas and would split them; labels saved earlier still work and can be removed
+2026-12-29 — agents are named after roles in a development team, from a list in `orv guide`, with a number for a second one (user's choice) — names like "agent-a" say nothing; it is advice, not enforced; no "owner", "manager" or "lead", which sound like someone who can approve
