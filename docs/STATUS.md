@@ -1,6 +1,6 @@
 ## Now
 - Working on: `ROADMAP.md` step 7, tracked in orv. orv-5 (guide, notes and skills, in `agent/` and `agents.go`) is done
-- Next step: orv-6 (release). The user must first decide where orv is published, which also sets the module path in `go.mod`, and check that the name `orv` is free
+- Next step: orv-6 (release). Waiting for the user's GitHub address, which also sets the module path in `go.mod`. The build script and checksums don't depend on it. The name was checked on 2026-12-29 and nothing found rules it out
 - Blocked / unverified: no agent has used the skills or `orv guide` yet, only the pasted text they are based on; Chrome, screen readers and power loss untested
 
 ## Milestones
