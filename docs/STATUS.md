@@ -1,7 +1,7 @@
 ## Now
-- Working on: `ROADMAP.md` step 7, tracked in orv. orv-5 (guide, notes and skills, in `agent/` and `agents.go`) is done
-- Next step: orv-6 (release). Waiting for the user's GitHub address, which also sets the module path in `go.mod`. The build script and checksums don't depend on it. The name was checked on 2026-12-29 and nothing found rules it out
-- Blocked / unverified: no agent has used the skills or `orv guide` yet, only the pasted text they are based on; Chrome, screen readers and power loss untested
+- Working on: orv-6, the 0.1 release. The module path is `github.com/pyubero/orv`, `release.sh` builds the files, and the README has install steps; all rehearsed in a scratch clone with a local tag
+- Next step: a new agent session uses only the README's short instruction to close an issue in another folder. Then the user publishes: push `master`, tag `v0.1.0`, run `./release.sh`, push the tag, upload `dist/*` to a GitHub release
+- Blocked / unverified: the GitHub repository doesn't exist yet, so the README's links don't work; the arm64 build has never been run; `go install` can only be tried after publishing; no agent has used `orv guide` or the skills yet; Chrome, screen readers and power loss untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3

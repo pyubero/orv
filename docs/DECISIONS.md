@@ -53,3 +53,5 @@
 2026-12-29 — `orv integrate` only adds: an existing note or skill is left as it is — those files belong to the user
 2026-12-29 — release builds for Linux on x86-64 and arm64 (user's choice) — arm64 can't be tested on this machine
 2026-12-29 — no PyPI package under the name `orv` — it is taken by a placeholder; npm, crates.io, Homebrew, Arch, AUR and Debian have none
+2026-12-29 — the name stays orv, published at github.com/pyubero/orv (user's choice)
+2026-12-29 — releases are built locally by `release.sh` and uploaded by hand — no build service to maintain; the same commit gives identical files, so anyone can check them
