@@ -20,7 +20,7 @@
 <a href="/milestones"{{if eq .Section "milestones"}} aria-current="page"{{end}}>Milestones</a>
 <a href="/activity"{{if eq .Section "activity"}} aria-current="page"{{end}}>Activity</a>
 </nav>
-<a class="button primary" href="/issues/new">New issue</a>
+<a class="button" href="/issues/new">New issue</a>
 </header>
 <div class="content">
 <p class="notice" id="notice" role="status" hidden>This project has changed. <a href="">Show the changes</a> (anything typed here will be lost)</p>
@@ -48,7 +48,7 @@
 {{range $.State.Milestones}}<option{{if eq .Name $.Data.Filter.Milestone}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>{{end}}
 <button>Show</button>{{end}}{{end}}
 
-{{define "asked"}}<article class="card">
+{{define "asked"}}<article class="asked{{if .Open}} waiting{{end}}">
 <h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
 <p class="meta">{{.ID}} · {{template "about" .}}</p>
 {{if .Answer}}{{template "answer" .}}{{end}}{{with .Withdrawn}}{{template "withdrawn" .}}{{end}}</article>{{end}}

@@ -341,12 +341,26 @@ func (p page) Waiting() int { return len(p.State.unanswered()) }
 // Position numbers options from 1, as `orv answer` does.
 func (p page) Position(index int) int { return index + 1 }
 
+// Option splits "SQLite: no server to run" into its name and what it means.
+func (p page) Option(text string) struct{ Name, Detail string } {
+	name, detail, _ := strings.Cut(text, ": ")
+	return struct{ Name, Detail string }{name, detail}
+}
+
 func (st *State) rows(issues []*Issue) []row {
 	var out []row
 	for _, is := range issues {
 		out = append(out, st.row(is))
 	}
 	return out
+}
+
+// without drops the badges that would only repeat the heading above the rows.
+func without(style string, rows []row) []row {
+	for i := range rows {
+		rows[i].Badges = slices.DeleteFunc(rows[i].Badges, func(b badge) bool { return b.Style == style })
+	}
+	return rows
 }
 
 func (st *State) milestoneViews() []milestoneView {
@@ -387,7 +401,8 @@ func overviewPage(st *State, _ *http.Request) (page, error) {
 	}{
 		Closed: len(by.Closed), Active: len(by.Started), Startable: len(by.Ready), Blocked: len(blocked),
 		Questions: st.unanswered(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):]),
-		InProgress: st.rows(by.Started), Ready: st.rows(by.Ready[:min(len(by.Ready), 8)]),
+		InProgress: without("active", st.rows(by.Started)),
+		Ready:      without("ready", st.rows(by.Ready[:min(len(by.Ready), 8)])),
 	}
 	for _, m := range st.milestoneViews() {
 		if !m.Closed {
@@ -444,7 +459,7 @@ func boardPage(st *State, r *http.Request) (page, error) {
 		Columns []column
 	}{f, st.labels(), []column{
 		{Name: "Open", Rows: st.rows(append(by.Ready, by.Blocked...))},
-		{Name: "In progress", Rows: st.rows(by.Started)},
+		{Name: "In progress", Rows: without("active", st.rows(by.Started))},
 		{Name: "Closed", Rows: st.rows(by.Closed[:shown]), More: len(by.Closed) - shown},
 	}}}, nil
 }

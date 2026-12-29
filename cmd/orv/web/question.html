@@ -4,7 +4,7 @@
 <p class="meta">{{template "about" .}}</p>
 {{with .Why}}<section class="panel"><h2>Background</h2><div class="text">{{$.Link .}}</div></section>{{end}}
 {{if and .Options (not .Open)}}<section class="panel"><h2>Options</h2><ol class="options">
-{{range $i, $option := .Options}}<li>{{$option}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="label">recommended by {{$.Data.AskedBy}}</span>{{end}}</li>
+{{range $i, $option := .Options}}<li>{{$option}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="badge recommended">Recommended</span>{{end}}</li>
 {{end}}</ol></section>{{end}}
 {{if .Answer}}<section class="panel"><h2>Answer</h2>{{template "answer" .}}
 <details{{if $.Problem}} open{{end}}><summary>Answer again</summary>
@@ -25,7 +25,8 @@
 
 {{define "respond"}}{{with .Data}}<form method="post" action="/questions/{{.ID}}">
 {{if .Options}}<fieldset><legend>Pick an option</legend>
-{{range $i, $option := .Options}}{{$n := print ($.Position $i)}}<label class="choice"><input type="radio" name="choice" value="{{$n}}"{{if eq $n ($.Field "choice" "")}} checked{{end}}> <span>{{$option}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="label">recommended by {{$.Data.AskedBy}}</span>{{end}}</span></label>
+{{range $i, $option := .Options}}{{$n := print ($.Position $i)}}<label class="choice"><input type="radio" name="choice" value="{{$n}}"{{if eq $n ($.Field "choice" "")}} checked{{end}}>
+<span>{{with $.Option $option}}{{.Name}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="badge recommended">Recommended</span>{{end}}{{with .Detail}}<span class="meta">{{.}}</span>{{end}}{{end}}</span></label>
 {{end}}</fieldset>{{end}}
 <label>{{if .Options}}Or answer in your own words{{else}}Answer{{end}} <textarea name="answer" rows="2">
 {{$.Field "answer" ""}}</textarea></label>

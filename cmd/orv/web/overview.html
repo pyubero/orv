@@ -1,17 +1,17 @@
 {{define "main"}}<h1>Overview</h1>
 {{with .Data}}
-<ul class="stats">
-<li><a href="/issues?status=closed"><strong>{{.Closed}}<small> of {{len $.State.Issues}}</small></strong> issues closed</a></li>
-<li><a href="/issues?status=in-progress"><strong>{{.Active}}</strong> in progress</a></li>
-<li><a href="/issues?status=ready"><strong>{{.Startable}}</strong> ready to start</a></li>
-<li><a href="/issues?status=blocked"><strong>{{.Blocked}}</strong> blocked</a></li>
-</ul>
 <div class="split">
 <div>
 <section class="panel{{if .Questions}} needs{{end}}">
 {{if .Questions}}<h2>{{if eq (len .Questions) 1}}1 question needs you{{else}}{{len .Questions}} questions need you{{end}}</h2>
 {{range .Questions}}{{template "asked" .}}
 {{end}}{{else}}<h2>Questions</h2><p class="quiet">Nothing needs you right now.</p>{{end}}</section>
+<ul class="panel stats">
+<li><a href="/issues?status=closed"><strong>{{.Closed}} of {{len $.State.Issues}}</strong> issues closed</a></li>
+<li><a href="/issues?status=in-progress"><strong>{{.Active}}</strong> in progress</a></li>
+<li><a href="/issues?status=ready"><strong>{{.Startable}}</strong> ready to start</a></li>
+<li><a href="/issues?status=blocked"><strong>{{.Blocked}}</strong> blocked</a></li>
+</ul>
 {{if not $.State.Issues}}<section class="panel"><h2>Issues</h2><p>No issues yet. <a href="/issues/new">Create the first one</a>.</p></section>{{end}}
 {{with .InProgress}}<section class="panel"><h2>In progress</h2>{{template "issues" .}}</section>{{end}}
 {{if .Ready}}<section class="panel"><h2>Ready to start</h2>{{template "issues" .Ready}}

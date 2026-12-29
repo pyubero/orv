@@ -66,3 +66,7 @@
 2026-12-29 — `orv close` closes the issue even if there is news, and then tells the agent (user's choice) — orv informs, it doesn't enforce
 2026-12-30 — a new question shows on the desktop, in the terminal running `orv view` and in the dashboard (user's choice) — a browser tab out of sight isn't updated; it uses `notify-send`, run as a program, so there is no new Go dependency; accepted limits: nothing is announced while `orv view` isn't running, and two of them for one project announce everything twice
 2026-12-30 — agents that can are told to leave `orv wait` running in the background without a time limit, so that an answer wakes them (user's choice: work resumes by itself) — orv still doesn't start or restart agents, so an answer can't wake a closed session
+2026-12-30 — the dashboard's looks are refined before 0.1, not redesigned (user's choice) — nearly everything was bold, boxed or badged, so nothing stood out
+2026-12-30 — on the overview the questions come first, and the four numbers are one slim row below them (user's choice) — the questions are what needs the owner, and the panels show most of the rest
+2026-12-30 — in the dashboard, bold is for headings and what needs the owner, and filled teal buttons only send a form — many system fonts have no weight between regular and bold, so "slightly bold" titles looked fully bold
+2026-12-30 — a badge that only repeats the heading above it isn't shown — the heading already writes the status out; "Blocked" always shows

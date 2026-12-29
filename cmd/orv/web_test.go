@@ -116,13 +116,13 @@ func TestPages(t *testing.T) {
 	p.ok("o", "answer", "q-2", "Green", "--note", "Dark green")
 	address := p.serve()
 	for path, wants := range map[string][]string{
-		"/":                     {"1 question needs you", "Which database", "0<small> of 2</small></strong> issues closed", "v0.1"},
+		"/":                     {"1 question needs you", "Which database", "<strong>0 of 2</strong> issues closed", "v0.1"},
 		"/issues":               {"Store accounts", "blocked by q-1", "blocked by orv-1"},
 		"/board":                {"Open <span class=\"count\">2</span>", "blocked by q-1", "None"},
 		"/issues?label=backend": {"Store accounts"},
 		"/issues?status=closed": {"No issues match"},
 		"/issues/orv-1":         {`Blocks <a href="/issues/orv-2">orv-2</a>, not orv-77`, "Which database", "History"},
-		"/questions/q-1":        {"recommended by backend", "Send answer", "The spec doesn&#39;t name one"},
+		"/questions/q-1":        {`SQLite <span class="badge recommended">Recommended</span><span class="meta">no server to run</span>`, "Send answer", "The spec doesn&#39;t name one"},
 		"/questions/q-2":        {"Green", "Dark green", "Answered by o"},
 		"/milestones":           {"0 of 1 closed"},
 		"/activity":             {`answered <a href="/questions/q-2">q-2</a>: Green`},
@@ -249,6 +249,9 @@ func TestBoard(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("no %q in:\n%s", want, body)
 		}
+	}
+	if strings.Contains(body, "badge active") {
+		t.Error("a badge repeats the heading of its column")
 	}
 	if n := strings.Count(body, `class="card"`); n != 2+1+closedOnBoard {
 		t.Errorf("%d cards", n)
