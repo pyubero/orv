@@ -14,7 +14,7 @@ Version 0.1 is the smallest tool that can answer that. Steps are in order, and e
 
 The core, usable from the terminal.
 
-- `orv init`, and the append-only log that everything else reads from
+- `orv init`, and one append-only log file in `.orv/` that everything else reads from
 - Create, list, show, edit, start, note, close and reopen issues
 - Labels, milestones, parent issues and "waits for" links, with loops refused
 - `orv next`, and claiming an issue safely when several agents try at once
@@ -75,7 +75,7 @@ Left until just before release, so it describes commands that have stopped chang
 - A few skills, such as working on an issue, asking the owner well, and planning a milestone
 - Notes for `CLAUDE.md`, and the same for `AGENTS.md`
 - Adding them is always your choice, and never overwrites what is already in those files
-- Binaries, checksums and install instructions
+- Linux binaries, checksums and install instructions
 
 **Done when:** on a clean machine, a new user goes from installing orv to an agent closing its first issue using only the README.
 
@@ -83,6 +83,7 @@ Left until just before release, so it describes commands that have stopped chang
 
 Ideas, not commitments. Each needs a reason from real use.
 
+- macOS and Windows support
 - An MCP server, for agents that can't run shell commands
 - A documented HTTP API
 - Desktop notifications when a question arrives
@@ -96,12 +97,3 @@ Ideas, not commitments. Each needs a reason from real use.
 - **Two-way sync with GitHub Issues.** It would bring accounts, network access and conflicts.
 - **Accounts, hosting or telemetry.**
 - **Percentage-complete estimates.** orv shows counts of real issues instead.
-
-## Open questions
-
-To settle before step 1:
-
-- **Where the state lives.** The plan is `.orv/` in the project folder, but `git clean -fdx` deletes it. Keeping it at `.git/orv/` in Git projects would avoid that and suit worktrees, at the cost of being less visible.
-- **How the state is stored.** The proposal is one append-only JSON Lines file, read in full by each command, with no database. It needs no dependency and is easy to inspect and export. SQLite is the fallback if locking or speed turns out to be a problem.
-- **Which systems 0.1 supports.** Linux and macOS are straightforward. Windows needs its own file locking and testing.
-- **Licence.**

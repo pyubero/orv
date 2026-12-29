@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: design stage.** There is nothing to install yet. This README describes the first release as planned, and commands may change before then. See the [roadmap](ROADMAP.md) for progress.
+> **Status: design stage.** There is nothing to install yet. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
 
 ## Why
 
@@ -110,7 +110,7 @@ Refs: orv-1
 
 ## Your data
 
-Project state stays on your machine, in a `.orv/` folder that Git ignores. No account, no cloud service, no telemetry.
+Project state stays on your machine, in a `.orv/` folder that Git ignores. It is a single log file in plain text (JSON Lines), with no database. No account, no cloud service, no telemetry.
 
 That has two consequences:
 
@@ -162,4 +162,4 @@ Commands that show something also accept `--json`.
 
 ## Licence
 
-Not chosen yet.
+orv is free software under the [GNU General Public License, version 3](LICENSE).

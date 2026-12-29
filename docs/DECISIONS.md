@@ -11,3 +11,7 @@
 2026-12-29 — no agent heartbeats — coding agents are sessions, not services; the last logged action is enough
 2026-12-29 — no separate dependency-approval feature — it is an ordinary approval request
 2026-12-29 — no MCP server or public HTTP API in 0.1 — any agent with a shell can use the CLI
+2026-12-29 — state lives in `.orv/` in the project folder, not `.git/orv/` (user's choice) — visible and the same with or without Git; accepted limit: `git clean -fdx` deletes it, so the README warns to export first
+2026-12-29 — one append-only JSON Lines log file, no database (user's choice) — no dependency, easy to inspect and export; SQLite is the fallback if locking or speed becomes a problem
+2026-12-29 — 0.1 supports Linux only (user's choice) — other systems need their own testing, and Windows its own file locking
+2026-12-29 — licence is GPL version 3 (user's choice)
