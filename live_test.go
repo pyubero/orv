@@ -137,7 +137,7 @@ func eventually(t *testing.T, what string, ok func() bool) {
 }
 
 func TestOpenPageUpdates(t *testing.T) {
-	p := newProject(t)
+	p, _ := newRepo(t)
 	p.ok("o", "new", "Work")
 	// A proxy in front of the dashboard can hold an update back halfway.
 	target, err := url.Parse(p.serve())
@@ -171,6 +171,9 @@ func TestOpenPageUpdates(t *testing.T) {
 
 	p.ok("a", "note", "1", "first change")
 	eventually(t, "the first change", func() bool { return b.shows("first change") })
+
+	commit(t, p.dir, "Add a table\n\nRefs: orv-1")
+	eventually(t, "the commit", func() bool { return b.shows("Add a table") })
 
 	b.typeInto("textarea", "half a no")
 	p.ok("a", "note", "1", "second change")

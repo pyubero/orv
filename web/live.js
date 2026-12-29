@@ -43,7 +43,7 @@ async function refresh(version) {
 function listen() {
   changes?.close();
   if (document.hidden) return;
-  changes = new EventSource("/changes");
+  changes = new EventSource(document.querySelector("main").dataset.changes);
   changes.onmessage = (event) => refresh(event.data).catch(() => {});
 }
 

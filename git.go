@@ -3,6 +3,9 @@ package main
 import (
 	"errors"
 	"fmt"
+	"hash/fnv"
+	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -41,6 +44,46 @@ func mainCheckout(dir string) string {
 		return ""
 	}
 	return filepath.Dir(common)
+}
+
+// commonGitDir returns the folder that all worktrees of a repository share, or
+// nothing when dir isn't in Git.
+func commonGitDir(dir string) string {
+	out, _ := git(dir, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	return out
+}
+
+// refsVersion differs after every commit that findCommits could find. It only
+// looks at times, so it is cheap enough to call often. Git replaces a file to
+// move a branch, which changes the time of the folder the file is in.
+func refsVersion(gitDir string) string {
+	if gitDir == "" {
+		return ""
+	}
+	sum := fnv.New64a()
+	add := func(path string) {
+		if info, err := os.Stat(path); err == nil {
+			fmt.Fprintln(sum, path, info.ModTime().UnixNano())
+		}
+	}
+	for _, top := range []string{"refs", "reftable"} {
+		filepath.WalkDir(filepath.Join(gitDir, top), func(path string, d fs.DirEntry, err error) error {
+			if err != nil || !d.IsDir() {
+				return nil // a branch may be deleted while we look
+			}
+			if path == filepath.Join(gitDir, "refs", "remotes") || path == filepath.Join(gitDir, "refs", "tags") {
+				return fs.SkipDir
+			}
+			add(path)
+			return nil
+		})
+	}
+	// Commits made without a branch only move HEAD.
+	heads, _ := filepath.Glob(filepath.Join(gitDir, "worktrees", "*", "HEAD"))
+	for _, path := range append(heads, filepath.Join(gitDir, "HEAD"), filepath.Join(gitDir, "packed-refs")) {
+		add(path)
+	}
+	return fmt.Sprintf("-%x", sum.Sum64())
 }
 
 var refsLine = regexp.MustCompile(`(?mi)^Refs:(.*)$`)

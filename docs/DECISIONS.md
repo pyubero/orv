@@ -48,3 +48,4 @@
 2026-12-29 — a withdrawn question can still be answered, and then the answer counts; no separate restore command (user's choice) — the latest action counts, as with answering again
 2026-12-29 — a question with an answer can't be withdrawn — it isn't waiting for anyone
 2026-12-29 — live updates are tested in the installed Firefox, run headless with an empty profile and driven over its built-in Marionette protocol; the test is skipped where Firefox is missing (user's choice) — a real browser without a new dependency; accepted limit: only Firefox is covered
+2026-12-29 — open issue pages notice new commits from the times of Git's own files, not by running Git; other pages ignore commits, as they show none — cheap enough to check twice a second; accepted limits: any moved branch refreshes issue pages, even if the commit is for another issue, and a repository created while the dashboard runs isn't watched until it restarts

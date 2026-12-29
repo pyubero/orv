@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -99,7 +100,8 @@ type page struct {
 	State   *State
 	Data    any
 	Who     string     // whose name changes are saved under
-	Version string     // changes whenever the log does
+	Version string     // changes whenever what the page shows does
+	Commits bool       // whether it shows commits
 	Problem string     // why a form was refused
 	Form    url.Values // what was typed into it
 }
@@ -149,9 +151,32 @@ func routes() http.Handler {
 			http.ServeFileFS(w, r, webFiles, "web/"+name)
 		})
 	}
-	mux.HandleFunc("GET /changes", sendChanges)
+	// shortcut: looked up once, so a repository created while the dashboard runs
+	// isn't watched until it restarts; look again if anyone runs into that.
+	gitDir := sync.OnceValue(func() string {
+		path, err := projectLog()
+		if err != nil {
+			return ""
+		}
+		return commonGitDir(filepath.Dir(filepath.Dir(path)))
+	})
+	mux.HandleFunc("GET /changes", func(w http.ResponseWriter, r *http.Request) {
+		watched := ""
+		if r.URL.Query().Has("commits") {
+			watched = gitDir()
+		}
+		sendChanges(w, r, watched)
+	})
 	show := func(w http.ResponseWriter, r *http.Request, name string, build builder, refused error) {
-		version, err := logVersion() // before loading, so a change in between is noticed
+		commits, watched := name == "issue", ""
+		if commits {
+			watched = gitDir()
+		}
+		path, err := projectLog()
+		var version string
+		if err == nil {
+			version, err = pageVersion(path, watched) // before loading, so a change in between is noticed
+		}
 		var st *State
 		if err == nil {
 			st, err = load()
@@ -173,7 +198,7 @@ func routes() http.Handler {
 		if st == nil {
 			st = &State{Name: "orv"}
 		}
-		p.State, p.Who, p.Version = st, who, version
+		p.State, p.Who, p.Version, p.Commits = st, who, version, commits
 		render(w, name, status, p)
 	}
 	handle := func(pattern, name string, build builder) {
@@ -515,28 +540,31 @@ func (p page) With(data any) page {
 	return p
 }
 
-// logVersion is cheap to read and differs after every change.
-func logVersion() (string, error) {
-	path, err := projectLog()
-	if err != nil {
-		return "", err
-	}
+// pageVersion is cheap to read and differs after every change to the log, and
+// after every new commit if gitDir is given.
+func pageVersion(path, gitDir string) (string, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%d-%d", info.Size(), info.ModTime().UnixNano()), nil
+	return fmt.Sprintf("%d-%d", info.Size(), info.ModTime().UnixNano()) + refsVersion(gitDir), nil
 }
 
-// sendChanges tells an open page the log's version, now and after each change.
-func sendChanges(w http.ResponseWriter, r *http.Request) {
+// sendChanges tells an open page its version, now and after each change.
+func sendChanges(w http.ResponseWriter, r *http.Request, gitDir string) {
+	// Only once, because finding the project from an extra worktree runs Git.
+	path, err := projectLog()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	out := http.NewResponseController(w)
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	sent := ""
 	for {
-		version, err := logVersion()
+		version, err := pageVersion(path, gitDir)
 		if err != nil {
 			return // the browser tries again by itself
 		}

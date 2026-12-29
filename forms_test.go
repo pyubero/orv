@@ -211,12 +211,12 @@ func TestOtherWebsitesCantSubmit(t *testing.T) {
 	p.want("", "o", "list")
 }
 
-func TestChangesAreAnnounced(t *testing.T) {
-	p := newProject(t)
-	address := p.serve()
+// changes follows the announcements at a path. Each call returns the next one.
+func changes(t *testing.T, address, path string) func() string {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "GET", address+"/changes", nil)
+	t.Cleanup(cancel)
+	req, err := http.NewRequestWithContext(ctx, "GET", address+path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,9 +224,10 @@ func TestChangesAreAnnounced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer res.Body.Close()
+	t.Cleanup(func() { res.Body.Close() })
 	lines := bufio.NewScanner(res.Body)
-	next := func() string {
+	return func() string {
+		t.Helper()
 		for lines.Scan() {
 			if version, ok := strings.CutPrefix(lines.Text(), "data: "); ok {
 				return version
@@ -235,6 +236,12 @@ func TestChangesAreAnnounced(t *testing.T) {
 		t.Fatalf("no announcement: %v", lines.Err())
 		return ""
 	}
+}
+
+func TestChangesAreAnnounced(t *testing.T) {
+	p := newProject(t)
+	address := p.serve()
+	next := changes(t, address, "/changes")
 	first := next()
 	if _, _, body := fetch(t, "GET", address+"/", ""); !strings.Contains(body, `data-version="`+first+`"`) {
 		t.Error("the page and the announcement disagree about the version")
@@ -242,5 +249,52 @@ func TestChangesAreAnnounced(t *testing.T) {
 	p.ok("a", "new", "Work")
 	if second := next(); second == first {
 		t.Error("the version didn't change")
+	}
+}
+
+func TestCommitsAreAnnounced(t *testing.T) {
+	p, top := newRepo(t)
+	p.ok("o", "new", "Work")
+	commit(t, p.dir, "Start")
+	gitIn(t, p.dir, "worktree", "add", "-q", "--detach", "../side")
+	address := p.serve()
+	next, others := changes(t, address, "/changes?commits"), changes(t, address, "/changes")
+	version := func(path string) string {
+		_, _, body := fetch(t, "GET", address+path, "")
+		_, rest, _ := strings.Cut(body, `data-version="`)
+		found, _, _ := strings.Cut(rest, `"`)
+		return found
+	}
+	if first := next(); first != version("/issues/orv-1") {
+		t.Error("the issue page and the announcement disagree about the version")
+	}
+	others()
+	side := filepath.Join(top, "side")
+	for _, step := range []struct {
+		dir     string
+		prepare []string
+	}{
+		{p.dir, nil},
+		{side, nil}, // not on a branch
+		{p.dir, []string{"switch", "-q", "-c", "fix/colours"}},
+		{p.dir, []string{"pack-refs", "--all"}},
+	} {
+		if step.prepare != nil {
+			gitIn(t, step.dir, step.prepare...)
+		}
+		before := version("/issues/orv-1")
+		commit(t, step.dir, "Work\n\nRefs: orv-1")
+		after := version("/issues/orv-1")
+		if after == before {
+			t.Errorf("a commit in %s after %q went unnoticed", step.dir, step.prepare)
+			continue
+		}
+		for next() != after { // earlier steps may be announced first
+		}
+	}
+	// Pages that don't show commits stay as they are.
+	p.ok("a", "note", "1", "done")
+	if others() != version("/") {
+		t.Error("a commit was announced to a page that doesn't show commits")
 	}
 }
