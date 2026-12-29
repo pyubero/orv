@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -44,10 +45,19 @@ func mainCheckout(dir string) string {
 
 var refsLine = regexp.MustCompile(`(?mi)^Refs:(.*)$`)
 
-// commitsFor finds the commits with a "Refs: orv-N" line, newest first. It
-// takes the line from anywhere in the message, because squash merges and
-// added sign-offs move it out of the block that Git treats as trailers.
+// commitsFor finds the commits that mention an issue, newest first.
 func commitsFor(dir string, id ID) ([]Commit, error) {
+	found, err := findCommits(dir, id.String())
+	return found[id], err
+}
+
+// allCommits finds the commits of every issue in one go.
+func allCommits(dir string) (map[ID][]Commit, error) { return findCommits(dir, "orv-") }
+
+// findCommits collects commits with a "Refs: orv-N" line that contains text.
+// It takes the line from anywhere in the message, because squash merges and
+// added sign-offs move it out of the block that Git treats as trailers.
+func findCommits(dir, text string) (map[ID][]Commit, error) {
 	if !inGit(dir) {
 		return nil, nil
 	}
@@ -55,35 +65,41 @@ func commitsFor(dir string, id ID) ([]Commit, error) {
 	// tags and stashes can hold old copies of rebased commits.
 	out, err := git(dir, "-c", "log.showSignature=false", "log",
 		"--exclude=refs/remotes/*", "--exclude=refs/tags/*", "--exclude=refs/stash", "--all",
-		"-i", "-E", fmt.Sprintf("--grep=^Refs:.*%s", id),
+		"-i", "-E", "--grep=^Refs:.*"+text,
 		"--format=%H%x1f%an%x1f%aI%x1f%s%x1f%B%x1e")
 	if err != nil {
 		return nil, err
 	}
-	var commits []Commit
+	found := map[ID][]Commit{}
 	for record := range strings.SplitSeq(out, "\x1e") {
 		parts := strings.SplitN(strings.TrimSpace(record), "\x1f", 5)
-		if len(parts) != 5 || !mentions(parts[4], id) {
+		if len(parts) != 5 {
 			continue
 		}
 		date, err := time.Parse(time.RFC3339, parts[2])
 		if err != nil {
 			return nil, err
 		}
-		commits = append(commits, Commit{Hash: parts[0], Author: parts[1], Date: date, Subject: parts[3]})
+		for _, id := range mentioned(parts[4]) {
+			found[id] = append(found[id], Commit{Hash: parts[0], Author: parts[1], Date: date, Subject: parts[3]})
+		}
 	}
-	return commits, nil
+	return found, nil
 }
 
-func mentions(message string, id ID) bool {
+// mentioned lists the issues on a message's Refs lines, each one once.
+func mentioned(message string) []ID {
+	var ids []ID
 	for _, line := range refsLine.FindAllStringSubmatch(message, -1) {
 		for _, word := range strings.FieldsFunc(line[1], func(r rune) bool { return strings.ContainsRune(", \t\r", r) }) {
-			if strings.EqualFold(word, id.String()) {
-				return true
+			word = strings.ToLower(word)
+			var id ID
+			if strings.HasPrefix(word, "orv-") && id.UnmarshalText([]byte(word)) == nil && !slices.Contains(ids, id) {
+				ids = append(ids, id)
 			}
 		}
 	}
-	return false
+	return ids
 }
 
 // noteRefs tells whoever starts an issue how to link commits to it.

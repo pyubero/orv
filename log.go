@@ -160,6 +160,10 @@ func parseLog(f *os.File) ([]Event, int64, error) {
 	if err != nil {
 		return nil, 0, err
 	}
+	return parseEvents(f.Name(), data)
+}
+
+func parseEvents(name string, data []byte) ([]Event, int64, error) {
 	end := bytes.LastIndexByte(data, '\n') + 1
 	var events []Event
 	for line := range bytes.Lines(data[:end]) {
@@ -169,7 +173,7 @@ func parseLog(f *os.File) ([]Event, int64, error) {
 			err = errors.New("entry has no type")
 		}
 		if err != nil {
-			return nil, 0, fmt.Errorf("%s is damaged at line %d, nothing was changed: %w", f.Name(), len(events)+1, err)
+			return nil, 0, fmt.Errorf("%s is damaged at line %d, nothing was changed: %w", name, len(events)+1, err)
 		}
 		events = append(events, e)
 	}

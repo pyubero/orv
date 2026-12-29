@@ -791,6 +791,12 @@ func (st *State) eventIssue(e Event) ID {
 	return c.ID
 }
 
+func eventNote(e Event) string {
+	var c issueChange
+	json.Unmarshal(e.Data, &c) // already read once by rebuild
+	return c.Note
+}
+
 // describe shows an event on one line, followed by its note if it has one.
 func describe(e Event) string {
 	return fmt.Sprintf("%s  %s  %s", e.Time.Local().Format(timeFormat), e.Actor, summary(e))

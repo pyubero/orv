@@ -37,6 +37,9 @@ const usage = `Usage:
   orv wait          Wait until a question is answered
 
   orv log           Show the full history
+  orv report        Write a Markdown summary, or a detailed report
+  orv export        Save the project to a file
+  orv import        Load a project from a file
 
 Add -h to a command to see its flags. Commands that show something accept --json. Agents should set ORV_AGENT to their name.`
 
@@ -47,7 +50,7 @@ var commands = map[string]func([]string) error{
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
 	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait,
-	"view": cmdView,
+	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
 }
 
 func main() {
@@ -74,30 +77,38 @@ func run(args []string) error {
 	return fmt.Errorf("unknown command %q; see `orv help`", args[0])
 }
 
-func cmdInit(args []string) error {
-	if len(args) > 1 || len(args) == 1 && strings.HasPrefix(args[0], "-") {
-		return errors.New("usage: orv init [name]")
-	}
+// newProjectDir is the current folder, if a project can be set up in it.
+func newProjectDir() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
-		return err
+		return "", err
 	}
 	// A project inside an extra worktree would be invisible to the others, and
 	// lost with it. A bare repository like app.git has no folder to use instead.
 	if checkout := mainCheckout(dir); checkout != "" && !strings.HasSuffix(checkout, ".git") {
 		if path, err := findLog(dir); err == nil {
-			return fmt.Errorf("this worktree already shares the project in %s", filepath.Dir(path))
+			return "", fmt.Errorf("this worktree already shares the project in %s", filepath.Dir(path))
 		}
-		return fmt.Errorf("this is an extra Git worktree; run `orv init` in %s so that all worktrees share the project", checkout)
+		return "", fmt.Errorf("this is an extra Git worktree; run `orv init` in %s so that all worktrees share the project", checkout)
 	}
 	existing, err := findLog(dir)
 	if err != nil && !errors.Is(err, errNoProject) {
-		return err
+		return "", err
 	}
 	if existing != "" && filepath.Dir(filepath.Dir(existing)) != dir {
 		note("this folder is inside another orv project (%s). Commands run here will use the new one.", existing)
 	}
+	return dir, nil
+}
 
+func cmdInit(args []string) error {
+	if len(args) > 1 || len(args) == 1 && strings.HasPrefix(args[0], "-") {
+		return errors.New("usage: orv init [name]")
+	}
+	dir, err := newProjectDir()
+	if err != nil {
+		return err
+	}
 	name := filepath.Base(dir)
 	if len(args) == 1 {
 		name = args[0]
