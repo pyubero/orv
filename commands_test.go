@@ -1,0 +1,219 @@
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+)
+
+type project struct {
+	t   *testing.T
+	dir string
+}
+
+func newProject(t *testing.T) project {
+	t.Parallel()
+	p := project{t, t.TempDir()}
+	p.ok("owner", "init", "Demo")
+	return p
+}
+
+func (p project) run(agent string, args ...string) (string, error) {
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Dir = p.dir
+	cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", "ORV_AGENT="+agent, noRaceSleep)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+func (p project) ok(agent string, args ...string) string {
+	p.t.Helper()
+	out, err := p.run(agent, args...)
+	if err != nil {
+		p.t.Fatalf("orv %q: %v\n%s", args, err, out)
+	}
+	return out
+}
+
+// refused checks that a command fails, says why, and saves nothing.
+func (p project) refused(why, agent string, args ...string) {
+	p.t.Helper()
+	path := filepath.Join(p.dir, stateDir, logName)
+	before, _ := os.ReadFile(path)
+	out, err := p.run(agent, args...)
+	if err == nil || !strings.Contains(out, why) {
+		p.t.Errorf("orv %q: got %v %q, want a refusal with %q", args, err, out, why)
+	}
+	if after, _ := os.ReadFile(path); string(before) != string(after) {
+		p.t.Errorf("orv %q was refused but changed the log", args)
+	}
+}
+
+func (p project) want(want, agent string, args ...string) {
+	p.t.Helper()
+	if out := p.ok(agent, args...); out != want {
+		p.t.Errorf("orv %q:\n got %q\nwant %q", args, out, want)
+	}
+}
+
+func TestReadmeExample(t *testing.T) {
+	p := newProject(t)
+	p.want("Note: created milestone v0.1\norv-1  Store user accounts  [backend]\n",
+		"owner", "new", "Store user accounts", "--label", "backend", "--milestone", "v0.1")
+	p.want("orv-2  Login screen  [frontend]  (blocked by orv-1)\n",
+		"owner", "new", "Login screen", "--label", "frontend", "--milestone", "v0.1", "--after", "orv-1")
+	p.want("orv-1  Store user accounts\n", "backend", "next", "--start")
+	p.want("orv-1  Store user accounts  [backend]  (closed)\nNow ready: orv-2  Login screen  [frontend]\n",
+		"backend", "close", "orv-1", "--note", "Added the table")
+	p.want("v0.1  1 of 2 issues closed\n", "owner", "milestone")
+	if out := p.ok("owner", "show", "orv-1"); !strings.Contains(out, "backend  closed orv-1: Added the table") {
+		t.Errorf("show: %s", out)
+	}
+	if out := p.ok("owner"); !strings.Contains(out, "Demo: 1 of 2 issues closed") {
+		t.Errorf("status: %s", out)
+	}
+}
+
+func TestTwentyAgentsClaimDifferentIssues(t *testing.T) {
+	p := newProject(t)
+	for range 20 {
+		p.ok("owner", "new", "Work")
+	}
+	var wg sync.WaitGroup
+	outs := make([]string, 20)
+	for i := range outs {
+		wg.Go(func() {
+			out, err := p.run("agent", "next", "--start")
+			if err != nil {
+				t.Errorf("%v: %s", err, out)
+			}
+			outs[i] = out
+		})
+	}
+	wg.Wait()
+	seen := map[string]bool{}
+	for _, out := range outs {
+		if seen[out] {
+			t.Errorf("claimed twice: %s", out)
+		}
+		seen[out] = true
+	}
+	p.refused("no issue is ready", "agent", "next", "--start")
+}
+
+func TestClaims(t *testing.T) {
+	p := newProject(t)
+	p.ok("owner", "new", "Work")
+	p.ok("a", "start", "1")
+	before := p.ok("a", "log")
+	p.ok("a", "start", "orv-1") // repeating it is harmless
+	if after := p.ok("a", "log"); after != before {
+		t.Error("starting it again added to the log")
+	}
+	p.refused("worked on by a", "b", "start", "1")
+	p.want("orv-1  Work  (in progress: b)\n", "b", "start", "1", "--take")
+	p.ok("b", "close", "1")
+	p.refused("closed already", "b", "close", "1")
+	p.refused("reopen it first", "b", "start", "1")
+	p.want("orv-1  Work\n", "b", "reopen", "1")
+	p.refused("open already", "b", "reopen", "1")
+	p.ok("", "start", "1")
+	p.refused("worked on by unknown-agent", "", "start", "1")
+}
+
+func TestBlocking(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "First")
+	p.ok("o", "new", "Second", "--after", "1")
+	p.want("orv-2  Second  (blocked by orv-1)\n", "o", "list", "--status", "blocked")
+	p.want("orv-1  First\n", "o", "list", "--status", "ready")
+	p.ok("o", "close", "1")
+	p.want("orv-2  Second\n", "o", "next")
+	p.ok("o", "reopen", "1")
+	p.want("orv-2  Second  (blocked by orv-1)\n", "o", "list", "--status", "blocked")
+	p.want("orv-2  Second\n", "o", "edit", "2", "--not-after", "1")
+}
+
+func TestLoops(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "One")
+	p.ok("o", "new", "Two", "--after", "1")
+	p.ok("o", "new", "Three", "--after", "2")
+	p.refused("forever", "o", "edit", "1", "--after", "3")
+	p.refused("forever", "o", "edit", "1", "--after", "1")
+	p.refused("forever", "o", "edit", "1", "--parent", "1")
+	p.ok("o", "new", "Child", "--parent", "3")
+	p.refused("forever", "o", "edit", "3", "--parent", "4")
+	p.refused("forever", "o", "edit", "4", "--after", "3") // waiting for its own parent
+}
+
+func TestParentsAndMilestones(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Parent", "--milestone", "m")
+	p.ok("o", "new", "Child", "--parent", "1")
+	p.refused("open sub-issues: orv-2", "o", "close", "1")
+	p.refused("open issues, such as orv-1", "o", "milestone", "close", "m")
+	p.ok("o", "close", "2")
+	p.ok("o", "close", "1")
+	p.refused("orv-1 can't be closed", "o", "reopen", "2")
+	p.refused("orv-1 can't be closed", "o", "new", "Late", "--parent", "1")
+	p.ok("o", "milestone", "close", "m")
+	p.refused("closed already", "o", "milestone", "close", "m")
+	p.refused("open issues", "o", "reopen", "1")
+	p.ok("o", "milestone", "reopen", "m")
+	p.ok("o", "reopen", "1")
+	p.refused("already a milestone", "o", "milestone", "new", "m")
+	p.refused("no milestone", "o", "milestone", "close", "typo")
+}
+
+func TestInputs(t *testing.T) {
+	p := newProject(t)
+	p.want("orv-1  --odd title\n", "o", "new", "--", "--odd title")
+	p.refused("quotes", "o", "new", "two", "words")
+	p.refused("can't be empty", "o", "new", " ")
+	p.refused("single line", "o", "new", "a\nb")
+	p.refused("single line", "bad\x1b[2Jname", "new", "a")
+	p.refused("no issue orv-9", "o", "show", "9")
+	p.refused("no issue orv-9", "o", "note", "9", "text")
+	p.refused("no issue orv-9", "o", "new", "a", "--after", "9")
+	p.refused("no issue orv-9", "o", "edit", "1", "--parent", "9")
+	p.refused("not an issue", "o", "start", "orv-x")
+	p.refused("nothing to change", "o", "edit", "1")
+	p.refused("unknown status", "o", "list", "--status", "done")
+	p.refused("not defined", "o", "list", "--nope")
+	p.refused("unknown command", "o", "nope")
+
+	p.ok("o", "note", "1", "before\x1b[2Jafter")
+	if out := p.ok("o", "show", "1"); strings.Contains(out, "\x1b") || !strings.Contains(out, "before[2Jafter") {
+		t.Errorf("control characters reached the terminal: %q", out)
+	}
+	p.want("Note: created milestone m\norv-1  New  [a, b]\n",
+		"o", "edit", "1", "--title", "New", "--label", "b", "--label", "a", "--milestone", "m")
+	p.want("orv-1  New  [a]\n", "o", "edit", "1", "--unlabel", "b", "--milestone", "none")
+	p.want("", "o", "list", "--milestone", "m")
+}
+
+func TestHandEditedLog(t *testing.T) {
+	p := newProject(t)
+	path := filepath.Join(p.dir, stateDir, logName)
+	good, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for bad, why := range map[string]string{
+		`{"type":"issue.created","data":{"id":"orv-1","after":["orv-7"]}}`: "no issue orv-7",
+		`{"type":"issue.created","data":{"id":"orv-3"}}`:                   "log line 2",
+		`{"type":"issue.closed","data":{"id":"orv-1"}}`:                    "log line 2",
+		`{"type":"issue.created","data":{"id":5}}`:                         "log line 2",
+		`{"type":"future.thing"}`:                                          "newer version",
+	} {
+		if err := os.WriteFile(path, append(good[:len(good):len(good)], bad+"\n"...), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		p.refused(why, "o", "list")
+		p.refused(why, "o", "new", "Work")
+	}
+}

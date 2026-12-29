@@ -12,6 +12,9 @@ import (
 	"testing"
 )
 
+// Race builds otherwise sleep for a second whenever a process ends.
+const noRaceSleep = "GORACE=atexit_sleep_ms=0"
+
 // The test binary doubles as orv, so tests can start real processes.
 func TestMain(m *testing.M) {
 	if path := os.Getenv("ORV_TEST_APPEND"); path != "" {
@@ -61,7 +64,7 @@ func TestSimultaneousWriters(t *testing.T) {
 	var outs []*bytes.Buffer
 	for range 20 {
 		cmd, out := exec.Command(os.Args[0]), new(bytes.Buffer)
-		cmd.Env = append(os.Environ(), "ORV_TEST_APPEND="+path)
+		cmd.Env = append(os.Environ(), "ORV_TEST_APPEND="+path, noRaceSleep)
 		cmd.Stderr = out
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
@@ -169,7 +172,7 @@ func TestInit(t *testing.T) {
 	orv := func(dir, agent string, args ...string) (string, error) {
 		cmd := exec.Command(os.Args[0], args...)
 		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", "ORV_AGENT="+agent)
+		cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", "ORV_AGENT="+agent, noRaceSleep)
 		out, err := cmd.CombinedOutput()
 		return string(out), err
 	}

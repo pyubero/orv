@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"os/exec"
@@ -15,25 +16,51 @@ import (
 )
 
 const usage = `Usage:
-  orv init [name]   Set up orv in this folder`
+  orv               Where things stand
+  orv init          Set up orv in this folder
+
+  orv new           Create an issue
+  orv list          List issues, with filters
+  orv show          Show an issue and its history
+  orv edit          Change an issue's title, text, labels, milestone or links
+  orv next          Show the next issue that is ready to start
+  orv start         Claim an issue
+  orv note          Add a progress note to an issue
+  orv close         Close an issue, saying what was done
+  orv reopen        Reopen a closed issue
+  orv milestone     Create, list, close and reopen milestones
+
+  orv log           Show the full history
+
+Add -h to a command to see its flags. Agents should set ORV_AGENT to their name.`
+
+const unknownAgent = "unknown-agent"
+
+var commands = map[string]func([]string) error{
+	"init": cmdInit, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
+	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
+	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
+}
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "orv:", err)
+	if err := run(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
+		fmt.Fprint(os.Stderr, clean("orv: "+err.Error()+"\n"))
 		os.Exit(1)
 	}
 }
 
 func run(args []string) error {
-	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
+	if len(args) == 0 {
+		return cmdStatus()
+	}
+	if args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		fmt.Println(usage)
 		return nil
 	}
-	switch args[0] {
-	case "init":
-		return cmdInit(args[1:])
+	if command, ok := commands[args[0]]; ok {
+		return command(args[1:])
 	}
-	return fmt.Errorf("unknown command %q\n%s", args[0], usage)
+	return fmt.Errorf("unknown command %q; see `orv help`", args[0])
 }
 
 func cmdInit(args []string) error {
@@ -49,7 +76,7 @@ func cmdInit(args []string) error {
 		return err
 	}
 	if existing != "" && filepath.Dir(filepath.Dir(existing)) != dir {
-		fmt.Fprintf(os.Stderr, "Note: this folder is inside another orv project (%s). Commands run here will use the new one.\n", existing)
+		note("this folder is inside another orv project (%s). Commands run here will use the new one.", existing)
 	}
 
 	name := filepath.Base(dir)
@@ -65,17 +92,21 @@ func cmdInit(args []string) error {
 			name = answer
 		}
 	}
-	if name = strings.TrimSpace(name); name == "" {
-		return errors.New("the project name can't be empty")
+	if name, err = oneLine("project name", name); err != nil {
+		return err
 	}
-	data, err := json.Marshal(map[string]string{"name": name})
+	who, err := oneLine("name in ORV_AGENT", actor())
 	if err != nil {
 		return err
 	}
-	if err := createLog(dir, Event{Actor: actor(), Type: "project.created", Data: data}); err != nil {
+	data, err := json.Marshal(nameData{name})
+	if err != nil {
 		return err
 	}
-	fmt.Printf("Set up %q in %s\n", name, filepath.Join(dir, stateDir))
+	if err := createLog(dir, Event{Actor: who, Type: "project.created", Data: data}); err != nil {
+		return err
+	}
+	say("Set up %q in %s\n", name, filepath.Join(dir, stateDir))
 	return nil
 }
 
@@ -86,7 +117,7 @@ func actor() string {
 		return name
 	}
 	if !isTerminal(os.Stdin) {
-		return "unknown-agent"
+		return unknownAgent
 	}
 	if out, err := exec.Command("git", "config", "user.name").Output(); err == nil {
 		if name := strings.TrimSpace(string(out)); name != "" {

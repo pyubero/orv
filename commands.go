@@ -1,0 +1,683 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strings"
+	"unicode"
+)
+
+var errNoChange = errors.New("nothing to change")
+
+// parse reads flags placed before or after the other arguments, and checks
+// how many of those there are. Everything after "--" is taken literally.
+func parse(fs *flag.FlagSet, args []string, synopsis string, want int) ([]string, error) {
+	fs.SetOutput(io.Discard)
+	var literal, found []string
+	if i := slices.Index(args, "--"); i >= 0 {
+		args, literal = args[:i], args[i+1:]
+	}
+	for {
+		if err := fs.Parse(args); err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				fmt.Printf("Usage: orv %s\n", synopsis)
+				fs.SetOutput(os.Stdout)
+				fs.PrintDefaults()
+			}
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			break
+		}
+		found = append(found, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
+	found = append(found, literal...)
+	if len(found) != want {
+		return nil, fmt.Errorf("usage: orv %s\n(put quotes around text with spaces)", synopsis)
+	}
+	return found, nil
+}
+
+func newFlags(name string) *flag.FlagSet { return flag.NewFlagSet(name, flag.ContinueOnError) }
+
+func parseID(text string) (ID, error) {
+	var id ID
+	if err := id.UnmarshalText([]byte(text)); err != nil {
+		return 0, err
+	}
+	if id == 0 {
+		return 0, errors.New("an issue is needed here, like orv-1")
+	}
+	return id, nil
+}
+
+// oneLine checks names and titles, which are shown in lists.
+func oneLine(what, text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", fmt.Errorf("the %s can't be empty", what)
+	}
+	if strings.ContainsFunc(text, unicode.IsControl) {
+		return "", fmt.Errorf("the %s must be a single line of plain text", what)
+	}
+	return text, nil
+}
+
+// clean drops control characters, so text written by an agent can't move the
+// cursor or restyle the owner's terminal.
+func clean(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return -1
+		}
+		return r
+	}, text)
+}
+
+func say(format string, args ...any) { fmt.Print(clean(fmt.Sprintf(format, args...))) }
+
+func note(format string, args ...any) {
+	fmt.Fprint(os.Stderr, clean("Note: "+fmt.Sprintf(format, args...)+"\n"))
+}
+
+func projectLog() (string, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	return findLog(dir)
+}
+
+func load() (*State, error) {
+	path, err := projectLog()
+	if err != nil {
+		return nil, err
+	}
+	events, err := readLog(path)
+	if err != nil {
+		return nil, err
+	}
+	return rebuild(events)
+}
+
+// change saves the event that decide returns, if the project still follows
+// the rules with it, and returns the new state. decide runs under the lock.
+func change(kind string, decide func(st *State, who string) (data any, err error)) (*State, error) {
+	path, err := projectLog()
+	if err != nil {
+		return nil, err
+	}
+	who, err := oneLine("name in ORV_AGENT", actor())
+	if err != nil {
+		return nil, err
+	}
+	var st *State
+	err = updateLog(path, func(events []Event) (Event, error) {
+		if len(events) == 0 {
+			return Event{}, errNoProject
+		}
+		var err error
+		if st, err = rebuild(events); err != nil {
+			return Event{}, err
+		}
+		data, err := decide(st, who)
+		if err != nil {
+			return Event{}, err
+		}
+		raw, err := json.Marshal(data)
+		if err != nil {
+			return Event{}, err
+		}
+		e := Event{Actor: who, Type: kind, Data: raw}
+		if err := st.apply(e); err != nil {
+			return Event{}, err
+		}
+		return e, st.check()
+	})
+	if err != nil && !errors.Is(err, errNoChange) {
+		return nil, err
+	}
+	return st, nil
+}
+
+// line shows an issue in a list.
+func (st *State) line(is *Issue) string {
+	text := fmt.Sprintf("%s  %s", is.ID, is.Title)
+	if len(is.Labels) > 0 {
+		text += "  [" + strings.Join(is.Labels, ", ") + "]"
+	}
+	switch blocked := st.blockedBy(is); {
+	case is.Status == statusClosed:
+		text += "  (closed)"
+	case is.Status == statusInProgress && len(blocked) > 0:
+		text += fmt.Sprintf("  (in progress: %s, blocked by %s)", is.Owner, joinIDs(blocked))
+	case is.Status == statusInProgress:
+		text += fmt.Sprintf("  (in progress: %s)", is.Owner)
+	case len(blocked) > 0:
+		text += fmt.Sprintf("  (blocked by %s)", joinIDs(blocked))
+	}
+	return text
+}
+
+func cmdStatus() error {
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	closed, started, ready := 0, []*Issue{}, []*Issue{}
+	for _, is := range st.Issues {
+		switch {
+		case is.Status == statusClosed:
+			closed++
+		case is.Status == statusInProgress:
+			started = append(started, is)
+		case st.ready(is):
+			ready = append(ready, is)
+		}
+	}
+	say("%s: %d of %d issues closed\n", st.Name, closed, len(st.Issues))
+	for _, group := range []struct {
+		name   string
+		issues []*Issue
+	}{{"In progress", started}, {"Ready to start", ready}} {
+		if len(group.issues) == 0 {
+			continue
+		}
+		say("\n%s\n", group.name)
+		for _, is := range group.issues {
+			say("  %s\n", st.line(is))
+		}
+	}
+	return nil
+}
+
+// issueFlags adds the flags that new and edit share.
+func issueFlags(fs *flag.FlagSet, c *issueChange, labels *[]string, after *[]ID) {
+	fs.Func("text", "a longer `description`", func(s string) error { c.Text = &s; return nil })
+	fs.Func("label", "add a `label`; can be repeated", func(s string) error {
+		s, err := oneLine("label", s)
+		*labels = append(*labels, s)
+		return err
+	})
+	fs.Func("milestone", "the milestone's `name`; created if it's new", func(s string) error {
+		s, err := oneLine("milestone", s)
+		if s == "none" {
+			s = ""
+		}
+		c.Milestone = &s
+		return err
+	})
+	fs.Func("parent", "the `issue` this is part of", func(s string) error {
+		c.Parent = new(ID)
+		return c.Parent.UnmarshalText([]byte(s))
+	})
+	fs.Func("after", "an `issue` to wait for; can be repeated", func(s string) error {
+		id, err := parseID(s)
+		*after = append(*after, id)
+		return err
+	})
+}
+
+// merge adds and removes values, leaving a sorted list without repeats.
+func merge[T ~int | ~string](current, add, remove []T) *[]T {
+	out := slices.Concat(current, add)
+	out = slices.DeleteFunc(out, func(v T) bool { return slices.Contains(remove, v) })
+	slices.Sort(out)
+	out = slices.Compact(out)
+	return &out
+}
+
+// isNewMilestone tells whether a change names a milestone that doesn't exist
+// yet, so a typing mistake doesn't create one unnoticed.
+func (st *State) isNewMilestone(c issueChange) bool {
+	return c.Milestone != nil && *c.Milestone != "" && st.milestone(*c.Milestone) == nil
+}
+
+func cmdNew(args []string) error {
+	var c issueChange
+	var labels []string
+	var after []ID
+	fs := newFlags("new")
+	issueFlags(fs, &c, &labels, &after)
+	pos, err := parse(fs, args, `new "title" [flags]`, 1)
+	if err != nil {
+		return err
+	}
+	title, err := oneLine("title", pos[0])
+	if err != nil {
+		return err
+	}
+	c.Title = &title
+	if len(labels) > 0 {
+		c.Labels = merge(nil, labels, nil)
+	}
+	if len(after) > 0 {
+		c.After = merge(nil, after, nil)
+	}
+	newMilestone := false
+	st, err := change("issue.created", func(st *State, _ string) (any, error) {
+		c.ID = ID(len(st.Issues) + 1)
+		newMilestone = st.isNewMilestone(c)
+		return c, nil
+	})
+	if err != nil {
+		return err
+	}
+	if newMilestone {
+		note("created milestone %s", *c.Milestone)
+	}
+	say("%s\n", st.line(st.Issues[c.ID-1]))
+	return nil
+}
+
+func cmdEdit(args []string) error {
+	var c issueChange
+	var labels, unlabel []string
+	var after, notAfter []ID
+	fs := newFlags("edit")
+	issueFlags(fs, &c, &labels, &after)
+	fs.Func("title", "a new `title`", func(s string) error {
+		s, err := oneLine("title", s)
+		c.Title = &s
+		return err
+	})
+	fs.Func("unlabel", "remove a `label`; can be repeated", func(s string) error {
+		unlabel = append(unlabel, strings.TrimSpace(s))
+		return nil
+	})
+	fs.Func("not-after", "stop waiting for an `issue`; can be repeated", func(s string) error {
+		id, err := parseID(s)
+		notAfter = append(notAfter, id)
+		return err
+	})
+	pos, err := parse(fs, args, "edit <issue> [flags]\nUse --milestone none or --parent none to clear them.", 1)
+	if err != nil {
+		return err
+	}
+	if fs.NFlag() == 0 {
+		return errors.New("nothing to change; see `orv edit -h`")
+	}
+	if c.ID, err = parseID(pos[0]); err != nil {
+		return err
+	}
+	newMilestone := false
+	st, err := change("issue.edited", func(st *State, _ string) (any, error) {
+		is, err := st.issue(c.ID)
+		if err != nil {
+			return nil, err
+		}
+		if len(labels)+len(unlabel) > 0 {
+			c.Labels = merge(is.Labels, labels, unlabel)
+		}
+		if len(after)+len(notAfter) > 0 {
+			c.After = merge(is.After, after, notAfter)
+		}
+		newMilestone = st.isNewMilestone(c)
+		return c, nil
+	})
+	if err != nil {
+		return err
+	}
+	if newMilestone {
+		note("created milestone %s", *c.Milestone)
+	}
+	say("%s\n", st.line(st.Issues[c.ID-1]))
+	return nil
+}
+
+func cmdList(args []string) error {
+	fs := newFlags("list")
+	status := fs.String("status", "", "only `status`: open, in-progress, closed, ready or blocked")
+	label := fs.String("label", "", "only issues with this `label`")
+	milestone := fs.String("milestone", "", "only issues in this milestone (`name`)")
+	all := fs.Bool("all", false, "include closed issues")
+	if _, err := parse(fs, args, "list [flags]", 0); err != nil {
+		return err
+	}
+	known := []string{"", statusOpen, statusInProgress, statusClosed, "ready", "blocked"}
+	if !slices.Contains(known, *status) {
+		return fmt.Errorf("unknown status %q; use one of: %s", *status, strings.Join(known[1:], ", "))
+	}
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	for _, is := range st.Issues {
+		var match bool
+		switch *status {
+		case "":
+			match = *all || is.Status != statusClosed
+		case "ready":
+			match = st.ready(is)
+		case "blocked":
+			match = is.Status != statusClosed && len(st.blockedBy(is)) > 0
+		default:
+			match = is.Status == *status
+		}
+		if match && (*label == "" || slices.Contains(is.Labels, *label)) &&
+			(*milestone == "" || is.Milestone == *milestone) {
+			say("%s\n", st.line(is))
+		}
+	}
+	return nil
+}
+
+func cmdShow(args []string) error {
+	pos, err := parse(newFlags("show"), args, "show <issue>", 1)
+	if err != nil {
+		return err
+	}
+	id, err := parseID(pos[0])
+	if err != nil {
+		return err
+	}
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	is, err := st.issue(id)
+	if err != nil {
+		return err
+	}
+	say("%s\n", st.line(is))
+	if is.Milestone != "" {
+		say("Milestone: %s\n", is.Milestone)
+	}
+	if is.Parent != 0 {
+		say("Part of:   %s\n", st.line(st.Issues[is.Parent-1]))
+	}
+	if is.Text != "" {
+		say("\n%s\n", is.Text)
+	}
+	var children []*Issue
+	for _, other := range st.Issues {
+		if other.Parent == id {
+			children = append(children, other)
+		}
+	}
+	if len(children) > 0 {
+		say("\nSub-issues\n")
+		for _, child := range children {
+			say("  %s\n", st.line(child))
+		}
+	}
+	if len(is.After) > 0 {
+		say("\nWaits for\n")
+		for _, other := range is.After {
+			say("  %s\n", st.line(st.Issues[other-1]))
+		}
+	}
+	say("\nHistory\n")
+	for _, e := range st.Events {
+		if eventIssue(e) == id {
+			say("  %s\n", describe(e))
+		}
+	}
+	return nil
+}
+
+func cmdNext(args []string) error {
+	fs := newFlags("next")
+	start := fs.Bool("start", false, "claim it as well")
+	if _, err := parse(fs, args, "next [--start]", 0); err != nil {
+		return err
+	}
+	if !*start {
+		st, err := load()
+		if err != nil {
+			return err
+		}
+		is, err := st.next()
+		if err != nil {
+			return err
+		}
+		say("%s\n", st.line(is))
+		return nil
+	}
+	var is *Issue
+	_, err := change("issue.started", func(st *State, _ string) (any, error) {
+		var err error
+		if is, err = st.next(); err != nil {
+			return nil, err
+		}
+		return issueChange{ID: is.ID}, nil
+	})
+	if err != nil {
+		return err
+	}
+	say("%s  %s\n", is.ID, is.Title)
+	return nil
+}
+
+func cmdStart(args []string) error {
+	fs := newFlags("start")
+	take := fs.Bool("take", false, "take it over from whoever has it")
+	pos, err := parse(fs, args, "start <issue> [--take]", 1)
+	if err != nil {
+		return err
+	}
+	id, err := parseID(pos[0])
+	if err != nil {
+		return err
+	}
+	st, err := change("issue.started", func(st *State, who string) (any, error) {
+		is, err := st.issue(id)
+		if err != nil {
+			return nil, err
+		}
+		if is.Status == statusClosed {
+			return nil, fmt.Errorf("%s is closed; reopen it first", id)
+		}
+		if is.Status == statusInProgress {
+			// Two unnamed agents share a name, so it doesn't prove a claim.
+			if is.Owner == who && who != unknownAgent {
+				return nil, errNoChange
+			}
+			if !*take {
+				return nil, fmt.Errorf("%s is already being worked on by %s; use --take to take it over", id, is.Owner)
+			}
+		}
+		return issueChange{ID: id}, nil
+	})
+	if err != nil {
+		return err
+	}
+	say("%s\n", st.line(st.Issues[id-1]))
+	return nil
+}
+
+func cmdNote(args []string) error {
+	pos, err := parse(newFlags("note"), args, `note <issue> "text"`, 2)
+	if err != nil {
+		return err
+	}
+	id, err := parseID(pos[0])
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(pos[1]) == "" {
+		return errors.New("the note can't be empty")
+	}
+	if _, err := change("issue.noted", func(*State, string) (any, error) {
+		return issueChange{ID: id, Note: pos[1]}, nil
+	}); err != nil {
+		return err
+	}
+	say("Noted on %s\n", id)
+	return nil
+}
+
+func cmdClose(args []string) error {
+	return setClosed(args, "close", "issue.closed", "what was done", true)
+}
+
+func cmdReopen(args []string) error {
+	return setClosed(args, "reopen", "issue.reopened", "why it's open again", false)
+}
+
+func setClosed(args []string, name, kind, noteHelp string, closing bool) error {
+	fs := newFlags(name)
+	text := fs.String("note", "", "`text` saying "+noteHelp)
+	pos, err := parse(fs, args, name+` <issue> [--note "text"]`, 1)
+	if err != nil {
+		return err
+	}
+	id, err := parseID(pos[0])
+	if err != nil {
+		return err
+	}
+	var before []ID
+	st, err := change(kind, func(st *State, _ string) (any, error) {
+		is, err := st.issue(id)
+		if err != nil {
+			return nil, err
+		}
+		if closing == (is.Status == statusClosed) {
+			return nil, fmt.Errorf("%s is %s already", id, map[bool]string{true: "closed", false: "open"}[closing])
+		}
+		before = st.readyIDs()
+		return issueChange{ID: id, Note: *text}, nil
+	})
+	if err != nil {
+		return err
+	}
+	say("%s\n", st.line(st.Issues[id-1]))
+	if closing {
+		for _, other := range st.readyIDs() {
+			if !slices.Contains(before, other) {
+				say("Now ready: %s\n", st.line(st.Issues[other-1]))
+			}
+		}
+	}
+	return nil
+}
+
+func (st *State) readyIDs() []ID {
+	var ids []ID
+	for _, is := range st.Issues {
+		if st.ready(is) {
+			ids = append(ids, is.ID)
+		}
+	}
+	return ids
+}
+
+func cmdMilestone(args []string) error {
+	const synopsis = "milestone [new|close|reopen <name>]"
+	if len(args) == 0 {
+		st, err := load()
+		if err != nil {
+			return err
+		}
+		for _, m := range st.Milestones {
+			closed, total := 0, 0
+			for _, is := range st.Issues {
+				if is.Milestone == m.Name {
+					total++
+					if is.Status == statusClosed {
+						closed++
+					}
+				}
+			}
+			state := ""
+			if m.Closed {
+				state = "  (closed)"
+			}
+			say("%s  %d of %d issues closed%s\n", m.Name, closed, total, state)
+		}
+		return nil
+	}
+	pos, err := parse(newFlags("milestone"), args, synopsis, 2)
+	if err != nil {
+		return err
+	}
+	action, ok := map[string]string{"new": "created", "close": "closed", "reopen": "reopened"}[pos[0]]
+	if !ok {
+		return errors.New("usage: orv " + synopsis)
+	}
+	name, err := oneLine("milestone", pos[1])
+	if err != nil {
+		return err
+	}
+	if name == "none" {
+		return errors.New(`"none" can't be a milestone; it means "no milestone"`)
+	}
+	if _, err := change("milestone."+action, func(st *State, _ string) (any, error) {
+		if m := st.milestone(name); m != nil && action != "created" && m.Closed == (action == "closed") {
+			return nil, fmt.Errorf("milestone %s is %s already", name, map[bool]string{true: "closed", false: "open"}[m.Closed])
+		}
+		return nameData{name}, nil
+	}); err != nil {
+		return err
+	}
+	say("Milestone %s %s\n", name, action)
+	return nil
+}
+
+func cmdLog(args []string) error {
+	if _, err := parse(newFlags("log"), args, "log", 0); err != nil {
+		return err
+	}
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	for _, e := range st.Events {
+		say("%s\n", describe(e))
+	}
+	return nil
+}
+
+func eventIssue(e Event) ID {
+	var c issueChange
+	if strings.HasPrefix(e.Type, "issue.") {
+		json.Unmarshal(e.Data, &c) // already read once by rebuild
+	}
+	return c.ID
+}
+
+// describe shows an event on one line, followed by its note if it has one.
+func describe(e Event) string {
+	kind, action, _ := strings.Cut(e.Type, ".")
+	text := fmt.Sprintf("%s  %s  %s ", e.Time.Local().Format("2006-01-02 15:04"), e.Actor, action)
+	if kind != "issue" {
+		var d nameData
+		json.Unmarshal(e.Data, &d) // already read once by rebuild
+		return text + kind + " " + d.Name
+	}
+	var c issueChange
+	json.Unmarshal(e.Data, &c) // already read once by rebuild
+	text += c.ID.String()
+	var parts []string
+	if c.Title != nil {
+		parts = append(parts, fmt.Sprintf("title %q", *c.Title))
+	}
+	if c.Text != nil {
+		parts = append(parts, "description")
+	}
+	if c.Labels != nil {
+		parts = append(parts, "labels ["+strings.Join(*c.Labels, ", ")+"]")
+	}
+	if c.Milestone != nil {
+		parts = append(parts, fmt.Sprintf("milestone %q", *c.Milestone))
+	}
+	if c.Parent != nil {
+		parts = append(parts, "parent "+c.Parent.String())
+	}
+	if c.After != nil {
+		parts = append(parts, "waits for ["+joinIDs(*c.After)+"]")
+	}
+	if len(parts) > 0 {
+		text += ": " + strings.Join(parts, ", ")
+	}
+	if c.Note != "" {
+		text += ": " + strings.ReplaceAll(c.Note, "\n", "\n      ")
+	}
+	return text
+}

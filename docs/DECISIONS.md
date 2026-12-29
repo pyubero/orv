@@ -19,3 +19,7 @@
 2026-12-29 — without `ORV_AGENT` or a terminal, changes are recorded as `unknown-agent` — an agent that forgets to name itself must not be logged as the owner
 2026-12-29 — closing an issue unblocks the ones waiting for it at once, and reopening it blocks them again (user's choice)
 2026-12-29 — a parent issue can't be closed while it has open sub-issues; orv lists them (user's choice)
+2026-12-29 — naming an unknown milestone on an issue creates it, with a note — planning stays quick, and a typing mistake is still visible
+2026-12-29 — a milestone can't be closed while it has open issues — same rule as parent issues
+2026-12-29 — a parent counts as waiting for its sub-issues when looking for loops — it can't close before them
+2026-12-29 — starting a blocked issue by name is allowed; only `orv next` skips it — orv informs, it doesn't enforce
