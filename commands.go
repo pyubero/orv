@@ -156,11 +156,11 @@ func (st *State) line(is *Issue) string {
 	case is.Status == statusClosed:
 		text += "  (closed)"
 	case is.Status == statusInProgress && len(blocked) > 0:
-		text += fmt.Sprintf("  (in progress: %s, blocked by %s)", is.Owner, joinIDs(blocked))
+		text += fmt.Sprintf("  (in progress: %s, blocked by %s)", is.Owner, strings.Join(blocked, ", "))
 	case is.Status == statusInProgress:
 		text += fmt.Sprintf("  (in progress: %s)", is.Owner)
 	case len(blocked) > 0:
-		text += fmt.Sprintf("  (blocked by %s)", joinIDs(blocked))
+		text += fmt.Sprintf("  (blocked by %s)", strings.Join(blocked, ", "))
 	}
 	return text
 }
@@ -186,14 +186,27 @@ func cmdStatus(args []string) error {
 			ready = append(ready, is)
 		}
 	}
+	waiting := st.unanswered()
 	if *asJSON {
 		return sayJSON(struct {
 			Name       string      `json:"name"`
+			Questions  []*Question `json:"questions"`
 			Issues     int         `json:"issues"`
 			Closed     int         `json:"issues_closed"`
 			InProgress []issueView `json:"in_progress"`
 			Ready      []issueView `json:"ready"`
-		}{st.Name, len(st.Issues), closed, st.views(started), st.views(ready)})
+		}{st.Name, list(waiting), len(st.Issues), closed, st.views(started), st.views(ready)})
+	}
+	if len(waiting) == 1 {
+		say("1 question needs you\n")
+	} else if len(waiting) > 1 {
+		say("%d questions need you\n", len(waiting))
+	}
+	for _, q := range waiting {
+		say("  %s\n", q.line())
+	}
+	if len(waiting) > 0 {
+		say("\n")
 	}
 	say("%s: %d of %d issues closed\n", st.Name, closed, len(st.Issues))
 	for _, group := range []struct {
@@ -390,12 +403,35 @@ func cmdList(args []string) error {
 	return nil
 }
 
+func showQuestion(name string, asJSON bool) error {
+	var id QID
+	if err := id.UnmarshalText([]byte(name)); err != nil {
+		return err
+	}
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	q, err := st.question(id)
+	if err != nil {
+		return err
+	}
+	if asJSON {
+		return sayJSON(q)
+	}
+	q.sayFull()
+	return nil
+}
+
 func cmdShow(args []string) error {
 	fs := newFlags("show")
 	asJSON := jsonFlag(fs)
-	pos, err := parse(fs, args, "show <issue> [--json]", 1)
+	pos, err := parse(fs, args, "show <issue or question> [--json]", 1)
 	if err != nil {
 		return err
+	}
+	if strings.HasPrefix(pos[0], "q-") {
+		return showQuestion(pos[0], *asJSON)
 	}
 	id, err := parseID(pos[0])
 	if err != nil {
@@ -419,16 +455,17 @@ func cmdShow(args []string) error {
 	}
 	var history []Event
 	for _, e := range st.Events {
-		if eventIssue(e) == id {
+		if st.eventIssue(e) == id {
 			history = append(history, e)
 		}
 	}
 	if *asJSON {
 		return sayJSON(struct {
 			issueView
-			SubIssues []ID    `json:"sub_issues"`
-			History   []Event `json:"history"`
-		}{st.view(is), childIDs, history})
+			SubIssues []ID        `json:"sub_issues"`
+			Questions []*Question `json:"questions"`
+			History   []Event     `json:"history"`
+		}{st.view(is), childIDs, list(st.questionsOn(id)), history})
 	}
 	say("%s\n", st.line(is))
 	if is.Milestone != "" {
@@ -452,6 +489,7 @@ func cmdShow(args []string) error {
 			say("  %s\n", st.line(st.Issues[other-1]))
 		}
 	}
+	st.sayIssueQuestions(id)
 	say("\nHistory\n")
 	for _, e := range history {
 		say("  %s\n", describe(e))
@@ -471,6 +509,9 @@ func cmdNext(args []string) error {
 		if err != nil {
 			return err
 		}
+		if who := actor(); who != unknownAgent {
+			st.noteUnfinished(who)
+		}
 		is, err := st.next()
 		if err != nil {
 			return err
@@ -479,10 +520,14 @@ func cmdNext(args []string) error {
 			return sayJSON(st.view(is))
 		}
 		say("%s\n", st.line(is))
+		st.sayIssueQuestions(is.ID)
 		return nil
 	}
 	var is *Issue
-	st, err := change("issue.started", func(st *State, _ string) (any, error) {
+	st, err := change("issue.started", func(st *State, who string) (any, error) {
+		if who != unknownAgent {
+			st.noteUnfinished(who)
+		}
 		var err error
 		if is, err = st.next(); err != nil {
 			return nil, err
@@ -496,6 +541,7 @@ func cmdNext(args []string) error {
 		return sayJSON(st.view(is))
 	}
 	say("%s  %s\n", is.ID, is.Title)
+	st.sayIssueQuestions(is.ID)
 	return nil
 }
 
@@ -533,6 +579,7 @@ func cmdStart(args []string) error {
 		return err
 	}
 	say("%s\n", st.line(st.Issues[id-1]))
+	st.sayIssueQuestions(id)
 	return nil
 }
 
@@ -594,13 +641,39 @@ func setClosed(args []string, name, kind, noteHelp string, closing bool) error {
 	}
 	say("%s\n", st.line(st.Issues[id-1]))
 	if closing {
-		for _, other := range st.readyIDs() {
-			if !slices.Contains(before, other) {
-				say("Now ready: %s\n", st.line(st.Issues[other-1]))
+		for _, q := range st.questionsOn(id) {
+			if q.Answer == nil {
+				note("%s was closed with %s unanswered", id, q.ID)
 			}
 		}
+		st.sayNewlyReady(before)
 	}
 	return nil
+}
+
+func (st *State) sayNewlyReady(before []ID) {
+	for _, id := range st.readyIDs() {
+		if !slices.Contains(before, id) {
+			say("Now ready: %s\n", st.line(st.Issues[id-1]))
+		}
+	}
+}
+
+func (st *State) sayIssueQuestions(id ID) {
+	if questions := st.questionsOn(id); len(questions) > 0 {
+		say("\nQuestions\n")
+		sayQuestions(questions)
+	}
+}
+
+// noteUnfinished reminds an agent of issues it claimed, perhaps in an earlier
+// session, that it can go on with.
+func (st *State) noteUnfinished(who string) {
+	for _, is := range st.Issues {
+		if is.Status == statusInProgress && is.Owner == who && len(st.blockedBy(is)) == 0 {
+			note("you already have %s in progress; `orv show %s` has the details and any answers", is.ID, is.ID)
+		}
+	}
 }
 
 func (st *State) readyIDs() []ID {
@@ -696,7 +769,12 @@ func cmdLog(args []string) error {
 	return nil
 }
 
-func eventIssue(e Event) ID {
+func (st *State) eventIssue(e Event) ID {
+	if strings.HasPrefix(e.Type, "question.") {
+		var d struct{ ID QID }
+		json.Unmarshal(e.Data, &d) // already read once by rebuild
+		return st.Questions[d.ID-1].Issue
+	}
 	var c issueChange
 	if strings.HasPrefix(e.Type, "issue.") {
 		json.Unmarshal(e.Data, &c) // already read once by rebuild
@@ -708,6 +786,23 @@ func eventIssue(e Event) ID {
 func describe(e Event) string {
 	kind, action, _ := strings.Cut(e.Type, ".")
 	text := fmt.Sprintf("%s  %s  %s ", e.Time.Local().Format("2006-01-02 15:04"), e.Actor, action)
+	switch e.Type {
+	case "question.asked":
+		var q Question
+		json.Unmarshal(e.Data, &q) // already read once by rebuild
+		if q.Issue != 0 {
+			return fmt.Sprintf("%s%s on %s: %s", text, q.ID, q.Issue, q.Text)
+		}
+		return fmt.Sprintf("%s%s: %s", text, q.ID, q.Text)
+	case "question.answered":
+		var a Answer
+		json.Unmarshal(e.Data, &a) // already read once by rebuild
+		text += a.ID.String() + ": " + a.Text
+		if a.Note != "" {
+			text += "\n      " + a.Note
+		}
+		return text
+	}
 	if kind != "issue" {
 		var d nameData
 		json.Unmarshal(e.Data, &d) // already read once by rebuild

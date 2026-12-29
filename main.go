@@ -16,12 +16,12 @@ import (
 )
 
 const usage = `Usage:
-  orv               Where things stand
+  orv               What needs you, and where things stand
   orv init          Set up orv in this folder
 
   orv new           Create an issue
   orv list          List issues, with filters
-  orv show          Show an issue and its history
+  orv show          Show an issue with its questions and history, or a question
   orv edit          Change an issue's title, text, labels, milestone or links
   orv next          Show the next issue that is ready to start
   orv start         Claim an issue
@@ -29,6 +29,11 @@ const usage = `Usage:
   orv close         Close an issue, saying what was done
   orv reopen        Reopen a closed issue, or put a claimed one back
   orv milestone     Create, list, close and reopen milestones
+
+  orv ask           Ask the project owner something
+  orv questions     List questions and answers
+  orv answer        Answer a question
+  orv wait          Wait until a question is answered
 
   orv log           Show the full history
 
@@ -40,6 +45,7 @@ var commands = map[string]func([]string) error{
 	"init": cmdInit, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
+	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait,
 }
 
 func main() {

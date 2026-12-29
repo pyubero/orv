@@ -79,6 +79,7 @@ type State struct {
 	Name       string
 	Issues     []*Issue // in number order: Issues[0] is orv-1
 	Milestones []*Milestone
+	Questions  []*Question // in number order
 	Events     []Event
 }
 
@@ -132,6 +133,8 @@ func (st *State) apply(e Event) error {
 			return err
 		}
 		return st.applyIssue(e, action, c)
+	case "question":
+		return st.applyQuestion(e, action)
 	}
 	return unknownEvent(e.Type)
 }
@@ -215,16 +218,25 @@ func (st *State) openChildren(id ID) []ID {
 	return ids
 }
 
-// blockedBy lists the open issues that must be closed before this one can be:
-// those it waits for, and its own sub-issues.
-func (st *State) blockedBy(is *Issue) []ID {
+// blockedBy lists what holds this issue up: open issues it waits for, its own
+// open sub-issues, and blocking questions without an answer.
+func (st *State) blockedBy(is *Issue) []string {
 	var ids []ID
 	for _, id := range is.After {
 		if st.Issues[id-1].Status != statusClosed {
 			ids = append(ids, id)
 		}
 	}
-	return *merge(ids, st.openChildren(is.ID), nil)
+	var names []string
+	for _, id := range *merge(ids, st.openChildren(is.ID), nil) {
+		names = append(names, id.String())
+	}
+	for _, q := range st.Questions {
+		if q.Issue == is.ID && q.Blocking && q.Answer == nil {
+			names = append(names, q.ID.String())
+		}
+	}
+	return names
 }
 
 func (st *State) ready(is *Issue) bool {

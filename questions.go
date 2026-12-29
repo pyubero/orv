@@ -1,0 +1,366 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// QID is a question number, written q-1.
+type QID int
+
+func (id QID) String() string { return fmt.Sprintf("q-%d", int(id)) }
+
+func (id QID) MarshalText() ([]byte, error) { return []byte(id.String()), nil }
+
+func (id *QID) UnmarshalText(text []byte) error {
+	n, err := strconv.Atoi(strings.TrimPrefix(string(text), "q-"))
+	if err != nil || n < 1 {
+		return fmt.Errorf("%q is not a question; write it like q-1", text)
+	}
+	*id = QID(n)
+	return nil
+}
+
+const (
+	kindQuestion = "question"
+	kindDecision = "decision"
+	kindApproval = "approval"
+)
+
+// Question is both the data of a question.asked event and what --json shows.
+type Question struct {
+	ID        QID      `json:"id"`
+	Kind      string   `json:"kind"`
+	Text      string   `json:"text"`
+	Why       string   `json:"why,omitempty"`
+	Issue     ID       `json:"issue,omitempty"`
+	Blocking  bool     `json:"blocking"`
+	Options   []string `json:"options"`
+	Recommend int      `json:"recommend,omitempty"` // counts from 1
+	AskedBy   string   `json:"asked_by,omitempty"`  // filled in from the event
+	Answer    *Answer  `json:"answer,omitempty"`    // the latest one
+}
+
+type Answer struct {
+	ID     QID    `json:"id"`
+	Choice int    `json:"choice,omitempty"` // the option picked, counting from 1
+	Text   string `json:"text"`
+	Note   string `json:"note,omitempty"`
+	By     string `json:"by,omitempty"` // filled in from the event
+}
+
+func (st *State) question(id QID) (*Question, error) {
+	if id < 1 || int(id) > len(st.Questions) {
+		return nil, fmt.Errorf("there is no question %s", id)
+	}
+	return st.Questions[id-1], nil
+}
+
+func (st *State) applyQuestion(e Event, action string) error {
+	switch action {
+	case "asked":
+		var q Question
+		if err := json.Unmarshal(e.Data, &q); err != nil {
+			return err
+		}
+		if int(q.ID) != len(st.Questions)+1 {
+			return fmt.Errorf("question %s is out of order", q.ID)
+		}
+		if q.Issue != 0 {
+			if _, err := st.issue(q.Issue); err != nil {
+				return err
+			}
+		}
+		q.AskedBy, q.Answer = e.Actor, nil
+		st.Questions = append(st.Questions, &q)
+	case "answered":
+		var a Answer
+		if err := json.Unmarshal(e.Data, &a); err != nil {
+			return err
+		}
+		q, err := st.question(a.ID)
+		if err != nil {
+			return err
+		}
+		a.By = e.Actor
+		q.Answer = &a
+	default:
+		return unknownEvent(e.Type)
+	}
+	return nil
+}
+
+func (st *State) questionsOn(id ID) []*Question {
+	var found []*Question
+	for _, q := range st.Questions {
+		if q.Issue == id {
+			found = append(found, q)
+		}
+	}
+	return found
+}
+
+func (st *State) unanswered() []*Question {
+	var found []*Question
+	for _, q := range st.Questions {
+		if q.Answer == nil {
+			found = append(found, q)
+		}
+	}
+	return found
+}
+
+// line shows a question in a list.
+func (q *Question) line() string {
+	about := []string{q.AskedBy}
+	if q.Kind != kindQuestion {
+		about = append(about, q.Kind)
+	}
+	if q.Blocking && q.Answer == nil {
+		about = append(about, "blocks "+q.Issue.String())
+	} else if q.Issue != 0 {
+		about = append(about, "on "+q.Issue.String())
+	}
+	return fmt.Sprintf("%s  %s  (%s)", q.ID, q.Text, strings.Join(about, ", "))
+}
+
+func (q *Question) answerLine() string {
+	if q.Answer == nil {
+		return "Not answered yet"
+	}
+	by := q.Answer.By
+	if by == q.AskedBy {
+		by += ", who also asked"
+	}
+	text := fmt.Sprintf("Answer: %s  (by %s)", q.Answer.Text, by)
+	if q.Answer.Note != "" {
+		text += "\nNote: " + q.Answer.Note
+	}
+	return text
+}
+
+func indent(text string) string {
+	return "  " + strings.ReplaceAll(text, "\n", "\n  ")
+}
+
+// sayQuestions lists questions with their answers under them.
+func sayQuestions(questions []*Question) {
+	for _, q := range questions {
+		say("%s\n%s\n", q.line(), indent(q.answerLine()))
+	}
+}
+
+func (q *Question) sayFull() {
+	say("%s\n", q.line())
+	if q.Why != "" {
+		say("\n%s\n", q.Why)
+	}
+	if len(q.Options) > 0 {
+		say("\nOptions\n")
+		for i, option := range q.Options {
+			mark := ""
+			if i+1 == q.Recommend {
+				mark = "  (recommended)"
+			}
+			say("  %d. %s%s\n", i+1, option, mark)
+		}
+	}
+	say("\n%s\n", q.answerLine())
+	if q.Answer == nil {
+		how := `"your answer"`
+		if len(q.Options) > 0 {
+			how = `<option number or "your own answer">`
+		}
+		say("To answer: orv answer %s %s\n", q.ID, how)
+	}
+}
+
+func cmdAsk(args []string) error {
+	q := Question{Options: []string{}}
+	fs := newFlags("ask")
+	fs.StringVar(&q.Kind, "kind", kindQuestion, "`kind`: question, decision or approval")
+	fs.StringVar(&q.Why, "why", "", "the background, and `reasons` for the recommendation")
+	fs.BoolVar(&q.Blocking, "blocking", false, "work on the issue can't go on without an answer")
+	fs.IntVar(&q.Recommend, "recommend", 0, "the `number` of the option you would pick")
+	fs.Func("issue", "the `issue` this is about", func(s string) (err error) {
+		q.Issue, err = parseID(s)
+		return err
+	})
+	fs.Func("option", "a possible `answer`; can be repeated", func(s string) error {
+		s, err := oneLine("option", s)
+		q.Options = append(q.Options, s)
+		return err
+	})
+	asJSON := jsonFlag(fs)
+	pos, err := parse(fs, args, `ask "question" [flags]`, 1)
+	if err != nil {
+		return err
+	}
+	if q.Text, err = oneLine("question", pos[0]); err != nil {
+		return fmt.Errorf("%w; put background in --why", err)
+	}
+	switch q.Kind {
+	case kindQuestion:
+	case kindDecision:
+		if len(q.Options) < 2 {
+			return errors.New("a decision needs at least two --option flags to choose from")
+		}
+	case kindApproval:
+		if len(q.Options) == 0 {
+			q.Options = []string{"Approve", "Reject"}
+		}
+	default:
+		return fmt.Errorf("unknown kind %q; use question, decision or approval", q.Kind)
+	}
+	if q.Recommend < 0 || q.Recommend > len(q.Options) {
+		return fmt.Errorf("--recommend %d doesn't match an option", q.Recommend)
+	}
+	if q.Blocking && q.Issue == 0 {
+		return errors.New("--blocking needs --issue, to say what is blocked")
+	}
+	st, err := change("question.asked", func(st *State, _ string) (any, error) {
+		q.ID = QID(len(st.Questions) + 1)
+		return q, nil
+	})
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		return sayJSON(st.Questions[q.ID-1])
+	}
+	say("%s  waiting for an answer\n", q.ID)
+	return nil
+}
+
+func cmdQuestions(args []string) error {
+	fs := newFlags("questions")
+	open := fs.Bool("open", false, "only questions without an answer")
+	asJSON := jsonFlag(fs)
+	if _, err := parse(fs, args, "questions [--open] [--json]", 0); err != nil {
+		return err
+	}
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	found := st.Questions
+	if *open {
+		found = st.unanswered()
+	}
+	if *asJSON {
+		return sayJSON(list(found))
+	}
+	sayQuestions(found)
+	return nil
+}
+
+// pick turns what was typed into an answer: an option's number, its name (the
+// part before any colon), or free text.
+func (q *Question) pick(typed string) (Answer, error) {
+	a := Answer{ID: q.ID, Text: strings.TrimSpace(typed)}
+	if a.Text == "" {
+		return a, errors.New("the answer can't be empty")
+	}
+	if len(q.Options) == 0 {
+		return a, nil
+	}
+	if n, err := strconv.Atoi(a.Text); err == nil {
+		if n < 1 || n > len(q.Options) {
+			return a, fmt.Errorf("%s has options 1 to %d", q.ID, len(q.Options))
+		}
+		a.Choice = n
+	} else {
+		a.Choice = 1 + slices.IndexFunc(q.Options, func(option string) bool {
+			name, _, _ := strings.Cut(option, ":")
+			return strings.EqualFold(a.Text, option) || strings.EqualFold(a.Text, name)
+		})
+	}
+	if a.Choice > 0 {
+		a.Text = q.Options[a.Choice-1]
+	}
+	return a, nil
+}
+
+func cmdAnswer(args []string) error {
+	fs := newFlags("answer")
+	text := fs.String("note", "", "`text` to add to the answer")
+	pos, err := parse(fs, args, `answer <question> <option number or "text"> [--note "text"]`, 2)
+	if err != nil {
+		return err
+	}
+	var id QID
+	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
+		return err
+	}
+	var before []ID
+	st, err := change("question.answered", func(st *State, _ string) (any, error) {
+		q, err := st.question(id)
+		if err != nil {
+			return nil, err
+		}
+		before = st.readyIDs()
+		a, err := q.pick(pos[1])
+		a.Note = *text
+		return a, err
+	})
+	if err != nil {
+		return err
+	}
+	sayQuestions(st.Questions[id-1 : id])
+	st.sayNewlyReady(before)
+	return nil
+}
+
+func cmdWait(args []string) error {
+	fs := newFlags("wait")
+	timeout := fs.Duration("timeout", 0, "give up after this `long`, such as 90s or 10m (default: never)")
+	asJSON := jsonFlag(fs)
+	pos, err := parse(fs, args, "wait <question> [--timeout 10m] [--json]", 1)
+	if err != nil {
+		return err
+	}
+	var id QID
+	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
+		return err
+	}
+	path, err := projectLog()
+	if err != nil {
+		return err
+	}
+	started := time.Now()
+	var seen os.FileInfo
+	for {
+		info, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		if seen == nil || info.Size() != seen.Size() || !info.ModTime().Equal(seen.ModTime()) {
+			seen = info
+			st, err := load()
+			if err != nil {
+				return err
+			}
+			q, err := st.question(id)
+			if err != nil {
+				return err
+			}
+			if q.Answer != nil {
+				if *asJSON {
+					return sayJSON(q)
+				}
+				sayQuestions([]*Question{q})
+				return nil
+			}
+		}
+		if *timeout > 0 && time.Since(started) >= *timeout {
+			return fmt.Errorf("%s has no answer yet; the answer will also show in `orv show %s`", id, id)
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
