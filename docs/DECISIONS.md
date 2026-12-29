@@ -25,3 +25,7 @@
 2026-12-29 — starting a blocked issue by name is allowed; only `orv next` skips it — orv informs, it doesn't enforce
 2026-12-29 — a parent is blocked until its sub-issues are closed, so `orv next` skips it (user's choice) — an agent couldn't close it anyway
 2026-12-29 — `orv reopen` also releases a claimed issue (user's choice) — an agent that stops partway must not hold it forever
+2026-12-29 — a question can be answered again; the latest answer counts and earlier ones stay in the history (user's choice)
+2026-12-29 — agents can answer questions, and orv always shows who answered (user's choice) — orv records, it doesn't enforce
+2026-12-29 — an issue can be closed with a question unanswered, with a note — same reason
+2026-12-29 — `orv next` reminds agents of unfinished issues they hold, and `next` and `start` show an issue's answers — a new session must find answers without being told where to look

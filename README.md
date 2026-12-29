@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: early development.** Issues, milestones and history work from the terminal. Questions, Git links, the dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
+> **Status: early development.** Issues, milestones, questions and history work from the terminal. Git links, the dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
 
 ## Why
 
@@ -57,12 +57,20 @@ You see it in the terminal or the dashboard, and answer:
 ```console
 $ orv
 1 question needs you
-  q-1  Which database should we use?  (backend, blocks orv-1)
+  q-1  Which database should we use?  (backend, decision, blocks orv-1)
+
+my-app: 0 of 2 issues closed
+
+In progress
+  orv-1  Store user accounts  [backend]  (in progress: backend, blocked by q-1)
 
 $ orv answer q-1 1 --note "Revisit if we ever need a second server"
+q-1  Which database should we use?  (backend, decision, on orv-1)
+  Answer: SQLite: no server to run  (by you)
+  Note: Revisit if we ever need a second server
 ```
 
-`orv wait` returns your answer and the agent carries on. If its session has already ended, the next agent to open `orv-1` sees the answer there.
+`orv wait` returns your answer and the agent carries on. If its session has already ended, the next agent to start or open `orv-1` sees the answer there. `orv show q-1` has the full background and options.
 
 ## Concepts
 
@@ -88,7 +96,7 @@ When an agent shouldn't decide alone, it asks. There are three kinds:
 - **Decision**: there are several ways forward and you pick one.
 - **Approval**: the agent wants to do something and is asking first, such as adding a dependency.
 
-A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. Answers stay on record, so they double as the project's decision log.
+A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. You can answer with an option's number, its name or your own words, and answer again if you change your mind: the latest answer counts, and earlier ones stay in the history. orv always shows who answered, because agents can answer too. Together, the answers double as the project's decision log.
 
 ### History
 
@@ -140,7 +148,7 @@ orv view            Open the dashboard
 
 orv new             Create an issue
 orv list            List issues, with filters
-orv show            Show an issue with its questions, commits and history
+orv show            Show an issue with its questions, commits and history, or a question
 orv edit            Change an issue's title, text, labels, milestone or links
 orv next            Show the next issue that is ready to start
 orv start           Claim an issue
