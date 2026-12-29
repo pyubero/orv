@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -159,14 +160,15 @@ func TestParentsAndMilestones(t *testing.T) {
 	p.ok("o", "new", "Parent", "--milestone", "m")
 	p.ok("o", "new", "Child", "--parent", "1")
 	p.refused("open sub-issues: orv-2", "o", "close", "1")
-	p.refused("open issues, such as orv-1", "o", "milestone", "close", "m")
+	p.refused("with orv-1 still open; close the issue first", "o", "milestone", "close", "m")
 	p.ok("o", "close", "2")
 	p.ok("o", "close", "1")
-	p.refused("orv-1 can't be closed", "o", "reopen", "2")
-	p.refused("orv-1 can't be closed", "o", "new", "Late", "--parent", "1")
+	p.refused("or reopen orv-1", "o", "reopen", "2")
+	p.refused("or reopen orv-1", "o", "new", "Late", "--parent", "1")
 	p.ok("o", "milestone", "close", "m")
 	p.refused("closed already", "o", "milestone", "close", "m")
-	p.refused("open issues", "o", "reopen", "1")
+	p.refused("or reopen the milestone", "o", "reopen", "1")
+	p.refused("or reopen the milestone", "o", "new", "Late", "--milestone", "m")
 	p.ok("o", "milestone", "reopen", "m")
 	p.ok("o", "reopen", "1")
 	p.refused("already a milestone", "o", "milestone", "new", "m")
@@ -189,6 +191,14 @@ func TestInputs(t *testing.T) {
 	p.refused("unknown status", "o", "list", "--status", "done")
 	p.refused("not defined", "o", "list", "--nope")
 	p.refused("unknown command", "o", "nope")
+	p.refused("put -- before it", "o", "note", "1", "- a list")
+	p.refused("put -- before it", "o", "note", "1", "--- a line")
+	p.refused("put -- before it", "o", "new", "--- a line")
+	if out, _ := p.run("o", "new", "x", "--parent", "a b"); strings.Contains(out, "put --") {
+		t.Errorf("a wrong value isn't text that looks like a flag: %s", out)
+	}
+	p.ok("o", "note", "1", "--", "- a list")
+	p.refused("can't contain a comma", "o", "edit", "1", "--label", "a, b")
 
 	p.ok("o", "note", "1", "before\x1b[2Jafter")
 	if out := p.ok("o", "show", "1"); strings.Contains(out, "\x1b") || !strings.Contains(out, "before[2Jafter") {
@@ -302,6 +312,62 @@ func TestJSON(t *testing.T) {
 	decode(&status)
 	if status.Name != "Demo" || len(status.InProgress) != 1 || status.Ready == nil || len(status.Ready) != 0 {
 		t.Errorf("status: %+v", status)
+	}
+}
+
+func TestNextShowsAnswersAsJSON(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Work")
+	askDatabase(p)
+	p.ok("o", "answer", "q-1", "1")
+	p.ok("o", "new", "More")
+	for _, c := range []struct {
+		args []string
+		want int // questions
+	}{{[]string{"next"}, 1}, {[]string{"next", "--start"}, 1}, {[]string{"next"}, 0}} {
+		var next struct {
+			ID        ID
+			Questions []Question
+		}
+		out := p.ok("", append(c.args, "--json")...)
+		if err := json.Unmarshal([]byte(out[strings.Index(out, "{"):]), &next); err != nil {
+			t.Fatal(err)
+		}
+		if next.ID == 0 || next.Questions == nil || len(next.Questions) != c.want {
+			t.Errorf("orv %q: %s", c.args, out)
+		} else if c.want == 1 && next.Questions[0].Answer == nil {
+			t.Errorf("orv %q lacks the answer: %s", c.args, out)
+		}
+	}
+}
+
+// The README, `orv help` and the program must list the same commands.
+func TestCommandListsAgree(t *testing.T) {
+	readme, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, _ := strings.Cut(string(readme), "\n## Commands\n")
+	section, _, _ = strings.Cut(section, "\n## ")
+	list := func(text string) (lines []string) {
+		for line := range strings.Lines(text) {
+			if fields := strings.Fields(line); len(fields) > 0 && fields[0] == "orv" {
+				lines = append(lines, strings.Join(fields, " "))
+			}
+		}
+		return lines
+	}
+	help := list(usage)
+	if got := list(section); !slices.Equal(got, help) {
+		t.Errorf("README.md and orv help differ:\n%s\n\n%s", strings.Join(got, "\n"), strings.Join(help, "\n"))
+	}
+	if len(help) != len(commands)+1 { // and orv on its own
+		t.Errorf("orv help lists %d commands, but there are %d", len(help)-1, len(commands))
+	}
+	for name := range commands {
+		if !slices.ContainsFunc(help, func(line string) bool { return strings.HasPrefix(line, "orv "+name+" ") }) {
+			t.Errorf("orv help lacks %s", name)
+		}
 	}
 }
 

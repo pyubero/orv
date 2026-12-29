@@ -59,3 +59,4 @@
 2026-12-29 — in the dashboard only the option buttons pick by position, and typed text is never read as one; the terminal refuses a number that is one option's position and another's name — a wrong guess would record a decision nobody made
 2026-12-29 — the dashboard releases or reopens an issue only if it is still held as the page showed; `orv reopen` doesn't check — a page can be older than the claim
 2026-12-29 — exported and imported files follow the user's umask, and are written directly where hard links don't exist — private stays private, and USB sticks work; accepted limit: on such a drive a power cut can leave half a file
+2026-12-29 — new labels can't contain a comma (user's choice) — the dashboard separates labels with commas and would split them; labels saved earlier still work and can be removed

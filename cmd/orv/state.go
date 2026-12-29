@@ -270,13 +270,14 @@ func (st *State) check() error {
 			}
 		}
 	}
+	// The change may have closed the one or opened the other, so say both ways out.
 	for _, is := range st.Issues {
 		if is.Status == statusClosed {
 			if open := st.openChildren(is.ID); len(open) > 0 {
-				return fmt.Errorf("%s can't be closed while it has open sub-issues: %s", is.ID, joinIDs(open))
+				return fmt.Errorf("%s would be closed with open sub-issues: %s; close those first, or reopen %s", is.ID, joinIDs(open), is.ID)
 			}
 		} else if m := st.milestone(is.Milestone); m != nil && m.Closed {
-			return fmt.Errorf("milestone %q can't be closed while it has open issues, such as %s", m.Name, is.ID)
+			return fmt.Errorf("milestone %q would be closed with %s still open; close the issue first, or reopen the milestone", m.Name, is.ID)
 		}
 	}
 	return st.checkLoops()

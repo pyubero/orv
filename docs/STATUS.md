@@ -1,7 +1,7 @@
 ## Now
-- Working on: orv-7, fixing the 13 findings of a code audit before the 0.1 release (orv-6), in 4 steps. Steps 1 (answers, edit conflicts, releasing claims) and 2 (export without hard links, umask, bare repositories, `release.sh`) are done
+- Working on: orv-7, fixing the 13 findings of a code audit before the 0.1 release (orv-6), in 4 steps. Steps 1 (answers, edit conflicts, releasing claims), 2 (export, umask, bare repositories, `release.sh`) and 3 (messages, help, labels, JSON) are done
 - Layout: the program and its tests are in `cmd/orv/`, with the dashboard in `cmd/orv/web/` and the texts for agents in `cmd/orv/agent/`
-- Next step: step 3. In `state.go`, clearer refusals for closed milestones and parents; in `commands.go`, explain `--`, refuse commas in new labels and add `questions` to `orv next --json`; a test that the README, the help and the commands agree. Then step 4 (shared queries)
+- Next step: step 4. Shared `State` methods for sub-issues, history and status groups, now worked out separately in `commands.go`, `web.go` and `report.go`, and one helper for the project folder. The output must stay the same. Then close orv-7
 - After that, orv-6: a new agent session uses only the README's short instruction to close an issue in another folder. Then the user publishes: push `master`, tag `v0.1.0`, run `./release.sh`, push the tag, upload `dist/*` to a GitHub release
 - Blocked / unverified: the GitHub repository doesn't exist yet, so the README's links don't work; the arm64 build has never been run; `go install` can only be tried after publishing; no agent has used `orv guide` or the skills yet; Chrome, screen readers, power loss and exporting to a real USB stick untested
 

@@ -45,6 +45,14 @@ func (st *State) view(is *Issue) issueView {
 	return v
 }
 
+// nextView adds the questions, so that whoever starts an issue sees the answers.
+func (st *State) nextView(is *Issue) any {
+	return struct {
+		issueView
+		Questions []*Question `json:"questions"`
+	}{st.view(is), list(st.questionsOn(is.ID))}
+}
+
 func (st *State) views(issues []*Issue) []issueView {
 	out := []issueView{}
 	for _, is := range issues {

@@ -186,7 +186,7 @@ func TestQuestionAndMilestoneForms(t *testing.T) {
 	}
 	p.rejects(address, "/questions/q-2", "options 1 to 2", form("choice", "9"))
 
-	p.rejects(address, "/milestones/closed", "open issues", form("name", "m"))
+	p.rejects(address, "/milestones/closed", "with orv-1 still open", form("name", "m"))
 	p.ok("o", "close", "1")
 	p.saves(address, "/milestones/closed", "/milestones", form("name", "m", "tag", "v1"))
 	p.saves(address, "/milestones/reopened", "/milestones", form("name", "m"))

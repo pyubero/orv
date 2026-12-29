@@ -14,7 +14,7 @@ Use the name the owner gave you. If you have none, pick a short one that `orv lo
 
 1. Run `orv` to see where things stand. If an issue is in progress under your name, run `orv show` on it, read any answers and carry on with it.
 2. Otherwise run `orv next --start` to claim an issue, then `orv show` to read all of it.
-3. Add an `orv note` whenever the owner would want to know: when you settle on an approach, finish a part, or hit a problem. On work that takes more than a few minutes, silence looks like being stuck.
+3. Add an `orv note` whenever the owner would want to know: when you settle on an approach, finish a part, or hit a problem. On work that takes more than a few minutes, silence looks like being stuck. Put `--` before text that starts with a dash: `orv note orv-1 -- "- first point"`.
 4. In a Git project, put the line `Refs: orv-N` in every commit message, with the number of the issue.
 5. When the work is done and checked, run `orv close` with `--note` saying what you did, how you checked it, and what you didn't check.
 6. Go on with `orv next --start`. Stop when no issue is ready.

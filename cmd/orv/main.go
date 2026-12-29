@@ -24,7 +24,7 @@ const usage = `Usage:
 
   orv new           Create an issue
   orv list          List issues, with filters
-  orv show          Show an issue with its questions and history, or a question
+  orv show          Show an issue with its questions, commits and history, or a question
   orv edit          Change an issue's title, text, labels, milestone or links
   orv next          Show the next issue that is ready to start
   orv start         Claim an issue

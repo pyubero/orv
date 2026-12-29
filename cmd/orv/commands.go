@@ -31,6 +31,8 @@ func parse(fs *flag.FlagSet, args []string, synopsis string, want int) ([]string
 				fmt.Printf("Usage: orv %s\n", synopsis)
 				fs.SetOutput(os.Stdout)
 				fs.PrintDefaults()
+			} else if strings.Contains(err.Error(), "not defined: -") || strings.Contains(err.Error(), "bad flag syntax: -") {
+				err = fmt.Errorf("%w\n(if this is text, put -- before it, after any flags)", err)
 			}
 			return nil, err
 		}
@@ -241,6 +243,9 @@ func issueFlags(fs *flag.FlagSet, c *issueChange, labels *[]string, after *[]ID)
 	fs.Func("text", "a longer `description`", func(s string) error { c.Text = &s; return nil })
 	fs.Func("label", "add a `label`; can be repeated", func(s string) error {
 		s, err := oneLine("label", s)
+		if strings.Contains(s, ",") { // the dashboard separates labels with commas
+			err = errors.New("a label can't contain a comma; repeat --label for each one")
+		}
 		*labels = append(*labels, s)
 		return err
 	})
@@ -552,7 +557,7 @@ func cmdNext(args []string) error {
 			return err
 		}
 		if *asJSON {
-			return sayJSON(st.view(is))
+			return sayJSON(st.nextView(is))
 		}
 		say("%s\n", st.line(is))
 		st.sayIssueQuestions(is.ID)
@@ -574,7 +579,7 @@ func cmdNext(args []string) error {
 	}
 	noteRefs(is.ID)
 	if *asJSON {
-		return sayJSON(st.view(is))
+		return sayJSON(st.nextView(is))
 	}
 	say("%s  %s\n", is.ID, is.Title)
 	st.sayIssueQuestions(is.ID)
