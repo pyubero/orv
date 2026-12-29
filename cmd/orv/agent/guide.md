@@ -21,7 +21,7 @@ Use the name the owner gave you, in lowercase. If you have none, pick the role b
 - `operator`: builds, releases and infrastructure
 - `maintainer`: upgrades, cleanup and small repairs
 
-Run `orv` first. A role with an issue in progress is in use, so pick the next best one that is free. Roles are used again and again, so it doesn't matter if the log shows yours from earlier work. Don't add numbers to them. Any role can take any issue.
+Run `orv` first. A name with an issue in progress is in use. If yours is, take the first free one of `developer-1`, `developer-2` and so on. Only issues in progress count: names are used again, so ignore the ones in the log from earlier work, and start from the plain role every time. Any role can take any issue.
 
 Keep your name until your work is finished, also in a later session: that is how you find it again.
 

@@ -142,7 +142,7 @@ $ orv integrate agents   # a note in AGENTS.md, which many other agents read
 
 orv only adds to these files and never changes what is already in them. `orv integrate` on its own shows the note first. The Claude skills cover working through issues, asking good questions, and planning a milestone.
 
-Then give each agent a name and a task, for example: "You are the developer. Work through the open orv issues." `orv guide` suggests roles from a development team, such as `developer`, `tester` and `writer`, but any name works. A role is free again once it has no issue in progress. If you start several agents at once, give each its own role, so that two don't pick the same one. To continue unfinished work in a new session, use the same name again. Several agents can share one folder, but separate Git worktrees keep them out of each other's way.
+Then give each agent a name and a task, for example: "You are the developer. Work through the open orv issues." `orv guide` suggests roles from a development team, such as `developer`, `tester` and `writer`, but any name works. A second developer working at the same time is `developer-1`, and a name is free again once it has no issue in progress. If you start several agents at the same moment, name them yourself, so that two don't pick the same one. To continue unfinished work in a new session, use the same name again. Several agents can share one folder, but separate Git worktrees keep them out of each other's way.
 
 ## Working with Git
 
