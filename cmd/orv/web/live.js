@@ -1,4 +1,4 @@
-// Keeps an open page up to date. Everything else works without this file.
+// Keeps an open page up to date and switches themes. Everything else works without this file.
 "use strict";
 
 let changes;
@@ -32,7 +32,8 @@ async function refresh(version) {
   const focused = document.activeElement.getAttribute("href");
   const open = [...document.querySelectorAll("main details")].map((details) => details.open);
   document.title = fresh.title;
-  document.querySelector("header").replaceWith(fresh.querySelector("header"));
+  document.querySelector("nav").replaceWith(fresh.querySelector("nav"));
+  document.documentElement.dataset.theme = document.getElementById("theme").value = fresh.documentElement.dataset.theme;
   main.replaceWith(fresh.querySelector("main"));
   document.querySelectorAll("main details").forEach((details, i) => { details.open ||= open[i] ?? false; });
   if (focused) document.querySelector(`a[href="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
@@ -46,6 +47,11 @@ function listen() {
   changes = new EventSource(document.querySelector("main").dataset.changes);
   changes.onmessage = (event) => refresh(event.data).catch(() => {});
 }
+
+document.getElementById("theme").addEventListener("change", (event) => {
+  document.documentElement.dataset.theme = event.target.value;
+  document.cookie = `orv-theme=${event.target.value}; path=/; max-age=31536000; samesite=lax`;
+});
 
 document.addEventListener("visibilitychange", listen);
 listen();

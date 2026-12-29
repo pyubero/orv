@@ -1,5 +1,5 @@
 ## Now
-- Working on: orv-6, the 0.1 release. The dashboard's looks are finished (orv-10 and orv-11), and nothing else is planned before publishing
+- Working on: orv-6, the 0.1 release. The dashboard now has four themes (orv-12); the user still has to judge the softer Ink in their own browser
 - Next step: once the user says go, rehearse `release.sh` and the README's install steps again in a scratch clone with a scratch tag, as the program changed since the last rehearsal
 - After that the user publishes: create the GitHub repository, push `master`, tag `v0.1.0`, run `./release.sh`, push the tag, upload `dist/*` to a GitHub release, follow the README from the real links, and close orv-6
 - Blocked / unverified: the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the GitHub repository doesn't exist, so the README's links don't work and `go install` is untried; the arm64 build has never been run; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested

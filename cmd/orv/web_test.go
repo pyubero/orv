@@ -4,11 +4,14 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -238,6 +241,84 @@ func TestHistoryWording(t *testing.T) {
 	status, header, _ := fetch(t, "GET", address+"/icon.svg", "")
 	if status != 200 || header.Get("Content-Type") != "image/svg+xml" || !strings.Contains(header.Get("Content-Security-Policy"), "; img-src 'self';") {
 		t.Errorf("the icon: status %d, headers %v", status, header)
+	}
+}
+
+func TestSavedTheme(t *testing.T) {
+	address := newProject(t).serve()
+	for saved, want := range map[string]string{"": "Ink", "Ink": "Ink", "Ember": "Ember", "Tide": "Tide", "Light": "Light", "Mauve": "Ink", "ember": "Ink"} {
+		for _, path := range []string{"/", "/nowhere"} {
+			r, err := http.NewRequest("GET", address+path, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.Header.Set("Cookie", "orv-theme="+saved)
+			response, err := http.DefaultClient.Do(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			data, err := io.ReadAll(response.Body)
+			response.Body.Close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := string(data)
+			if !strings.Contains(body, `<html lang="en" data-theme="`+want+`">`) || !strings.Contains(body, "<option selected>"+want+"</option>") || strings.Contains(body, "Mauve") {
+				t.Errorf("%s with %q saved doesn't use %s:\n%s", path, saved, want, body)
+			}
+		}
+	}
+}
+
+// Every theme sets the same colours, and text on them is readable.
+func TestThemeColours(t *testing.T) {
+	css, err := webFiles.ReadFile("web/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	colours := map[string]map[string]float64{} // how bright each one is
+	var names []string
+	for _, block := range regexp.MustCompile(`(?m)^\[data-theme="(\w+)"\] \{([^}]*--page[^}]*)\}`).FindAllStringSubmatch(string(css), -1) {
+		names = append(names, block[1])
+		colours[block[1]] = map[string]float64{}
+		for _, set := range regexp.MustCompile(`--([\w-]+): #(\w{6});`).FindAllStringSubmatch(block[2], -1) {
+			rgb, err := strconv.ParseUint(set[2], 16, 32)
+			if err != nil {
+				t.Fatal(err)
+			}
+			light := func(shift int) float64 {
+				c := float64(rgb>>shift&255) / 255
+				if c <= 0.04045 {
+					return c / 12.92
+				}
+				return math.Pow((c+0.055)/1.055, 2.4)
+			}
+			colours[block[1]][set[1]] = 0.2126*light(16) + 0.7152*light(8) + 0.0722*light(0)
+		}
+	}
+	if !slices.Equal(names, themes) {
+		t.Fatalf("style.css has the themes %v, web.go has %v", names, themes)
+	}
+	pairs := [][2]string{{"on-accent", "accent"}, {"problem", "panel"}, {"ready", "ready-tint"}, {"active", "active-tint"}, {"blocked", "blocked-tint"}, {"closed", "closed-tint"}}
+	for _, text := range []string{"text", "quiet", "accent"} {
+		for _, behind := range []string{"page", "side", "panel", "accent-tint"} {
+			pairs = append(pairs, [2]string{text, behind})
+		}
+	}
+	for _, used := range regexp.MustCompile(`var\(--([\w-]+)\)`).FindAllStringSubmatch(string(css), -1) {
+		for _, theme := range themes {
+			if _, ok := colours[theme][used[1]]; !ok {
+				t.Errorf("%s doesn't set --%s", theme, used[1])
+			}
+		}
+	}
+	for _, theme := range themes {
+		for _, pair := range pairs {
+			a, b := colours[theme][pair[0]], colours[theme][pair[1]]
+			if contrast := (max(a, b) + 0.05) / (min(a, b) + 0.05); contrast < 4.5 {
+				t.Errorf("%s: %s on %s has a contrast of %.2f, want at least 4.5", theme, pair[0], pair[1], contrast)
+			}
+		}
 	}
 }
 

@@ -137,12 +137,24 @@ func guard(next http.Handler) http.Handler {
 	})
 }
 
+// themes are the looks to choose from, the default first. Each has its colours
+// in style.css, and live.js saves the choice in the browser.
+var themes = []string{"Ink", "Ember", "Tide", "Light"}
+
+func savedTheme(r *http.Request) string {
+	if saved, err := r.Cookie("orv-theme"); err == nil && slices.Contains(themes, saved.Value) {
+		return saved.Value
+	}
+	return themes[0]
+}
+
 // page is what every template gets.
 type page struct {
 	Title   string
 	Section string // the menu entry to mark as current
 	State   *State
 	Data    any
+	Theme   string
 	Who     string     // whose name changes are saved under
 	Version string     // changes whenever what the page shows does
 	Commits bool       // whether it shows commits
@@ -242,7 +254,7 @@ func routes() http.Handler {
 		if st == nil {
 			st = &State{}
 		}
-		p.State, p.Who, p.Version, p.Commits = st, who, version, commits
+		p.State, p.Theme, p.Who, p.Version, p.Commits = st, savedTheme(r), who, version, commits
 		render(w, name, status, p)
 	}
 	handle := func(pattern, name string, build builder) {
@@ -405,6 +417,8 @@ func fieldChanges(e Event) (what string, details []string) {
 	}
 	return what, details
 }
+
+func (p page) Themes() []string { return themes }
 
 func (p page) Waiting() int { return len(p.State.unanswered()) }
 

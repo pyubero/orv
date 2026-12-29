@@ -200,4 +200,21 @@ func TestOpenPageUpdates(t *testing.T) {
 	b.typeInto("textarea", "just started")
 	release <- true
 	keeps("typing during an update", "just started")
+
+	const theme = "document.documentElement.dataset.theme + document.getElementById('theme').value"
+	if got := b.eval(theme); got != `"InkInk"` {
+		t.Errorf("the page starts with the theme %s, want Ink", got)
+	}
+	b.typeInto("#theme", "Ember")
+	eventually(t, "the new theme", func() bool { return b.eval(theme) == `"EmberEmber"` })
+	keeps("switching the theme", "just started")
+	b.call("WebDriver:Refresh", map[string]any{})
+	if got := b.eval(theme); got != `"EmberEmber"` {
+		t.Errorf("after a reload the theme is %s, want Ember", got)
+	}
+	// As if another tab had switched it: an open page follows at its next update.
+	b.eval("document.cookie = 'orv-theme=Light; path=/'")
+	clear()
+	p.ok("a", "note", "1", "sixth change")
+	eventually(t, "the theme of another tab", func() bool { return b.shows("sixth change") && b.eval(theme) == `"LightLight"` })
 }

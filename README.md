@@ -177,7 +177,9 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page. The overview puts your open questions first, beside milestones and recent activity, and a board shows issues as open, in progress and closed. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, beside milestones and recent activity, and a board shows issues as open, in progress and closed. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
+
+The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 
 While `orv view` runs, each new question also appears once as a desktop notice and in that terminal, with the command to answer it. Wherever you answer, an agent that is waiting carries on by itself. orv can't restart an agent whose session is closed. Desktop notices need `notify-send`, which most desktops already have; on Debian and Ubuntu it comes with the package `libnotify-bin`.
 

@@ -1,24 +1,91 @@
-:root {
-  color-scheme: light dark;
-  --page: light-dark(#f2f5f5, #101415);
-  --side: light-dark(#e6eceb, #161b1d);
-  --panel: light-dark(#ffffff, #1a2022);
-  --text: light-dark(#1a2224, #dfe6e6);
-  --quiet: light-dark(#536166, #9caaad);
-  --line: light-dark(#d8e0e0, #2e383b);
-  --field: light-dark(#7f8d90, #5f6e72);
-  --accent: light-dark(#0a6660, #6fc7bd);
-  --on-accent: light-dark(#ffffff, #0d2422);
-  --accent-tint: light-dark(#cfe7e4, #18383a);
-  --problem: light-dark(#a02c1c, #f0998a);
-  --ready: light-dark(#1d5796, #93c1f0);
-  --ready-tint: light-dark(#e0ecf8, #1b2f43);
-  --active: light-dark(#7d4e00, #ecc06a);
-  --active-tint: light-dark(#fbedcd, #3a2e14);
-  --blocked: light-dark(#9c2b22, #f2a197);
-  --blocked-tint: light-dark(#fbe3e0, #42211e);
-  --closed: light-dark(#4c5a5e, #aab6b8);
-  --closed-tint: light-dark(#e6ebeb, #2a3234);
+/* One block per theme, named as in web.go. A test checks that each sets every colour, with enough contrast. */
+[data-theme="Ink"] {
+  color-scheme: dark;
+  --page: #121214;
+  --side: #0e0e10;
+  --panel: #161618;
+  --text: #e4e4e6;
+  --quiet: #a2a2a8;
+  --line: #303034;
+  --field: #707076;
+  --accent: #f0f0f2;
+  --on-accent: #121214;
+  --accent-tint: #2a2a2e;
+  --problem: #ff8f80;
+  --ready: #7cc4ff;
+  --ready-tint: #161618;
+  --active: #f2c14e;
+  --active-tint: #161618;
+  --blocked: #ff8f85;
+  --blocked-tint: #161618;
+  --closed: #a2a2a8;
+  --closed-tint: #161618;
+}
+[data-theme="Ember"] {
+  color-scheme: dark;
+  --page: #1b1613;
+  --side: #15110e;
+  --panel: #261f1b;
+  --text: #f2e8de;
+  --quiet: #bdac9d;
+  --line: #3d322b;
+  --field: #8a7664;
+  --accent: #f2a477;
+  --on-accent: #2d1204;
+  --accent-tint: #4a2f20;
+  --problem: #ff9b8b;
+  --ready: #a9c8e8;
+  --ready-tint: #2b3a49;
+  --active: #e8d06c;
+  --active-tint: #40381a;
+  --blocked: #ff9f94;
+  --blocked-tint: #55261f;
+  --closed: #c2b3a6;
+  --closed-tint: #3b322c;
+}
+[data-theme="Tide"] {
+  color-scheme: dark;
+  --page: #101415;
+  --side: #161b1d;
+  --panel: #1a2022;
+  --text: #dfe6e6;
+  --quiet: #9caaad;
+  --line: #2e383b;
+  --field: #5f6e72;
+  --accent: #6fc7bd;
+  --on-accent: #0d2422;
+  --accent-tint: #18383a;
+  --problem: #f0998a;
+  --ready: #93c1f0;
+  --ready-tint: #1b2f43;
+  --active: #ecc06a;
+  --active-tint: #3a2e14;
+  --blocked: #f2a197;
+  --blocked-tint: #42211e;
+  --closed: #aab6b8;
+  --closed-tint: #2a3234;
+}
+[data-theme="Light"] {
+  color-scheme: light;
+  --page: #f2f5f5;
+  --side: #e6eceb;
+  --panel: #ffffff;
+  --text: #1a2224;
+  --quiet: #536166;
+  --line: #d8e0e0;
+  --field: #7f8d90;
+  --accent: #0a6660;
+  --on-accent: #ffffff;
+  --accent-tint: #cfe7e4;
+  --problem: #a02c1c;
+  --ready: #1d5796;
+  --ready-tint: #e0ecf8;
+  --active: #7d4e00;
+  --active-tint: #fbedcd;
+  --blocked: #9c2b22;
+  --blocked-tint: #fbe3e0;
+  --closed: #4c5a5e;
+  --closed-tint: #e6ebeb;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -64,6 +131,9 @@ nav a {
 nav a:hover { color: var(--text); }
 nav a[aria-current] { border-radius: 0 0.4rem 0.4rem 0; background: var(--accent-tint); box-shadow: inset 3px 0 var(--accent); color: var(--text); font-weight: 600; }
 nav .count { min-width: 1.4rem; padding: 0 0.4rem; border-radius: 1rem; background: var(--accent); color: var(--on-accent); font-size: 0.8rem; font-weight: 600; text-align: center; }
+
+.theme { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-left: 0.75rem; color: var(--quiet); font-size: 0.85rem; }
+@media (scripting: none) { .theme { display: none; } }
 
 .content { width: 100%; max-width: 76rem; padding: 1.75rem 2rem 4rem; }
 
@@ -186,6 +256,14 @@ button:hover, .button:hover { border-color: var(--accent); }
 .hidden, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip:focus { position: fixed; top: 0.5rem; left: 0.5rem; z-index: 1; padding: 0.5rem 1rem; background: var(--panel); }
 
+/* What the themes change besides colours. */
+[data-theme="Ink"] :is(.panel, .card, .choice, .notice, .problem, .badge, .label, .skip, button, .button, input:not([type]), textarea, select, nav a) { border-radius: 2px; }
+[data-theme="Ink"] .badge { border: 1px solid; }
+[data-theme="Ink"] :is(.recommended, .choice :checked + span .badge) { background: var(--accent); color: var(--on-accent); }
+[data-theme="Ink"] .column { padding-inline: 0; background: none; }
+[data-theme="Ink"] progress { height: 3px; border-radius: 0; }
+[data-theme="Ember"] h1 { font-family: ui-serif, Georgia, serif; font-size: 1.65rem; font-weight: 600; }
+
 @media (max-width: 60rem) {
   .split { grid-template-columns: minmax(0, 1fr); }
   .facts, .facts + div { grid-column: 1; grid-row: auto; }
@@ -194,7 +272,8 @@ button:hover, .button:hover { border-color: var(--accent); }
 @media (max-width: 46rem) {
   body { display: block; }
   .sidebar { position: static; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0.75rem; height: auto; padding: 0.9rem 1rem; border-right: 0; border-bottom: 1px solid var(--line); }
-  .project { padding: 0; }
+  .project { margin-right: auto; padding: 0; }
+  .theme { margin: 0; padding: 0; }
   nav { order: 1; display: flex; flex-wrap: wrap; width: 100%; }
   nav a { gap: 0.4rem; padding: 0.3rem 0.6rem; }
   nav a[aria-current] { border-radius: 0.4rem 0.4rem 0 0; box-shadow: inset 0 -3px var(--accent); }

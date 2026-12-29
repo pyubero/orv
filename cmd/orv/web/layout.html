@@ -1,9 +1,9 @@
 {{define "layout"}}<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{.Theme}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="{{if eq .Theme "Light"}}light{{else}}dark{{end}}">
 <title>{{.Title}} · {{or .State.Name "orv"}}</title>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/icon.svg">
@@ -22,6 +22,7 @@
 <a href="/activity"{{if eq .Section "activity"}} aria-current="page"{{end}}>Activity</a>
 </nav>
 <a class="button" href="/issues/new">New issue</a>
+<label class="theme">Theme <select id="theme" autocomplete="off">{{range .Themes}}<option{{if eq . $.Theme}} selected{{end}}>{{.}}</option>{{end}}</select></label>
 </header>
 <div class="content">
 <p class="notice" id="notice" role="status" hidden>This project has changed. <a href="">Show the changes</a> (anything typed here will be lost)</p>
