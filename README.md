@@ -31,7 +31,7 @@ orv version
 
 The third command should answer `OK`. If the last one says `command not found`, add `export PATH="$HOME/.local/bin:$PATH"` to your `~/.bashrc` and open a new terminal.
 
-With Go installed, `go install github.com/pyubero/orv@latest` works too.
+With Go installed, `go install github.com/pyubero/orv/cmd/orv@latest` works too.
 
 ## Start using it
 

@@ -55,3 +55,4 @@
 2026-12-29 — no PyPI package under the name `orv` — it is taken by a placeholder; npm, crates.io, Homebrew, Arch, AUR and Debian have none
 2026-12-29 — the name stays orv, published at github.com/pyubero/orv (user's choice)
 2026-12-29 — releases are built locally by `release.sh` and uploaded by hand — no build service to maintain; the same commit gives identical files, so anyone can check them
+2026-12-29 — the code lives in `cmd/orv/`, not `src/` — the user wanted it out of the top folder; `go install` names the program after its folder, and Go can only embed the pages from below the code

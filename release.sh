@@ -10,13 +10,13 @@ fail() { echo "release: $1" >&2; exit 1; }
 tag=$(git describe --exact-match --tags --match 'v*' 2>/dev/null) || fail "this commit has no version tag"
 [ ! -e dist ] || fail "dist/ is still there; delete it first"
 
-go vet .
-go test .
+go vet ./...
+go test ./...
 
 mkdir dist
 for arch in amd64 arm64; do
 	work=$(mktemp -d)
-	CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags='-s -w' -o "$work/orv" .
+	CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags='-s -w' -o "$work/orv" ./cmd/orv
 	# Go takes the version from the tag. A mismatch means the build can't be trusted.
 	go version -m "$work/orv" | grep -q "github.com/pyubero/orv	$tag	*$" || fail "the $arch build doesn't say it is $tag"
 	cp LICENSE README.md "$work"
