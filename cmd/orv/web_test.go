@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -15,9 +16,27 @@ import (
 // serve starts a real dashboard on a free port and returns its address.
 func (p project) serve() string {
 	p.t.Helper()
+	address, _ := p.view()
+	return address
+}
+
+// view also returns a folder with what the dashboard writes to its terminal,
+// and what it gives to notify-send. That one is always a fake, so that tests
+// never show anything on a real desktop.
+func (p project) view() (address, dir string) {
+	p.t.Helper()
+	dir = p.t.TempDir()
+	const fake = "#!/bin/sh\nprintf '%s\\n' \"$@\" >>\"$0.log\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "notify-send"), []byte(fake), 0o755); err != nil {
+		p.t.Fatal(err)
+	}
+	terminal, err := os.Create(filepath.Join(dir, "terminal"))
+	if err != nil {
+		p.t.Fatal(err)
+	}
 	cmd := exec.Command(os.Args[0], "view", "--port", "0", "--no-open")
 	cmd.Dir = p.dir
-	cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", noRaceSleep)
+	cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", noRaceSleep, "PATH="+dir+":"+os.Getenv("PATH"))
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		p.t.Fatal(err)
@@ -25,13 +44,43 @@ func (p project) serve() string {
 	if err := cmd.Start(); err != nil {
 		p.t.Fatal(err)
 	}
-	p.t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
-	line, err := bufio.NewReader(out).ReadString('\n')
+	p.t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait(); terminal.Close() })
+	lines := bufio.NewReader(out)
+	line, err := lines.ReadString('\n')
 	address, ok := strings.CutPrefix(strings.TrimSpace(line), "Dashboard: ")
 	if err != nil || !ok || !strings.HasPrefix(address, "http://127.0.0.1:") {
 		p.t.Fatalf("view printed %q (%v)", line, err)
 	}
-	return address
+	go io.Copy(terminal, lines)
+	return address, dir
+}
+
+func TestNewQuestionsAreAnnounced(t *testing.T) {
+	p := newProject(t)
+	p.ok("a", "ask", "Asked before?")
+	_, dir := p.view()
+	wrote := func(name string) string {
+		data, _ := os.ReadFile(filepath.Join(dir, name)) // missing until the first notice
+		return string(data)
+	}
+	p.ok("a", "ask", `Is <b>C:\new & co</b> fine?`, "--option", "Yes", "--option", "No")
+	want := "--app-name=orv\n--\nDemo: a question from a\n" + `Is &lt;b&gt;C:\\new &amp; co&lt;/b&gt; fine?` + "\n"
+	eventually(t, "the first notice", func() bool { return wrote("notify-send.log") == want })
+	p.ok("o", "answer", "q-2", "Yes")
+	p.ok("b", "ask", "--kind", "approval", "--", "-Add a library?")
+	want += "--app-name=orv\n--\nDemo: a question from b\n-Add a library?\n"
+	eventually(t, "the second notice", func() bool { return wrote("notify-send.log") == want })
+
+	eventually(t, "the terminal", func() bool { return strings.Contains(wrote("terminal"), "orv answer q-3 ") })
+	terminal := wrote("terminal")
+	for _, text := range []string{`Is <b>C:\new & co</b> fine?`, "2. No", "orv answer q-2 ", "-Add a library?", "orv answer q-3 "} {
+		if strings.Count(terminal, text) != 1 {
+			t.Errorf("the terminal doesn't show %q once: %s", text, terminal)
+		}
+	}
+	if strings.Contains(terminal, "Asked before?") {
+		t.Errorf("the terminal shows an old question: %s", terminal)
+	}
 }
 
 func fetch(t *testing.T, method, url, host string) (int, http.Header, string) {

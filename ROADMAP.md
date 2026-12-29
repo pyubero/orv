@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 7. Steps 1 to 6 are finished. The trial on orv itself went well: two agents closed four issues in ten minutes, asked the owner three questions, and a new session picked up an answer by itself. The instructions and skills for agents are done. Before the release, agents and the owner get to hear from each other sooner.
+**Current step:** 7. Steps 1 to 6 are finished. The trial on orv itself went well: two agents closed four issues in ten minutes, asked the owner three questions, and a new session picked up an answer by itself. The instructions and skills for agents are done. Agents now hear what others add to their issue, and new questions reach the owner's desktop; the release is next.
 
 ## Version 0.1
 
@@ -76,6 +76,7 @@ Left until just before release, so it describes commands that have stopped chang
 - `orv guide`, which prints the instructions, and notes in `CLAUDE.md` and `AGENTS.md` that point to it
 - Adding them is always your choice, and never overwrites what is already in those files
 - Agents already at work are told what others added to their issue
+- New questions show on the desktop and in the terminal running `orv view`, and an answer wakes an agent that waits in the background
 - Linux binaries, checksums and install instructions
 
 **Done when:** on a clean machine, a new user goes from installing orv to an agent closing its first issue using only the README.
@@ -87,7 +88,6 @@ Ideas, not commitments. Each needs a reason from real use.
 - macOS and Windows support
 - An MCP server, for agents that can't run shell commands
 - A documented HTTP API
-- Desktop notifications when a question arrives
 - Finding stalled or contradictory work, with or without an AI model
 - Importing issues from GitHub
 

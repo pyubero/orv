@@ -41,7 +41,12 @@ func cmdView(args []string) error {
 	if _, err := parse(fs, args, "view [--port N] [--no-open]", 0); err != nil {
 		return err
 	}
-	if _, err := load(); err != nil {
+	path, err := projectLog()
+	if err != nil {
+		return err
+	}
+	st, err := load()
+	if err != nil {
 		return err
 	}
 	chosen := false
@@ -64,8 +69,47 @@ func cmdView(args []string) error {
 			note("couldn't open a browser; open the address yourself")
 		}
 	}
+	if _, err := exec.LookPath("notify-send"); err != nil {
+		note("notify-send isn't installed, so new questions show here and in the dashboard, but not on the desktop")
+	}
+	go announce(path, len(st.Questions))
 	server := &http.Server{Handler: guard(routes()), ReadHeaderTimeout: 10 * time.Second}
 	return server.Serve(listener)
+}
+
+// announce shows each question after the first seen ones in the terminal and on
+// the desktop, because a browser doesn't update a tab that is out of sight.
+func announce(path string, seen int) {
+	last := ""
+	for ; ; time.Sleep(500 * time.Millisecond) {
+		version, err := pageVersion(path, "")
+		if err != nil || version == last {
+			continue
+		}
+		st, err := load()
+		if err != nil {
+			continue // tried again, as last hasn't changed
+		}
+		last = version
+		for _, q := range st.Questions[min(seen, len(st.Questions)):] {
+			if q.Open() {
+				say("\n")
+				q.sayFull()
+				notify(fmt.Sprintf("%s: a question from %s", st.Name, q.AskedBy), q.Text)
+			}
+		}
+		seen = len(st.Questions)
+	}
+}
+
+// A notice's text can hold simple markup, and notify-send reads backslashes.
+var noticeText = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `\`, `\\`)
+
+func notify(title, text string) {
+	notice := exec.Command("notify-send", "--app-name=orv", "--", clean(title), noticeText.Replace(clean(text)))
+	if notice.Start() == nil {
+		go notice.Wait()
+	}
 }
 
 // guard refuses requests that other websites could cause, and tells the

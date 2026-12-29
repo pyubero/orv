@@ -179,6 +179,8 @@ That has two consequences:
 
 `orv view` opens a local web page. The overview puts your open questions first, beside milestones and recent activity, and a board shows issues as open, in progress and closed. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
 
+While `orv view` runs, each new question also appears once as a desktop notice and in that terminal, with the command to answer it. Wherever you answer, an agent that is waiting carries on by itself. orv can't restart an agent whose session is closed. Desktop notices need `notify-send`, which most desktops already have; on Debian and Ubuntu it comes with the package `libnotify-bin`.
+
 It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it, and make changes, while it runs. Changes made there are saved under your Git name.
 
 ## What orv doesn't do

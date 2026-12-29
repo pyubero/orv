@@ -46,7 +46,8 @@ Ask with `orv ask` when something is the owner's decision: what the product shou
       --recommend 1 --why "The spec doesn't name one, and this runs on one machine"
 
 - Leave out `--blocking` if you can do useful work without the answer.
-- Then run `orv wait q-1 --timeout 9m`, with your shell tool's own time limit set higher than that. If there is no answer yet, wait again, or work on another issue.
+- Then wait, so that you carry on as soon as the answer comes. If your shell tool can run a command in the background and wakes you when it ends, run `orv wait q-1` that way, without a time limit, and work on another issue or end your turn. If it ends without an answer, run it again.
+- If it can't, run `orv wait q-1 --timeout 9m`, with your shell tool's own time limit set higher than that. If there is no answer yet, wait again, or work on another issue.
 - orv records approvals but doesn't enforce them. If the answer is no, or hasn't come, don't do it.
 - If the question stops mattering, use `orv withdraw`.
 
