@@ -1,8 +1,8 @@
 ## Now
-- Working on: orv-6, the 0.1 release. The 13 findings of the code audit (orv-7) are fixed. `release.sh` and the README's install steps are ready and rehearsed in scratch clones
+- Working on: orv-6, the 0.1 release. Everything before publishing is done: the audit fixes (orv-7), the rehearsal of `release.sh` and the install steps, and a new Claude Code session that closed an issue in another folder from the README's one sentence
 - Layout: the program and its tests are in `cmd/orv/`, with the dashboard in `cmd/orv/web/` and the texts for agents in `cmd/orv/agent/`
-- Next step: a new agent session uses only the README's short instruction to close an issue in another folder, with a fresh build, because `~/tools/orv/orv` predates the audit fixes. Then the user publishes: push `master`, tag `v0.1.0`, run `./release.sh`, push the tag, upload `dist/*` to a GitHub release
-- Blocked / unverified: the GitHub repository doesn't exist yet, so the README's links don't work; the arm64 build has never been run; `go install` can only be tried after publishing; no agent has used `orv guide` or the skills yet; Chrome, screen readers, power loss and exporting to a real USB stick untested
+- Next step: the user publishes: create the GitHub repository, push `master`, tag `v0.1.0`, run `./release.sh`, push the tag, upload `dist/*` to a GitHub release. Then follow the README's install steps from the real links, and close orv-6
+- Blocked / unverified: the GitHub repository doesn't exist yet, so the README's links don't work; the arm64 build has never been run; `go install` can only be tried after publishing; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
