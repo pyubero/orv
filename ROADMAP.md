@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 6. Steps 1 to 5 are finished.
+**Current step:** 6. The trial on orv itself went well: two agents closed four issues in ten minutes, with three questions to the owner. Still to confirm: a new session picking up an answer.
 
 ## Version 0.1
 
