@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -215,5 +216,86 @@ func TestHandEditedLog(t *testing.T) {
 		}
 		p.refused(why, "o", "list")
 		p.refused(why, "o", "new", "Work")
+	}
+}
+
+func TestParentWaitsForSubIssues(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Parent")
+	p.ok("o", "new", "Child", "--parent", "1")
+	p.want("orv-1  Parent  (blocked by orv-2)\n", "o", "list", "--status", "blocked")
+	p.want("orv-2  Child\n", "a", "next", "--start")
+	p.refused("no issue is ready", "a", "next")
+	p.want("orv-2  Child  (closed)\nNow ready: orv-1  Parent\n", "a", "close", "2")
+	p.want("orv-1  Parent\n", "a", "next")
+}
+
+func TestReopenReleasesClaim(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Work")
+	p.ok("a", "next", "--start")
+	p.refused("no issue is ready", "b", "next")
+	p.want("orv-1  Work\n", "o", "reopen", "1", "--note", "a stopped")
+	p.want("orv-1  Work\n", "b", "next", "--start")
+	p.want("orv-1  Work  (in progress: b)\n", "o", "list")
+}
+
+func TestJSON(t *testing.T) {
+	p := newProject(t)
+	for _, args := range [][]string{{"list"}, {"milestone"}} {
+		p.want("[]\n", "o", append(args, "--json")...)
+	}
+	text := "a <b> \x1b[2J \u009b \"q\"\nsecond"
+	p.ok("o", "new", "One", "--text", text, "--label", "x", "--milestone", "m")
+	p.ok("o", "new", "Two", "--parent", "1")
+
+	decode := func(v any, args ...string) string {
+		t.Helper()
+		out := p.ok("a", append(args, "--json")...)
+		if err := json.Unmarshal([]byte(out), v); err != nil {
+			t.Fatalf("orv %q: %v\n%s", args, err, out)
+		}
+		return out
+	}
+	var next issueView
+	decode(&next, "next", "--start")
+	if next.ID != 2 || next.Owner != "a" || next.Status != statusInProgress || next.Ready || next.Parent != 1 {
+		t.Errorf("next: %+v", next)
+	}
+	var issues []issueView
+	decode(&issues, "list")
+	if len(issues) != 2 || issues[0].Text != text || len(issues[0].BlockedBy) != 1 || issues[0].Labels[0] != "x" {
+		t.Errorf("list: %+v", issues)
+	}
+	var shown struct {
+		issueView
+		SubIssues []ID    `json:"sub_issues"`
+		History   []Event `json:"history"`
+	}
+	out := decode(&shown, "show", "1")
+	if shown.ID != 1 || len(shown.SubIssues) != 1 || shown.SubIssues[0] != 2 || len(shown.History) != 1 {
+		t.Errorf("show: %s", out)
+	}
+	if strings.ContainsAny(out, "\x1b\u009b") || strings.Contains(out, "null") {
+		t.Errorf("show has raw control characters or null: %q", out)
+	}
+	var events []Event
+	decode(&events, "log")
+	if len(events) != 4 || events[3].Type != "issue.started" || events[3].Actor != "a" {
+		t.Errorf("log: %+v", events)
+	}
+	var milestones []milestoneView
+	decode(&milestones, "milestone")
+	if len(milestones) != 1 || milestones[0] != (milestoneView{Name: "m", Issues: 1}) {
+		t.Errorf("milestone: %+v", milestones)
+	}
+	var status struct {
+		Name       string      `json:"name"`
+		InProgress []issueView `json:"in_progress"`
+		Ready      []issueView `json:"ready"`
+	}
+	decode(&status)
+	if status.Name != "Demo" || len(status.InProgress) != 1 || status.Ready == nil || len(status.Ready) != 0 {
+		t.Errorf("status: %+v", status)
 	}
 }

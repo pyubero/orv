@@ -27,12 +27,12 @@ const usage = `Usage:
   orv start         Claim an issue
   orv note          Add a progress note to an issue
   orv close         Close an issue, saying what was done
-  orv reopen        Reopen a closed issue
+  orv reopen        Reopen a closed issue, or put a claimed one back
   orv milestone     Create, list, close and reopen milestones
 
   orv log           Show the full history
 
-Add -h to a command to see its flags. Agents should set ORV_AGENT to their name.`
+Add -h to a command to see its flags. Commands that show something accept --json. Agents should set ORV_AGENT to their name.`
 
 const unknownAgent = "unknown-agent"
 
@@ -51,7 +51,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return cmdStatus()
+		return cmdStatus(nil)
 	}
 	if args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		fmt.Println(usage)
@@ -59,6 +59,9 @@ func run(args []string) error {
 	}
 	if command, ok := commands[args[0]]; ok {
 		return command(args[1:])
+	}
+	if strings.HasPrefix(args[0], "-") {
+		return cmdStatus(args)
 	}
 	return fmt.Errorf("unknown command %q; see `orv help`", args[0])
 }

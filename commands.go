@@ -165,7 +165,12 @@ func (st *State) line(is *Issue) string {
 	return text
 }
 
-func cmdStatus() error {
+func cmdStatus(args []string) error {
+	fs := newFlags("orv")
+	asJSON := jsonFlag(fs)
+	if _, err := parse(fs, args, "[--json]", 0); err != nil {
+		return err
+	}
 	st, err := load()
 	if err != nil {
 		return err
@@ -180,6 +185,15 @@ func cmdStatus() error {
 		case st.ready(is):
 			ready = append(ready, is)
 		}
+	}
+	if *asJSON {
+		return sayJSON(struct {
+			Name       string      `json:"name"`
+			Issues     int         `json:"issues"`
+			Closed     int         `json:"issues_closed"`
+			InProgress []issueView `json:"in_progress"`
+			Ready      []issueView `json:"ready"`
+		}{st.Name, len(st.Issues), closed, st.views(started), st.views(ready)})
 	}
 	say("%s: %d of %d issues closed\n", st.Name, closed, len(st.Issues))
 	for _, group := range []struct {
@@ -337,6 +351,7 @@ func cmdList(args []string) error {
 	label := fs.String("label", "", "only issues with this `label`")
 	milestone := fs.String("milestone", "", "only issues in this milestone (`name`)")
 	all := fs.Bool("all", false, "include closed issues")
+	asJSON := jsonFlag(fs)
 	if _, err := parse(fs, args, "list [flags]", 0); err != nil {
 		return err
 	}
@@ -348,6 +363,7 @@ func cmdList(args []string) error {
 	if err != nil {
 		return err
 	}
+	var found []*Issue
 	for _, is := range st.Issues {
 		var match bool
 		switch *status {
@@ -362,14 +378,22 @@ func cmdList(args []string) error {
 		}
 		if match && (*label == "" || slices.Contains(is.Labels, *label)) &&
 			(*milestone == "" || is.Milestone == *milestone) {
-			say("%s\n", st.line(is))
+			found = append(found, is)
 		}
+	}
+	if *asJSON {
+		return sayJSON(st.views(found))
+	}
+	for _, is := range found {
+		say("%s\n", st.line(is))
 	}
 	return nil
 }
 
 func cmdShow(args []string) error {
-	pos, err := parse(newFlags("show"), args, "show <issue>", 1)
+	fs := newFlags("show")
+	asJSON := jsonFlag(fs)
+	pos, err := parse(fs, args, "show <issue> [--json]", 1)
 	if err != nil {
 		return err
 	}
@@ -385,6 +409,27 @@ func cmdShow(args []string) error {
 	if err != nil {
 		return err
 	}
+	var children []*Issue
+	childIDs := []ID{}
+	for _, other := range st.Issues {
+		if other.Parent == id {
+			children = append(children, other)
+			childIDs = append(childIDs, other.ID)
+		}
+	}
+	var history []Event
+	for _, e := range st.Events {
+		if eventIssue(e) == id {
+			history = append(history, e)
+		}
+	}
+	if *asJSON {
+		return sayJSON(struct {
+			issueView
+			SubIssues []ID    `json:"sub_issues"`
+			History   []Event `json:"history"`
+		}{st.view(is), childIDs, history})
+	}
 	say("%s\n", st.line(is))
 	if is.Milestone != "" {
 		say("Milestone: %s\n", is.Milestone)
@@ -394,12 +439,6 @@ func cmdShow(args []string) error {
 	}
 	if is.Text != "" {
 		say("\n%s\n", is.Text)
-	}
-	var children []*Issue
-	for _, other := range st.Issues {
-		if other.Parent == id {
-			children = append(children, other)
-		}
 	}
 	if len(children) > 0 {
 		say("\nSub-issues\n")
@@ -414,10 +453,8 @@ func cmdShow(args []string) error {
 		}
 	}
 	say("\nHistory\n")
-	for _, e := range st.Events {
-		if eventIssue(e) == id {
-			say("  %s\n", describe(e))
-		}
+	for _, e := range history {
+		say("  %s\n", describe(e))
 	}
 	return nil
 }
@@ -425,7 +462,8 @@ func cmdShow(args []string) error {
 func cmdNext(args []string) error {
 	fs := newFlags("next")
 	start := fs.Bool("start", false, "claim it as well")
-	if _, err := parse(fs, args, "next [--start]", 0); err != nil {
+	asJSON := jsonFlag(fs)
+	if _, err := parse(fs, args, "next [--start] [--json]", 0); err != nil {
 		return err
 	}
 	if !*start {
@@ -437,11 +475,14 @@ func cmdNext(args []string) error {
 		if err != nil {
 			return err
 		}
+		if *asJSON {
+			return sayJSON(st.view(is))
+		}
 		say("%s\n", st.line(is))
 		return nil
 	}
 	var is *Issue
-	_, err := change("issue.started", func(st *State, _ string) (any, error) {
+	st, err := change("issue.started", func(st *State, _ string) (any, error) {
 		var err error
 		if is, err = st.next(); err != nil {
 			return nil, err
@@ -450,6 +491,9 @@ func cmdNext(args []string) error {
 	})
 	if err != nil {
 		return err
+	}
+	if *asJSON {
+		return sayJSON(st.view(is))
 	}
 	say("%s  %s\n", is.ID, is.Title)
 	return nil
@@ -538,8 +582,9 @@ func setClosed(args []string, name, kind, noteHelp string, closing bool) error {
 		if err != nil {
 			return nil, err
 		}
-		if closing == (is.Status == statusClosed) {
-			return nil, fmt.Errorf("%s is %s already", id, map[bool]string{true: "closed", false: "open"}[closing])
+		// Reopening an issue in progress gives up the claim on it.
+		if closing && is.Status == statusClosed || !closing && is.Status == statusOpen {
+			return nil, fmt.Errorf("%s is %s already", id, is.Status)
 		}
 		before = st.readyIDs()
 		return issueChange{ID: id, Note: *text}, nil
@@ -569,27 +614,39 @@ func (st *State) readyIDs() []ID {
 }
 
 func cmdMilestone(args []string) error {
-	const synopsis = "milestone [new|close|reopen <name>]"
-	if len(args) == 0 {
+	const synopsis = "milestone [--json]\n       orv milestone new|close|reopen <name>"
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		fs := newFlags("milestone")
+		asJSON := jsonFlag(fs)
+		if _, err := parse(fs, args, synopsis, 0); err != nil {
+			return err
+		}
 		st, err := load()
 		if err != nil {
 			return err
 		}
+		views := []milestoneView{}
 		for _, m := range st.Milestones {
-			closed, total := 0, 0
+			v := milestoneView{Name: m.Name, Closed: m.Closed}
 			for _, is := range st.Issues {
 				if is.Milestone == m.Name {
-					total++
+					v.Issues++
 					if is.Status == statusClosed {
-						closed++
+						v.Done++
 					}
 				}
 			}
+			views = append(views, v)
+		}
+		if *asJSON {
+			return sayJSON(views)
+		}
+		for _, v := range views {
 			state := ""
-			if m.Closed {
+			if v.Closed {
 				state = "  (closed)"
 			}
-			say("%s  %d of %d issues closed%s\n", m.Name, closed, total, state)
+			say("%s  %d of %d issues closed%s\n", v.Name, v.Done, v.Issues, state)
 		}
 		return nil
 	}
@@ -621,12 +678,17 @@ func cmdMilestone(args []string) error {
 }
 
 func cmdLog(args []string) error {
-	if _, err := parse(newFlags("log"), args, "log", 0); err != nil {
+	fs := newFlags("log")
+	asJSON := jsonFlag(fs)
+	if _, err := parse(fs, args, "log [--json]", 0); err != nil {
 		return err
 	}
 	st, err := load()
 	if err != nil {
 		return err
+	}
+	if *asJSON {
+		return sayJSON(st.Events)
 	}
 	for _, e := range st.Events {
 		say("%s\n", describe(e))

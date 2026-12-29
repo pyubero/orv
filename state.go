@@ -215,7 +215,8 @@ func (st *State) openChildren(id ID) []ID {
 	return ids
 }
 
-// blockedBy lists the open issues this one waits for.
+// blockedBy lists the open issues that must be closed before this one can be:
+// those it waits for, and its own sub-issues.
 func (st *State) blockedBy(is *Issue) []ID {
 	var ids []ID
 	for _, id := range is.After {
@@ -223,7 +224,7 @@ func (st *State) blockedBy(is *Issue) []ID {
 			ids = append(ids, id)
 		}
 	}
-	return ids
+	return *merge(ids, st.openChildren(is.ID), nil)
 }
 
 func (st *State) ready(is *Issue) bool {
