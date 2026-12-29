@@ -31,3 +31,6 @@
 2026-12-29 — `orv next` reminds agents of unfinished issues they hold, and `next` and `start` show an issue's answers — a new session must find answers without being told where to look
 2026-12-29 — remote branches, tags and stashes aren't searched for commits — they can hold old copies of rebased commits; accepted limit: a commit that exists only on a remote branch doesn't show
 2026-12-29 — `orv init` is refused in an extra worktree — the other worktrees couldn't see that project, and it would be lost with the worktree
+2026-12-29 — the dashboard is calm and text-first with one accent colour (user's choice)
+2026-12-29 — the dashboard has no password; it listens on 127.0.0.1 and refuses other host names — accepted limit: other users of the same computer can open it while it runs
+2026-12-29 — agents' text is shown as plain text, not rendered Markdown — no dependency and nothing to exploit

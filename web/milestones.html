@@ -1,0 +1,3 @@
+{{define "main"}}<h1>Milestones</h1>
+{{if .Data}}{{template "milestones" .}}{{else}}<p class="quiet">No milestones yet. Create one with <code>orv milestone new v0.1</code>.</p>{{end}}
+{{end}}

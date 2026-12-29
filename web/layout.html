@@ -1,0 +1,50 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}} · {{.State.Name}}</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="project" href="/">{{.State.Name}}</a>
+<nav aria-label="Main">
+<a href="/"{{if eq .Section "overview"}} aria-current="page"{{end}}>Overview</a>
+<a href="/questions"{{if eq .Section "questions"}} aria-current="page"{{end}}>Questions{{with .Waiting}} <span class="count">{{.}}<span class="hidden"> waiting</span></span>{{end}}</a>
+<a href="/issues"{{if eq .Section "issues"}} aria-current="page"{{end}}>Issues</a>
+<a href="/milestones"{{if eq .Section "milestones"}} aria-current="page"{{end}}>Milestones</a>
+<a href="/activity"{{if eq .Section "activity"}} aria-current="page"{{end}}>Activity</a>
+</nav>
+</header>
+<main id="main">
+{{template "main" .}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "issues"}}<ul class="rows">
+{{range .}}<li><span class="id">{{.ID}}</span>
+<div><a class="title" href="/issues/{{.ID}}">{{.Title}}</a>{{range .Labels}} <span class="label">{{.}}</span>{{end}}
+{{with .State}}<p class="meta">{{.}}</p>{{end}}</div></li>
+{{end}}</ul>{{end}}
+
+{{define "about"}}{{.AskedBy}} asks for {{if eq .Kind "question"}}an answer{{else if eq .Kind "approval"}}approval{{else}}a decision{{end}}{{if .Issue}} on <a href="/issues/{{.Issue}}">{{.Issue}}</a>{{end}}{{if and .Blocking (not .Answer)}}, which can't go on without it{{end}}{{end}}
+
+{{define "answer"}}<div class="answer"><p>{{.Answer.Text}}</p>
+{{with .Answer.Note}}<p class="text">{{.}}</p>{{end}}
+<p class="meta">Answered by {{.Answer.By}}{{if eq .Answer.By .AskedBy}}, who also asked{{end}}</p></div>{{end}}
+
+{{define "milestones"}}<ul class="milestones">
+{{range .Data}}<li><a class="title" href="{{$.Query "milestone" .Name}}">{{.Name}}</a>
+<span class="meta">{{.Done}} of {{.Issues}} closed{{if .Closed}} · milestone closed{{with .Tag}}, shipped as {{.}}{{end}}{{end}}</span>
+{{if .Issues}}<progress value="{{.Done}}" max="{{.Issues}}" aria-label="Closed issues in {{.Name}}"></progress>{{end}}</li>
+{{end}}</ul>{{end}}
+
+{{define "events"}}<ol class="events">
+{{range .Data}}<li><p class="meta"><time datetime="{{.Time.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Time .Time}}</time> · {{.Actor}}</p>
+<p class="text">{{$.Summary .}}</p></li>
+{{end}}</ol>{{end}}

@@ -1,0 +1,180 @@
+package main
+
+import (
+	"bufio"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// serve starts a real dashboard on a free port and returns its address.
+func (p project) serve() string {
+	p.t.Helper()
+	cmd := exec.Command(os.Args[0], "view", "--port", "0", "--no-open")
+	cmd.Dir = p.dir
+	cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", noRaceSleep)
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		p.t.Fatal(err)
+	}
+	p.t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+	line, err := bufio.NewReader(out).ReadString('\n')
+	address, ok := strings.CutPrefix(strings.TrimSpace(line), "Dashboard: ")
+	if err != nil || !ok || !strings.HasPrefix(address, "http://127.0.0.1:") {
+		p.t.Fatalf("view printed %q (%v)", line, err)
+	}
+	return address
+}
+
+func fetch(t *testing.T, method, url, host string) (int, http.Header, string) {
+	t.Helper()
+	req, err := http.NewRequest(method, url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = host
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.StatusCode, res.Header, string(body)
+}
+
+var allPages = []string{
+	"/", "/issues", "/issues?status=all", "/issues/orv-1", "/issues/orv-2", "/questions",
+	"/questions/q-1", "/questions/q-2", "/milestones", "/activity",
+}
+
+func TestPages(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Store accounts", "--label", "backend", "--milestone", "v0.1", "--text", "Blocks orv-2, not orv-77")
+	p.ok("o", "new", "Login screen", "--after", "1")
+	askDatabase(p)
+	p.ok("a", "ask", "Which colour?")
+	p.ok("o", "answer", "q-2", "Green", "--note", "Dark green")
+	address := p.serve()
+	for path, wants := range map[string][]string{
+		"/":                     {"1 question needs you", "Which database", "0</strong> of <strong>2", "v0.1"},
+		"/issues":               {"Store accounts", "blocked by q-1", "blocked by orv-1"},
+		"/issues?label=backend": {"Store accounts"},
+		"/issues?status=closed": {"No issues match"},
+		"/issues/orv-1":         {`Blocks <a href="/issues/orv-2">orv-2</a>, not orv-77`, "Which database", "History"},
+		"/questions/q-1":        {"recommended by backend", "orv answer q-1 1", "The spec doesn&#39;t name one"},
+		"/questions/q-2":        {"Green", "Dark green", "Answered by o"},
+		"/milestones":           {"0 of 1 closed"},
+		"/activity":             {`answered <a href="/questions/q-2">q-2</a>: Green`},
+		"/style.css":            {"--accent"},
+	} {
+		status, _, body := fetch(t, "GET", address+path, "")
+		if status != 200 {
+			t.Errorf("%s: status %d", path, status)
+		}
+		for _, want := range wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %q:\n%s", path, want, body)
+			}
+		}
+	}
+	if _, _, body := fetch(t, "GET", address+"/issues?label=backend", ""); strings.Contains(body, "Login screen") {
+		t.Error("the label filter let another issue through")
+	}
+	for _, path := range []string{"/nope", "/issues/orv-9", "/issues/none", "/issues/x", "/questions/q-9"} {
+		if status, _, _ := fetch(t, "GET", address+path, ""); status != 404 {
+			t.Errorf("%s: status %d, want 404", path, status)
+		}
+	}
+	// A failed request must not affect later ones to the same page.
+	if status, _, body := fetch(t, "GET", address+"/issues/orv-1", ""); status != 200 || !strings.Contains(body, "History") {
+		t.Errorf("after a 404 the issue page gave status %d", status)
+	}
+	p.ok("o", "new", "Added later")
+	if _, _, body := fetch(t, "GET", address+"/issues", ""); !strings.Contains(body, "Added later") {
+		t.Error("a new issue doesn't show")
+	}
+}
+
+func TestAgentTextStaysText(t *testing.T) {
+	p := newProject(t)
+	const evil = `<script>alert(1)</script><img src=x onerror=alert(1)>"' orv-1`
+	p.ok(evil, "new", evil, "--text", evil, "--label", evil, "--milestone", evil)
+	p.ok(evil, "new", "Second", "--after", "1")
+	p.ok(evil, "start", "1")
+	p.ok(evil, "note", "1", evil)
+	p.ok(evil, "ask", evil, "--issue", "1", "--why", evil, "--option", evil, "--recommend", "1", "--blocking")
+	p.ok(evil, "ask", evil)
+	p.ok(evil, "answer", "q-2", evil, "--note", evil)
+	address := p.serve()
+	for _, path := range allPages {
+		status, _, body := fetch(t, "GET", address+path, "")
+		if status != 200 || strings.Contains(body, "<script") || strings.Contains(body, "<img") {
+			t.Errorf("%s (status %d) let markup through:\n%s", path, status, body)
+		}
+	}
+}
+
+func TestOnlyThisMachineAndNothingElse(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Work")
+	p.ok("o", "new", "More")
+	p.ok("o", "ask", "One?")
+	p.ok("o", "ask", "Two?")
+	address := p.serve()
+	port := address[strings.LastIndex(address, ":"):]
+	for host, want := range map[string]int{
+		"127.0.0.1" + port: 200, "localhost" + port: 200, "localhost": 200,
+		"evil.example" + port: 403, "127.0.0.1.evil.example" + port: 403, "evil.example": 403,
+	} {
+		status, _, body := fetch(t, "GET", address+"/", host)
+		if status != want || want == 403 && strings.Contains(body, "Demo") {
+			t.Errorf("host %s: status %d, want %d", host, status, want)
+		}
+	}
+	external := regexp.MustCompile(`(?i)(https?:)?//[a-z]|<script|style=`)
+	for _, path := range append(allPages, "/style.css") {
+		_, header, body := fetch(t, "GET", address+path, "")
+		if found := external.FindString(body); found != "" {
+			t.Errorf("%s contains %q", path, found)
+		}
+		if !strings.HasPrefix(header.Get("Content-Security-Policy"), "default-src 'none'; style-src 'self';") {
+			t.Errorf("%s: policy %q", path, header.Get("Content-Security-Policy"))
+		}
+	}
+	if status, _, _ := fetch(t, "POST", address+"/issues", ""); status != 405 {
+		t.Errorf("POST: status %d, want 405", status)
+	}
+}
+
+func TestActivityPages(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Work")
+	path := p.dir + "/.orv/log.jsonl"
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 150 {
+		f.WriteString(`{"time":"2026-01-01T00:00:00Z","actor":"o","type":"issue.noted","data":{"id":"orv-1","note":"n"}}` + "\n")
+	}
+	f.Close()
+	address := p.serve()
+	_, _, newest := fetch(t, "GET", address+"/activity", "")
+	_, _, older := fetch(t, "GET", address+"/activity?before=52", "")
+	if strings.Count(newest, "<li>") != 100 || !strings.Contains(newest, "before=52") || strings.Contains(newest, ">Newest<") {
+		t.Error("the newest page is wrong")
+	}
+	if strings.Count(older, "<li>") != 52 || strings.Contains(older, ">Older<") || !strings.Contains(older, ">Newest<") {
+		t.Error("the older page is wrong")
+	}
+}

@@ -1,0 +1,20 @@
+{{define "main"}}{{with .Data}}
+<p class="id">{{.Issue.ID}}</p>
+<h1>{{.Issue.Title}}</h1>
+<p class="meta">{{$.Link .Issue.State}}{{with .Issue.Milestone}} · milestone <a href="{{$.Query "milestone" .}}">{{.}}</a>{{end}}{{range .Issue.Labels}} <a class="label" href="{{$.Query "label" .}}">{{.}}</a>{{end}}</p>
+{{with .Issue.Text}}<div class="text body">{{$.Link .}}</div>{{end}}
+{{with .Questions}}<section><h2>Questions</h2>
+{{range .}}<article>
+<h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
+<p class="meta">{{.ID}} · {{template "about" .}}</p>
+{{if .Answer}}{{template "answer" .}}{{end}}
+</article>{{end}}</section>{{end}}
+{{with .Parent}}<section><h2>Part of</h2>{{template "issues" .}}</section>{{end}}
+{{with .Children}}<section><h2>Sub-issues</h2>{{template "issues" .}}</section>{{end}}
+{{with .After}}<section><h2>Waits for</h2>{{template "issues" .}}</section>{{end}}
+{{with .Commits}}<section><h2>Commits found in Git</h2><ul class="commits">
+{{range .}}<li><code>{{printf "%.10s" .Hash}}</code><div>{{.Subject}}
+<p class="meta">{{$.Time .Date}} · {{.Author}}</p></div></li>{{end}}</ul></section>{{end}}
+{{with .CommitError}}<p class="problem">Couldn't look for commits: {{.}}</p>{{end}}
+<section><h2>History</h2>{{template "events" ($.With .History)}}</section>
+{{end}}{{end}}

@@ -13,6 +13,8 @@ import (
 	"unicode"
 )
 
+const timeFormat = "2006-01-02 15:04"
+
 var errNoChange = errors.New("nothing to change")
 
 // parse reads flags placed before or after the other arguments, and checks
@@ -153,17 +155,26 @@ func (st *State) line(is *Issue) string {
 	if len(is.Labels) > 0 {
 		text += "  [" + strings.Join(is.Labels, ", ") + "]"
 	}
-	switch blocked := st.blockedBy(is); {
-	case is.Status == statusClosed:
-		text += "  (closed)"
-	case is.Status == statusInProgress && len(blocked) > 0:
-		text += fmt.Sprintf("  (in progress: %s, blocked by %s)", is.Owner, strings.Join(blocked, ", "))
-	case is.Status == statusInProgress:
-		text += fmt.Sprintf("  (in progress: %s)", is.Owner)
-	case len(blocked) > 0:
-		text += fmt.Sprintf("  (blocked by %s)", strings.Join(blocked, ", "))
+	if state := st.stateText(is); state != "" {
+		text += "  (" + state + ")"
 	}
 	return text
+}
+
+// stateText says in words where an issue stands. It is empty for one that is
+// ready to start.
+func (st *State) stateText(is *Issue) string {
+	if is.Status == statusClosed {
+		return "closed"
+	}
+	var parts []string
+	if is.Status == statusInProgress {
+		parts = append(parts, "in progress: "+is.Owner)
+	}
+	if blocked := st.blockedBy(is); len(blocked) > 0 {
+		parts = append(parts, "blocked by "+strings.Join(blocked, ", "))
+	}
+	return strings.Join(parts, ", ")
 }
 
 func cmdStatus(args []string) error {
@@ -359,41 +370,59 @@ func cmdEdit(args []string) error {
 	return nil
 }
 
-func cmdList(args []string) error {
-	fs := newFlags("list")
-	status := fs.String("status", "", "only `status`: open, in-progress, closed, ready or blocked")
-	label := fs.String("label", "", "only issues with this `label`")
-	milestone := fs.String("milestone", "", "only issues in this milestone (`name`)")
-	all := fs.Bool("all", false, "include closed issues")
-	asJSON := jsonFlag(fs)
-	if _, err := parse(fs, args, "list [flags]", 0); err != nil {
-		return err
-	}
-	known := []string{"", statusOpen, statusInProgress, statusClosed, "ready", "blocked"}
-	if !slices.Contains(known, *status) {
-		return fmt.Errorf("unknown status %q; use one of: %s", *status, strings.Join(known[1:], ", "))
-	}
-	st, err := load()
-	if err != nil {
-		return err
+type issueFilter struct{ Status, Label, Milestone string }
+
+// issueStatuses are the values a filter accepts. An empty one means not closed.
+var issueStatuses = []string{statusOpen, statusInProgress, "ready", "blocked", statusClosed, "all"}
+
+func (st *State) filter(f issueFilter) ([]*Issue, error) {
+	if f.Status != "" && !slices.Contains(issueStatuses, f.Status) {
+		return nil, fmt.Errorf("unknown status %q; use one of: %s", f.Status, strings.Join(issueStatuses, ", "))
 	}
 	var found []*Issue
 	for _, is := range st.Issues {
 		var match bool
-		switch *status {
+		switch f.Status {
 		case "":
-			match = *all || is.Status != statusClosed
+			match = is.Status != statusClosed
+		case "all":
+			match = true
 		case "ready":
 			match = st.ready(is)
 		case "blocked":
 			match = is.Status != statusClosed && len(st.blockedBy(is)) > 0
 		default:
-			match = is.Status == *status
+			match = is.Status == f.Status
 		}
-		if match && (*label == "" || slices.Contains(is.Labels, *label)) &&
-			(*milestone == "" || is.Milestone == *milestone) {
+		if match && (f.Label == "" || slices.Contains(is.Labels, f.Label)) &&
+			(f.Milestone == "" || is.Milestone == f.Milestone) {
 			found = append(found, is)
 		}
+	}
+	return found, nil
+}
+
+func cmdList(args []string) error {
+	var f issueFilter
+	fs := newFlags("list")
+	fs.StringVar(&f.Status, "status", "", "only `status`: "+strings.Join(issueStatuses, ", "))
+	fs.StringVar(&f.Label, "label", "", "only issues with this `label`")
+	fs.StringVar(&f.Milestone, "milestone", "", "only issues in this milestone (`name`)")
+	all := fs.Bool("all", false, "include closed issues")
+	asJSON := jsonFlag(fs)
+	if _, err := parse(fs, args, "list [flags]", 0); err != nil {
+		return err
+	}
+	if *all && f.Status == "" {
+		f.Status = "all"
+	}
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	found, err := st.filter(f)
+	if err != nil {
+		return err
 	}
 	if *asJSON {
 		return sayJSON(st.views(found))
@@ -503,7 +532,7 @@ func cmdShow(args []string) error {
 	if len(commits) > 0 {
 		say("\nCommits found in Git\n")
 		for _, c := range commits {
-			say("  %.10s  %s  %s  %s\n", c.Hash, c.Date.Local().Format("2006-01-02 15:04"), c.Author, c.Subject)
+			say("  %.10s  %s  %s  %s\n", c.Hash, c.Date.Local().Format(timeFormat), c.Author, c.Subject)
 		}
 	}
 	say("\nHistory\n")
@@ -716,19 +745,7 @@ func cmdMilestone(args []string) error {
 		if err != nil {
 			return err
 		}
-		views := []milestoneView{}
-		for _, m := range st.Milestones {
-			v := milestoneView{Name: m.Name, Closed: m.Closed, Tag: m.Tag}
-			for _, is := range st.Issues {
-				if is.Milestone == m.Name {
-					v.Issues++
-					if is.Status == statusClosed {
-						v.Done++
-					}
-				}
-			}
-			views = append(views, v)
-		}
+		views := st.milestoneViews()
 		if *asJSON {
 			return sayJSON(views)
 		}
@@ -820,8 +837,13 @@ func (st *State) eventIssue(e Event) ID {
 
 // describe shows an event on one line, followed by its note if it has one.
 func describe(e Event) string {
+	return fmt.Sprintf("%s  %s  %s", e.Time.Local().Format(timeFormat), e.Actor, summary(e))
+}
+
+// summary says what an event did, without who and when.
+func summary(e Event) string {
 	kind, action, _ := strings.Cut(e.Type, ".")
-	text := fmt.Sprintf("%s  %s  %s ", e.Time.Local().Format("2006-01-02 15:04"), e.Actor, action)
+	text := action + " "
 	switch e.Type {
 	case "question.asked":
 		var q Question

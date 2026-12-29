@@ -1,0 +1,13 @@
+{{define "main"}}{{with .Data}}
+<p class="id">{{.ID}}</p>
+<h1>{{.Text}}</h1>
+<p class="meta">{{template "about" .}}</p>
+{{with .Why}}<div class="text body">{{$.Link .}}</div>{{end}}
+{{if .Options}}<section><h2>Options</h2><ol class="options">
+{{range $i, $option := .Options}}<li>{{$option}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="label">recommended by {{$.Data.AskedBy}}</span>{{end}}</li>
+{{end}}</ol></section>{{end}}
+{{if .Answer}}<section><h2>Answer</h2>{{template "answer" .}}</section>
+{{else}}<section><h2>Your answer</h2>
+<p>In a terminal: <code>orv answer {{.ID}} {{if .Options}}{{or .Recommend 1}}{{else}}"your answer"{{end}}</code></p>
+{{if .Options}}<p class="meta">Use an option's number, or your own words in quotes.</p>{{end}}</section>{{end}}
+{{end}}{{end}}

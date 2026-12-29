@@ -1,7 +1,7 @@
 ## Now
-- Working on: nothing in progress; `ROADMAP.md` steps 1 (Issues), 2 (Questions) and 3 (Git) are finished
-- Next step: step 4 (Dashboard). Plan the pages and the server's safety checks, then add `orv view` using `net/http`, `html/template` and `embed`
-- Blocked / unverified: power loss is untested (only cut-off writes are); no real agent has used orv yet
+- Working on: `ROADMAP.md` step 4 (Dashboard). The viewing part is done: server and pages in `web.go`, templates and stylesheet in `web/`
+- Next step: the acting part. Forms to answer questions and to create and edit issues (reuse the rules in `change`, refuse cross-site POSTs in `guard`), then updates by itself when the log changes
+- Blocked / unverified: checked in Firefox only; no screen-reader test; power loss is untested; no real agent has used orv yet
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3

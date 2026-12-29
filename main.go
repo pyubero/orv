@@ -18,6 +18,7 @@ import (
 const usage = `Usage:
   orv               What needs you, and where things stand
   orv init          Set up orv in this folder
+  orv view          Open the dashboard
 
   orv new           Create an issue
   orv list          List issues, with filters
@@ -46,6 +47,7 @@ var commands = map[string]func([]string) error{
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
 	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait,
+	"view": cmdView,
 }
 
 func main() {

@@ -1,0 +1,362 @@
+package main
+
+import (
+	"bytes"
+	"embed"
+	"errors"
+	"flag"
+	"fmt"
+	"html"
+	"html/template"
+	"net"
+	"net/http"
+	"net/url"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"time"
+)
+
+const defaultPort = 6780
+
+//go:embed web
+var webFiles embed.FS
+
+var pages = func() map[string]*template.Template {
+	out := map[string]*template.Template{}
+	for _, name := range []string{"overview", "issues", "issue", "questions", "question", "milestones", "activity", "error"} {
+		out[name] = template.Must(template.ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
+	}
+	return out
+}()
+
+func cmdView(args []string) error {
+	fs := newFlags("view")
+	port := fs.Int("port", defaultPort, "the `port` to listen on; 0 picks a free one")
+	noOpen := fs.Bool("no-open", false, "don't open a browser")
+	if _, err := parse(fs, args, "view [--port N] [--no-open]", 0); err != nil {
+		return err
+	}
+	if _, err := load(); err != nil {
+		return err
+	}
+	chosen := false
+	fs.Visit(func(f *flag.Flag) { chosen = chosen || f.Name == "port" })
+	// Only this machine can connect to a loopback address.
+	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil && !chosen {
+		// Probably another project's dashboard.
+		listener, err = net.Listen("tcp", "127.0.0.1:0")
+	}
+	if err != nil {
+		return err
+	}
+	address := "http://" + listener.Addr().String()
+	say("Dashboard: %s\nPress Ctrl+C to stop.\n", address)
+	if !*noOpen {
+		if opener := exec.Command("xdg-open", address); opener.Start() == nil {
+			go opener.Wait()
+		} else {
+			note("couldn't open a browser; open the address yourself")
+		}
+	}
+	server := &http.Server{Handler: guard(routes()), ReadHeaderTimeout: 10 * time.Second}
+	return server.Serve(listener)
+}
+
+// guard refuses requests that other websites could cause, and tells the
+// browser to load nothing but orv's own stylesheet.
+func guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Any website can point its own name at 127.0.0.1 and then read the
+		// pages here, but the browser still sends that name.
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = r.Host
+		}
+		if host != "127.0.0.1" && host != "localhost" {
+			http.Error(w, "orv only answers to 127.0.0.1 and localhost", http.StatusForbidden)
+			return
+		}
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// page is what every template gets.
+type page struct {
+	Title   string
+	Section string // the menu entry to mark as current
+	State   *State
+	Data    any
+}
+
+// row is an issue in a list.
+type row struct {
+	*Issue
+	State string
+}
+
+var errNotFound = errors.New("there is nothing at this address")
+
+func routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, webFiles, "web/style.css")
+	})
+	handle := func(pattern, name string, build func(*State, *http.Request) (page, error)) {
+		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			st, err := load()
+			var p page
+			if err == nil {
+				p, err = build(st, r)
+			}
+			name, status := name, http.StatusOK
+			if err != nil {
+				name, status = "error", http.StatusInternalServerError
+				if errors.Is(err, errNotFound) {
+					status = http.StatusNotFound
+				}
+				p = page{Title: "Something went wrong", Data: err.Error()}
+			}
+			if st == nil {
+				st = &State{Name: "orv"}
+			}
+			p.State = st
+			render(w, name, status, p)
+		})
+	}
+	handle("GET /{$}", "overview", overviewPage)
+	handle("GET /issues", "issues", issuesPage)
+	handle("GET /issues/{id}", "issue", issuePage)
+	handle("GET /questions", "questions", questionsPage)
+	handle("GET /questions/{id}", "question", questionPage)
+	handle("GET /milestones", "milestones", milestonesPage)
+	handle("GET /activity", "activity", activityPage)
+	handle("GET /", "error", func(*State, *http.Request) (page, error) { return page{}, errNotFound })
+	return mux
+}
+
+// render finishes the page before sending any of it, so an error can't leave
+// half a page behind.
+func render(w http.ResponseWriter, name string, status int, p page) {
+	var buf bytes.Buffer
+	if err := pages[name].ExecuteTemplate(&buf, "layout", p); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	w.Write(buf.Bytes())
+}
+
+var reference = regexp.MustCompile(`\b(?:orv|q)-[1-9][0-9]*\b`)
+
+// Link escapes text and turns the issues and questions it mentions into links.
+func (p page) Link(text string) template.HTML {
+	return template.HTML(reference.ReplaceAllStringFunc(html.EscapeString(text), func(name string) string {
+		var id ID
+		var qid QID
+		if id.UnmarshalText([]byte(name)) == nil {
+			if _, err := p.State.issue(id); err == nil {
+				return fmt.Sprintf(`<a href="/issues/%s">%s</a>`, id, id)
+			}
+		} else if qid.UnmarshalText([]byte(name)) == nil {
+			if _, err := p.State.question(qid); err == nil {
+				return fmt.Sprintf(`<a href="/questions/%s">%s</a>`, qid, qid)
+			}
+		}
+		return name
+	}))
+}
+
+func (p page) Time(t time.Time) string { return t.Local().Format(timeFormat) }
+
+func (p page) Summary(e Event) template.HTML { return p.Link(summary(e)) }
+
+func (p page) Waiting() int { return len(p.State.unanswered()) }
+
+// Position numbers options from 1, as `orv answer` does.
+func (p page) Position(index int) int { return index + 1 }
+
+func (st *State) rows(issues []*Issue) []row {
+	var out []row
+	for _, is := range issues {
+		out = append(out, row{is, st.stateText(is)})
+	}
+	return out
+}
+
+func (st *State) milestoneViews() []milestoneView {
+	views := []milestoneView{}
+	for _, m := range st.Milestones {
+		v := milestoneView{Name: m.Name, Closed: m.Closed, Tag: m.Tag}
+		for _, is := range st.Issues {
+			if is.Milestone == m.Name {
+				v.Issues++
+				if is.Status == statusClosed {
+					v.Done++
+				}
+			}
+		}
+		views = append(views, v)
+	}
+	return views
+}
+
+func newestFirst(events []Event) []Event {
+	events = slices.Clone(events)
+	slices.Reverse(events)
+	return events
+}
+
+func overviewPage(st *State, _ *http.Request) (page, error) {
+	data := struct {
+		Closed            int
+		Questions         []*Question
+		InProgress, Ready []row
+		Milestones        []milestoneView
+		Events            []Event
+	}{Questions: st.unanswered(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):])}
+	for _, is := range st.Issues {
+		switch {
+		case is.Status == statusClosed:
+			data.Closed++
+		case is.Status == statusInProgress:
+			data.InProgress = append(data.InProgress, row{is, st.stateText(is)})
+		case st.ready(is):
+			data.Ready = append(data.Ready, row{is, ""})
+		}
+	}
+	for _, m := range st.milestoneViews() {
+		if !m.Closed {
+			data.Milestones = append(data.Milestones, m)
+		}
+	}
+	return page{Title: "Overview", Section: "overview", Data: data}, nil
+}
+
+func issuesPage(st *State, r *http.Request) (page, error) {
+	f := issueFilter{
+		Status: r.FormValue("status"), Label: r.FormValue("label"), Milestone: r.FormValue("milestone"),
+	}
+	found, err := st.filter(f)
+	if err != nil {
+		return page{}, err
+	}
+	var labels []string
+	for _, is := range st.Issues {
+		labels = append(labels, is.Labels...)
+	}
+	return page{Title: "Issues", Section: "issues", Data: struct {
+		Filter   issueFilter
+		Statuses []string
+		Labels   []string
+		Rows     []row
+	}{f, issueStatuses, *merge(nil, labels, nil), st.rows(found)}}, nil
+}
+
+func issuePage(st *State, r *http.Request) (page, error) {
+	id, err := parseID(r.PathValue("id"))
+	if err != nil {
+		return page{}, errNotFound
+	}
+	is, err := st.issue(id)
+	if err != nil {
+		return page{}, errNotFound
+	}
+	data := struct {
+		Issue                   row
+		Parent, Children, After []row
+		Questions               []*Question
+		Commits                 []Commit
+		CommitError             string
+		History                 []Event
+	}{Issue: row{is, st.stateText(is)}, Questions: st.questionsOn(id)}
+	if data.Issue.State == "" {
+		data.Issue.State = "ready to start"
+	}
+	if is.Parent != 0 {
+		data.Parent = st.rows([]*Issue{st.Issues[is.Parent-1]})
+	}
+	for _, other := range is.After {
+		data.After = append(data.After, st.rows([]*Issue{st.Issues[other-1]})...)
+	}
+	for _, other := range st.Issues {
+		if other.Parent == id {
+			data.Children = append(data.Children, st.rows([]*Issue{other})...)
+		}
+	}
+	for _, e := range st.Events {
+		if st.eventIssue(e) == id {
+			data.History = append(data.History, e)
+		}
+	}
+	path, err := projectLog()
+	if err != nil {
+		return page{}, err
+	}
+	if data.Commits, err = commitsFor(filepath.Dir(filepath.Dir(path)), id); err != nil {
+		data.CommitError = err.Error()
+	}
+	return page{Title: is.Title, Section: "issues", Data: data}, nil
+}
+
+func questionsPage(st *State, _ *http.Request) (page, error) {
+	var answered []*Question
+	for _, q := range st.Questions {
+		if q.Answer != nil {
+			answered = append(answered, q)
+		}
+	}
+	slices.Reverse(answered)
+	return page{Title: "Questions", Section: "questions", Data: struct{ Open, Answered []*Question }{st.unanswered(), answered}}, nil
+}
+
+func questionPage(st *State, r *http.Request) (page, error) {
+	var id QID
+	if err := id.UnmarshalText([]byte(r.PathValue("id"))); err != nil {
+		return page{}, errNotFound
+	}
+	q, err := st.question(id)
+	if err != nil {
+		return page{}, errNotFound
+	}
+	return page{Title: q.Text, Section: "questions", Data: q}, nil
+}
+
+func milestonesPage(st *State, _ *http.Request) (page, error) {
+	return page{Title: "Milestones", Section: "milestones", Data: st.milestoneViews()}, nil
+}
+
+const eventsPerPage = 100
+
+func activityPage(st *State, r *http.Request) (page, error) {
+	end := len(st.Events)
+	if n, err := strconv.Atoi(r.FormValue("before")); err == nil && n > 0 && n < end {
+		end = n
+	}
+	start := max(0, end-eventsPerPage)
+	return page{Title: "Activity", Section: "activity", Data: struct {
+		Events []Event
+		Older  int
+		Newest bool
+	}{newestFirst(st.Events[start:end]), start, end == len(st.Events)}}, nil
+}
+
+// Query builds the address of a filtered list, for links from other pages.
+func (p page) Query(key, value string) string {
+	return "/issues?" + url.Values{key: {value}, "status": {"all"}}.Encode()
+}
+
+// With passes part of a page to a shared template that also needs its methods.
+func (p page) With(data any) page {
+	p.Data = data
+	return p
+}

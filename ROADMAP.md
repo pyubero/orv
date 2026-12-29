@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 4. Steps 1 to 3 are finished.
+**Current step:** 4. Steps 1 to 3 are finished, and the dashboard's pages can be viewed but not yet used to change anything.
 
 ## Version 0.1
 

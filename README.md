@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: early development.** Issues, milestones, questions, history and Git links work from the terminal. The dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
+> **Status: early development.** Issues, milestones, questions, history and Git links work from the terminal, and the dashboard shows them. Answering and editing in the dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
 
 ## Why
 
@@ -131,7 +131,7 @@ That has two consequences:
 
 `orv view` opens a local web page with your open questions at the top, followed by issues, milestones and recent activity. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
 
-It only listens on your own machine.
+It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it while it runs.
 
 ## What orv doesn't do
 

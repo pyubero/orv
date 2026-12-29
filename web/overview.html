@@ -1,0 +1,19 @@
+{{define "main"}}<h1 class="hidden">Overview</h1>
+{{with .Data}}
+{{if .Questions}}<section class="needs">
+<h2>{{if eq (len .Questions) 1}}1 question needs you{{else}}{{len .Questions}} questions need you{{end}}</h2>
+{{range .Questions}}<article>
+<h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
+<p class="meta">{{template "about" .}}</p>
+</article>
+{{end}}</section>
+{{else}}<p class="quiet">Nothing needs you right now.</p>
+{{end}}
+<p class="tally"><strong>{{.Closed}}</strong> of <strong>{{len $.State.Issues}}</strong> issues closed</p>
+{{if not $.State.Issues}}<p>No issues yet. Create the first one with <code>orv new "What to do"</code>.</p>{{end}}
+{{with .InProgress}}<section><h2>In progress</h2>{{template "issues" .}}</section>{{end}}
+{{with .Ready}}<section><h2>Ready to start</h2>{{template "issues" .}}</section>{{end}}
+{{with .Milestones}}<section><h2>Milestones</h2>{{template "milestones" ($.With .)}}</section>{{end}}
+<section><h2>Recent activity</h2>{{template "events" ($.With .Events)}}
+<p><a href="/activity">All activity</a></p></section>
+{{end}}{{end}}
