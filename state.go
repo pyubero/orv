@@ -222,7 +222,7 @@ func (st *State) openChildren(id ID) []ID {
 }
 
 // blockedBy lists what holds this issue up: open issues it waits for, its own
-// open sub-issues, and blocking questions without an answer.
+// open sub-issues, and blocking questions still waiting for an answer.
 func (st *State) blockedBy(is *Issue) []string {
 	var ids []ID
 	for _, id := range is.After {
@@ -235,7 +235,7 @@ func (st *State) blockedBy(is *Issue) []string {
 		names = append(names, id.String())
 	}
 	for _, q := range st.Questions {
-		if q.Issue == is.ID && q.Blocking && q.Answer == nil {
+		if q.Issue == is.ID && q.Blocking && q.Open() {
 			names = append(names, q.ID.String())
 		}
 	}

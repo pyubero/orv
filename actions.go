@@ -82,6 +82,25 @@ func answerQuestion(who string, id QID, typed, text string) (st *State, before [
 	return st, before, err
 }
 
+// withdrawQuestion also returns the issues that were ready before.
+func withdrawQuestion(who string, id QID, text string) (st *State, before []ID, err error) {
+	st, err = change(who, "question.withdrawn", func(st *State, _ string) (any, error) {
+		q, err := st.question(id)
+		if err != nil {
+			return nil, err
+		}
+		if q.Withdrawn != nil {
+			return nil, fmt.Errorf("%s is withdrawn already", id)
+		}
+		if q.Answer != nil {
+			return nil, fmt.Errorf("%s has an answer already, so it isn't waiting for anyone", id)
+		}
+		before = st.readyIDs()
+		return Withdrawal{ID: id, Note: strings.TrimSpace(text)}, nil
+	})
+	return st, before, err
+}
+
 // changeMilestone takes created, closed or reopened as its action.
 func changeMilestone(who, action, name, tag string) error {
 	name, err := oneLine("milestone", name)

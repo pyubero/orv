@@ -34,7 +34,8 @@ const usage = `Usage:
   orv ask           Ask the project owner something
   orv questions     List questions and answers
   orv answer        Answer a question
-  orv wait          Wait until a question is answered
+  orv withdraw      Withdraw a question that no longer matters
+  orv wait          Wait until a question is answered or withdrawn
 
   orv log           Show the full history
   orv report        Write a Markdown summary, or a detailed report
@@ -49,7 +50,7 @@ var commands = map[string]func([]string) error{
 	"init": cmdInit, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
-	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait,
+	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
 	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
 }
 

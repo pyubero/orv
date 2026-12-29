@@ -7,4 +7,7 @@
 {{with .Answered}}<section class="panel"><h2>Answered</h2>
 {{range .}}{{template "asked" .}}
 {{end}}</section>{{end}}
+{{with .Withdrawn}}<section class="panel"><h2>Withdrawn</h2>
+{{range .}}{{template "asked" .}}
+{{end}}</section>{{end}}
 {{end}}{{end}}

@@ -168,6 +168,29 @@ func TestQuestionAndMilestoneForms(t *testing.T) {
 	p.want("m  1 of 1 issues closed\nn  0 of 0 issues closed\n", "o", "milestone")
 }
 
+func TestWithdrawForm(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Work")
+	askDatabase(p)
+	address := p.serve()
+	p.saves(address, "/questions/q-1/withdraw", "/questions/q-1", form("note", "Not needed"))
+	p.want("q-1  Which database should we use?  (backend, decision, on orv-1)\n"+
+		"  Withdrawn by "+ownerName()+"\n  Note: Not needed\n", "o", "questions")
+	for path, want := range map[string]string{
+		"/": "Nothing needs you", "/questions": "<h2>Withdrawn</h2>",
+		"/questions/q-1": "Answer it anyway", "/issues/orv-1": "Withdrawn by " + ownerName(),
+	} {
+		if _, _, body := fetch(t, "GET", address+path, ""); !strings.Contains(body, want) {
+			t.Errorf("%s lacks %q:\n%s", path, want, body)
+		}
+	}
+	p.rejects(address, "/questions/q-1/withdraw", "withdrawn already", form())
+	p.saves(address, "/questions/q-1", "/questions/q-1", form("choice", "1"))
+	if _, _, body := fetch(t, "GET", address+"/questions/q-1", ""); strings.Contains(body, "Withdrawn") || !strings.Contains(body, "Answered by") {
+		t.Errorf("the answer doesn't replace the withdrawal:\n%s", body)
+	}
+}
+
 func TestOtherWebsitesCantSubmit(t *testing.T) {
 	p := newProject(t)
 	address := p.serve()

@@ -35,16 +35,17 @@ const (
 
 // Question is both the data of a question.asked event and what --json shows.
 type Question struct {
-	ID        QID      `json:"id"`
-	Kind      string   `json:"kind"`
-	Text      string   `json:"text"`
-	Why       string   `json:"why,omitempty"`
-	Issue     ID       `json:"issue,omitempty"`
-	Blocking  bool     `json:"blocking"`
-	Options   []string `json:"options"`
-	Recommend int      `json:"recommend,omitempty"` // counts from 1
-	AskedBy   string   `json:"asked_by,omitempty"`  // filled in from the event
-	Answer    *Answer  `json:"answer,omitempty"`    // the latest one
+	ID        QID         `json:"id"`
+	Kind      string      `json:"kind"`
+	Text      string      `json:"text"`
+	Why       string      `json:"why,omitempty"`
+	Issue     ID          `json:"issue,omitempty"`
+	Blocking  bool        `json:"blocking"`
+	Options   []string    `json:"options"`
+	Recommend int         `json:"recommend,omitempty"` // counts from 1
+	AskedBy   string      `json:"asked_by,omitempty"`  // filled in from the event
+	Answer    *Answer     `json:"answer,omitempty"`    // the latest one
+	Withdrawn *Withdrawal `json:"withdrawn,omitempty"`
 }
 
 type Answer struct {
@@ -54,6 +55,16 @@ type Answer struct {
 	Note   string `json:"note,omitempty"`
 	By     string `json:"by,omitempty"` // filled in from the event
 }
+
+// Withdrawal says that a question no longer matters.
+type Withdrawal struct {
+	ID   QID    `json:"id"`
+	Note string `json:"note,omitempty"`
+	By   string `json:"by,omitempty"` // filled in from the event
+}
+
+// Open tells whether the question still waits for an answer.
+func (q *Question) Open() bool { return q.Answer == nil && q.Withdrawn == nil }
 
 func (st *State) question(id QID) (*Question, error) {
 	if id < 1 || int(id) > len(st.Questions) {
@@ -77,7 +88,7 @@ func (st *State) applyQuestion(e Event, action string) error {
 				return err
 			}
 		}
-		q.AskedBy, q.Answer = e.Actor, nil
+		q.AskedBy, q.Answer, q.Withdrawn = e.Actor, nil, nil
 		st.Questions = append(st.Questions, &q)
 	case "answered":
 		var a Answer
@@ -89,7 +100,18 @@ func (st *State) applyQuestion(e Event, action string) error {
 			return err
 		}
 		a.By = e.Actor
-		q.Answer = &a
+		q.Answer, q.Withdrawn = &a, nil
+	case "withdrawn":
+		var w Withdrawal
+		if err := json.Unmarshal(e.Data, &w); err != nil {
+			return err
+		}
+		q, err := st.question(w.ID)
+		if err != nil {
+			return err
+		}
+		w.By = e.Actor
+		q.Withdrawn = &w
 	default:
 		return unknownEvent(e.Type)
 	}
@@ -109,7 +131,7 @@ func (st *State) questionsOn(id ID) []*Question {
 func (st *State) unanswered() []*Question {
 	var found []*Question
 	for _, q := range st.Questions {
-		if q.Answer == nil {
+		if q.Open() {
 			found = append(found, q)
 		}
 	}
@@ -122,7 +144,7 @@ func (q *Question) line() string {
 	if q.Kind != kindQuestion {
 		about = append(about, q.Kind)
 	}
-	if q.Blocking && q.Answer == nil {
+	if q.Blocking && q.Open() {
 		about = append(about, "blocks "+q.Issue.String())
 	} else if q.Issue != 0 {
 		about = append(about, "on "+q.Issue.String())
@@ -131,6 +153,13 @@ func (q *Question) line() string {
 }
 
 func (q *Question) answerLine() string {
+	if q.Withdrawn != nil {
+		text := "Withdrawn by " + q.Withdrawn.By
+		if q.Withdrawn.Note != "" {
+			text += "\nNote: " + q.Withdrawn.Note
+		}
+		return text
+	}
 	if q.Answer == nil {
 		return "Not answered yet"
 	}
@@ -173,11 +202,15 @@ func (q *Question) sayFull() {
 	}
 	say("\n%s\n", q.answerLine())
 	if q.Answer == nil {
+		anyway := ""
+		if q.Withdrawn != nil {
+			anyway = " it anyway"
+		}
 		how := `"your answer"`
 		if len(q.Options) > 0 {
 			how = `<option number or "your own answer">`
 		}
-		say("To answer: orv answer %s %s\n", q.ID, how)
+		say("To answer%s: orv answer %s %s\n", anyway, q.ID, how)
 	}
 }
 
@@ -240,7 +273,7 @@ func cmdAsk(args []string) error {
 
 func cmdQuestions(args []string) error {
 	fs := newFlags("questions")
-	open := fs.Bool("open", false, "only questions without an answer")
+	open := fs.Bool("open", false, "only questions still waiting for an answer")
 	asJSON := jsonFlag(fs)
 	if _, err := parse(fs, args, "questions [--open] [--json]", 0); err != nil {
 		return err
@@ -307,6 +340,26 @@ func cmdAnswer(args []string) error {
 	return nil
 }
 
+func cmdWithdraw(args []string) error {
+	fs := newFlags("withdraw")
+	text := fs.String("note", "", "`text` saying why it no longer matters")
+	pos, err := parse(fs, args, `withdraw <question> [--note "text"]`, 1)
+	if err != nil {
+		return err
+	}
+	var id QID
+	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
+		return err
+	}
+	st, before, err := withdrawQuestion(actor(), id, *text)
+	if err != nil {
+		return err
+	}
+	sayQuestions(st.Questions[id-1 : id])
+	st.sayNewlyReady(before)
+	return nil
+}
+
 func cmdWait(args []string) error {
 	fs := newFlags("wait")
 	timeout := fs.Duration("timeout", 0, "give up after this `long`, such as 90s or 10m (default: never)")
@@ -340,7 +393,7 @@ func cmdWait(args []string) error {
 			if err != nil {
 				return err
 			}
-			if q.Answer != nil {
+			if !q.Open() {
 				if *asJSON {
 					return sayJSON(q)
 				}

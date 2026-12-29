@@ -44,3 +44,6 @@
 2026-12-29 — the board has no drag and drop — a status changes by claiming, releasing or closing, which should say who and why
 2026-12-29 — a status is always written out, never shown by colour alone — readable for everyone
 2026-12-29 — the trial runs on orv itself, with both agents in one folder and no extra worktrees or branches (user's choice) — simpler to run; accepted limit: the agents can get in each other's way
+2026-12-29 — anyone can withdraw a question, and orv always shows who did (user's choice) — same rule as answering
+2026-12-29 — a withdrawn question can still be answered, and then the answer counts; no separate restore command (user's choice) — the latest action counts, as with answering again
+2026-12-29 — a question with an answer can't be withdrawn — it isn't waiting for anyone

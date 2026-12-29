@@ -55,7 +55,7 @@ func fetch(t *testing.T, method, url, host string) (int, http.Header, string) {
 
 var allPages = []string{
 	"/", "/issues", "/issues?status=all", "/issues/orv-1", "/issues/orv-2", "/questions",
-	"/questions/q-1", "/questions/q-2", "/milestones", "/activity", "/issues/new", "/issues/orv-1/edit", "/board",
+	"/questions/q-1", "/questions/q-2", "/questions/q-3", "/milestones", "/activity", "/issues/new", "/issues/orv-1/edit", "/board",
 }
 
 func TestPages(t *testing.T) {
@@ -117,6 +117,8 @@ func TestAgentTextStaysText(t *testing.T) {
 	p.ok(evil, "ask", evil, "--issue", "1", "--why", evil, "--option", evil, "--recommend", "1", "--blocking")
 	p.ok(evil, "ask", evil)
 	p.ok(evil, "answer", "q-2", evil, "--note", evil)
+	p.ok(evil, "ask", evil)
+	p.ok(evil, "withdraw", "q-3", "--note", evil)
 	address := p.serve()
 	for _, path := range allPages {
 		status, _, body := fetch(t, "GET", address+path, "")

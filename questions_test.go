@@ -133,3 +133,40 @@ func TestWait(t *testing.T) {
 	}
 	p.want(want, "a", "wait", "q-1")
 }
+
+func TestWithdraw(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Work")
+	askDatabase(p)
+	p.refused("no question q-2", "a", "withdraw", "q-2")
+
+	const head = "q-1  Which database should we use?  (backend, decision, on orv-1)\n"
+	const withdrawn = head + "  Withdrawn by other\n  Note: The spec names one now\n"
+	p.want(withdrawn+"Now ready: orv-1  Work\n", "other", "withdraw", "q-1", "--note", "The spec names one now")
+	p.want("", "o", "questions", "--open")
+	p.want(withdrawn, "o", "questions")
+	p.want(withdrawn, "backend", "wait", "q-1", "--timeout", "1ms")
+	p.refused("withdrawn already", "a", "withdraw", "q-1")
+	if out := p.ok("o"); strings.Contains(out, "q-1") || strings.Contains(out, "needs you") {
+		t.Errorf("the question still needs the owner: %s", out)
+	}
+	for _, command := range [][]string{{"log"}, {"show", "orv-1"}} {
+		if out := p.ok("o", command...); !strings.Contains(out, "other  withdrew q-1: The spec names one now") {
+			t.Errorf("%s doesn't show who withdrew it: %s", command, out)
+		}
+	}
+	if out := p.ok("o", "report", "--detailed"); strings.Contains(out, "Waiting for an answer") || !strings.Contains(out, "Withdrawn by other") {
+		t.Errorf("report: %s", out)
+	}
+	p.want("orv-1  Work  (closed)\n", "a", "close", "1") // no note about q-1
+
+	p.want(head+"  Answer: SQLite: no server to run  (by o)\n", "o", "answer", "q-1", "1")
+	p.refused("has an answer already", "a", "withdraw", "q-1")
+	var q Question
+	if err := json.Unmarshal([]byte(p.ok("o", "show", "q-1", "--json")), &q); err != nil {
+		t.Fatal(err)
+	}
+	if q.Withdrawn != nil || q.Answer == nil {
+		t.Errorf("the answer should replace the withdrawal: %+v", q)
+	}
+}

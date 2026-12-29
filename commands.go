@@ -662,7 +662,7 @@ func closeOrReopen(args []string, name, noteHelp string, do func(who string, id 
 	say("%s\n", st.line(st.Issues[id-1]))
 	if st.Issues[id-1].Status == statusClosed {
 		for _, q := range st.questionsOn(id) {
-			if q.Answer == nil {
+			if q.Open() {
 				note("%s was closed with %s unanswered", id, q.ID)
 			}
 		}
@@ -820,6 +820,14 @@ func summary(e Event) string {
 		text += a.ID.String() + ": " + a.Text
 		if a.Note != "" {
 			text += "\n      " + a.Note
+		}
+		return text
+	case "question.withdrawn":
+		var w Withdrawal
+		json.Unmarshal(e.Data, &w) // already read once by rebuild
+		text = "withdrew " + w.ID.String()
+		if w.Note != "" {
+			text += ": " + strings.ReplaceAll(w.Note, "\n", "\n      ")
 		}
 		return text
 	}

@@ -213,10 +213,14 @@ func routes() http.Handler {
 		return err
 	}))
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
+	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /milestones/{action}", "milestones", milestonesPage, milestoneFromForm)
 	// The address of a refused form, if it is reloaded.
 	mux.HandleFunc("GET /issues/{id}/{action}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/issues/"+url.PathEscape(r.PathValue("id")), http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /questions/{id}/withdraw", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/questions/"+url.PathEscape(r.PathValue("id")), http.StatusSeeOther)
 	})
 	mux.Handle("GET /milestones/{action}", http.RedirectHandler("/milestones", http.StatusSeeOther))
 	handle("GET /questions", "questions", questionsPage)
@@ -456,14 +460,17 @@ func issuePage(st *State, r *http.Request) (page, error) {
 }
 
 func questionsPage(st *State, _ *http.Request) (page, error) {
-	var answered []*Question
+	var answered, withdrawn []*Question
 	for _, q := range st.Questions {
 		if q.Answer != nil {
 			answered = append(answered, q)
+		} else if q.Withdrawn != nil {
+			withdrawn = append(withdrawn, q)
 		}
 	}
 	slices.Reverse(answered)
-	return page{Title: "Questions", Section: "questions", Data: struct{ Open, Answered []*Question }{st.unanswered(), answered}}, nil
+	slices.Reverse(withdrawn)
+	return page{Title: "Questions", Section: "questions", Data: struct{ Open, Answered, Withdrawn []*Question }{st.unanswered(), answered, withdrawn}}, nil
 }
 
 func questionPage(st *State, r *http.Request) (page, error) {

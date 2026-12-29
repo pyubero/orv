@@ -3,14 +3,24 @@
 <h1>{{.Text}}</h1>
 <p class="meta">{{template "about" .}}</p>
 {{with .Why}}<section class="panel"><h2>Background</h2><div class="text">{{$.Link .}}</div></section>{{end}}
-{{if and .Options .Answer}}<section class="panel"><h2>Options</h2><ol class="options">
+{{if and .Options (not .Open)}}<section class="panel"><h2>Options</h2><ol class="options">
 {{range $i, $option := .Options}}<li>{{$option}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="label">recommended by {{$.Data.AskedBy}}</span>{{end}}</li>
 {{end}}</ol></section>{{end}}
 {{if .Answer}}<section class="panel"><h2>Answer</h2>{{template "answer" .}}
 <details{{if $.Problem}} open{{end}}><summary>Answer again</summary>
 <p class="meta">Your new answer will count. The earlier one stays in the history.</p>
 {{template "respond" $}}</details></section>
-{{else}}<section class="panel"><h2>Your answer</h2>{{template "respond" $}}</section>{{end}}
+{{else if .Withdrawn}}<section class="panel"><h2>Withdrawn</h2>{{template "withdrawn" .Withdrawn}}
+<details{{if $.Problem}} open{{end}}><summary>Answer it anyway</summary>
+<p class="meta">Your answer will count, and the question will no longer be withdrawn.</p>
+{{template "respond" $}}</details></section>
+{{else}}<section class="panel"><h2>Your answer</h2>{{template "respond" $}}
+<details><summary>Withdraw the question instead</summary>
+<p class="meta">For a question that no longer matters. It stops waiting for you and stays in the history.</p>
+<form method="post" action="/questions/{{.ID}}/withdraw">
+<label>Reason (optional) <input name="note"></label>
+<p class="save"><button>Withdraw question</button> <span class="meta">Saved as {{$.Who}}</span></p>
+</form></details></section>{{end}}
 {{end}}{{end}}
 
 {{define "respond"}}{{with .Data}}<form method="post" action="/questions/{{.ID}}">

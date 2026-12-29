@@ -161,6 +161,15 @@ func answerFromForm(who string, r *http.Request) (string, error) {
 	return "/questions/" + id.String(), err
 }
 
+func withdrawFromForm(who string, r *http.Request) (string, error) {
+	var id QID
+	if err := id.UnmarshalText([]byte(r.PathValue("id"))); err != nil {
+		return "", errNotFound
+	}
+	_, _, err := withdrawQuestion(who, id, formValue(r.PostForm, "note"))
+	return "/questions/" + id.String(), err
+}
+
 func milestoneFromForm(who string, r *http.Request) (string, error) {
 	action := r.PathValue("action")
 	if !slices.Contains([]string{"created", "closed", "reopened"}, action) {

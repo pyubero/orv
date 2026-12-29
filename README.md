@@ -80,7 +80,7 @@ Everything to be done is an issue: a task, a bug, a feature. Labels tell them ap
 
 - An issue is **open**, **in progress** or **closed**.
 - It can have labels, a milestone, a parent issue, and other issues it has to wait for.
-- "Blocked" is worked out, never set by hand: an issue is blocked while an issue it waits for or one of its sub-issues is still open, or while a blocking question has no answer.
+- "Blocked" is worked out, never set by hand: an issue is blocked while an issue it waits for or one of its sub-issues is still open, or while a blocking question still waits for an answer.
 - An issue can't be closed while it has open sub-issues.
 - Starting an issue claims it. Anyone else who tries is told who has it, and can take it over explicitly. Reopening an issue in progress gives up the claim, so `orv next` offers it again.
 
@@ -96,7 +96,7 @@ When an agent shouldn't decide alone, it asks. There are three kinds:
 - **Decision**: there are several ways forward and you pick one.
 - **Approval**: the agent wants to do something and is asking first, such as adding a dependency.
 
-A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. You can answer with an option's number, its name or your own words, and answer again if you change your mind: the latest answer counts, and earlier ones stay in the history. orv always shows who answered, because agents can answer too. Together, the answers double as the project's decision log.
+A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. You can answer with an option's number, its name or your own words, and answer again if you change your mind: the latest answer counts, and earlier ones stay in the history. orv always shows who answered, because agents can answer too. A question that no longer matters can be withdrawn, by you or any agent: it stops waiting for you and blocking its issue, and the history shows who withdrew it. You can still answer it afterwards, and then the answer counts. Together, the answers double as the project's decision log.
 
 ### History
 
@@ -133,7 +133,7 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page. The overview puts your open questions first, beside milestones and recent activity, and a board shows issues as open, in progress and closed. You can answer questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes; new commits show the next time it does. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, beside milestones and recent activity, and a board shows issues as open, in progress and closed. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes; new commits show the next time it does. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
 
 It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it, and make changes, while it runs. Changes made there are saved under your Git name.
 
@@ -164,7 +164,8 @@ orv milestone       Create, list, close and reopen milestones
 orv ask             Ask the project owner something
 orv questions       List questions and answers
 orv answer          Answer a question
-orv wait            Wait until a question is answered
+orv withdraw        Withdraw a question that no longer matters
+orv wait            Wait until a question is answered or withdrawn
 
 orv log             Show the full history
 orv report          Write a Markdown summary, or a detailed report

@@ -51,13 +51,16 @@
 {{define "asked"}}<article class="card">
 <h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
 <p class="meta">{{.ID}} · {{template "about" .}}</p>
-{{if .Answer}}{{template "answer" .}}{{end}}</article>{{end}}
+{{if .Answer}}{{template "answer" .}}{{end}}{{with .Withdrawn}}{{template "withdrawn" .}}{{end}}</article>{{end}}
 
-{{define "about"}}{{.AskedBy}} asks for {{if eq .Kind "question"}}an answer{{else if eq .Kind "approval"}}approval{{else}}a decision{{end}}{{if .Issue}} on <a href="/issues/{{.Issue}}">{{.Issue}}</a>{{end}}{{if and .Blocking (not .Answer)}}, which can't go on without it{{end}}{{end}}
+{{define "about"}}{{.AskedBy}} asks for {{if eq .Kind "question"}}an answer{{else if eq .Kind "approval"}}approval{{else}}a decision{{end}}{{if .Issue}} on <a href="/issues/{{.Issue}}">{{.Issue}}</a>{{end}}{{if and .Blocking .Open}}, which can't go on without it{{end}}{{end}}
 
 {{define "answer"}}<div class="answer"><p>{{.Answer.Text}}</p>
 {{with .Answer.Note}}<p class="text">{{.}}</p>{{end}}
 <p class="meta">Answered by {{.Answer.By}}{{if eq .Answer.By .AskedBy}}, who also asked{{end}}</p></div>{{end}}
+
+{{define "withdrawn"}}<div class="answer">{{with .Note}}<p class="text">{{.}}</p>{{end}}
+<p class="meta">Withdrawn by {{.By}}</p></div>{{end}}
 
 {{define "milestone"}}{{with .Data}}<a class="title" href="{{$.Query "milestone" .Name}}">{{.Name}}</a>
 <span class="meta">{{.Done}} of {{.Issues}} closed{{if .Closed}} · milestone closed{{with .Tag}}, shipped as {{.}}{{end}}{{end}}</span>
