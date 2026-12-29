@@ -12,3 +12,5 @@
 2026-12-29 — reports, and moving a project between clones with export and import — 28b7524
 2026-12-29 — first trial with real agents: withdrawing questions, `orv version`, commits refreshing open pages, and a browser test — 53c8f69
 2026-12-29 — the 13 findings of the code audit are fixed, each with a check — 5245314
+2026-12-29 — agents at work are told what others added to their issue, such as a changed answer — 79ac280
+2026-12-30 — new questions show on the desktop and in the terminal, and an answer wakes an agent waiting in the background — 5598f81
