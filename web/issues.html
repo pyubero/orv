@@ -1,4 +1,4 @@
-{{define "main"}}<h1>Issues</h1>
+{{define "main"}}<div class="heading"><h1>Issues</h1> <a class="button" href="/issues/new">New issue</a></div>
 {{with .Data}}<form class="filter" action="/issues">
 <label>Status <select name="status"><option value="">not closed</option>
 {{range .Statuses}}<option{{if eq . $.Data.Filter.Status}} selected{{end}}>{{.}}</option>{{end}}</select></label>

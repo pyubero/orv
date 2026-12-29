@@ -2,6 +2,7 @@
 <p class="id">{{.Issue.ID}}</p>
 <h1>{{.Issue.Title}}</h1>
 <p class="meta">{{$.Link .Issue.State}}{{with .Issue.Milestone}} · milestone <a href="{{$.Query "milestone" .}}">{{.}}</a>{{end}}{{range .Issue.Labels}} <a class="label" href="{{$.Query "label" .}}">{{.}}</a>{{end}}</p>
+<p><a href="/issues/{{.Issue.ID}}/edit">Edit</a></p>
 {{with .Issue.Text}}<div class="text body">{{$.Link .}}</div>{{end}}
 {{with .Questions}}<section><h2>Questions</h2>
 {{range .}}<article>
@@ -17,4 +18,14 @@
 <p class="meta">{{$.Time .Date}} · {{.Author}}</p></div></li>{{end}}</ul></section>{{end}}
 {{with .CommitError}}<p class="problem">Couldn't look for commits: {{.}}</p>{{end}}
 <section><h2>History</h2>{{template "events" ($.With .History)}}</section>
+<section><h2>{{if eq .Issue.Status "closed"}}Add a note or reopen{{else}}Add a note or close{{end}}</h2>
+<form method="post" action="/issues/{{.Issue.ID}}/note">
+<label>Note <textarea name="note" rows="3">
+{{$.Field "note" ""}}</textarea></label>
+<p class="save"><button class="primary">Add note</button>
+{{if ne .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/close">Close issue</button>{{end}}
+{{if eq .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/reopen">Reopen issue</button>{{end}}
+{{if eq .Issue.Status "in-progress"}}<button formaction="/issues/{{.Issue.ID}}/reopen">Release from {{.Issue.Owner}}</button>{{end}}
+<span class="meta">Saved as {{$.Who}}</span></p>
+</form></section>
 {{end}}{{end}}

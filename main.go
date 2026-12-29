@@ -138,6 +138,10 @@ func actor() string {
 	if !isTerminal(os.Stdin) {
 		return unknownAgent
 	}
+	return ownerName()
+}
+
+func ownerName() string {
 	if out, err := exec.Command("git", "config", "user.name").Output(); err == nil {
 		if name := strings.TrimSpace(string(out)); name != "" {
 			return name

@@ -54,7 +54,7 @@ func fetch(t *testing.T, method, url, host string) (int, http.Header, string) {
 
 var allPages = []string{
 	"/", "/issues", "/issues?status=all", "/issues/orv-1", "/issues/orv-2", "/questions",
-	"/questions/q-1", "/questions/q-2", "/milestones", "/activity",
+	"/questions/q-1", "/questions/q-2", "/milestones", "/activity", "/issues/new", "/issues/orv-1/edit",
 }
 
 func TestPages(t *testing.T) {
@@ -71,7 +71,7 @@ func TestPages(t *testing.T) {
 		"/issues?label=backend": {"Store accounts"},
 		"/issues?status=closed": {"No issues match"},
 		"/issues/orv-1":         {`Blocks <a href="/issues/orv-2">orv-2</a>, not orv-77`, "Which database", "History"},
-		"/questions/q-1":        {"recommended by backend", "orv answer q-1 1", "The spec doesn&#39;t name one"},
+		"/questions/q-1":        {"recommended by backend", "Send answer", "The spec doesn&#39;t name one"},
 		"/questions/q-2":        {"Green", "Dark green", "Answered by o"},
 		"/milestones":           {"0 of 1 closed"},
 		"/activity":             {`answered <a href="/questions/q-2">q-2</a>: Green`},
@@ -118,7 +118,7 @@ func TestAgentTextStaysText(t *testing.T) {
 	address := p.serve()
 	for _, path := range allPages {
 		status, _, body := fetch(t, "GET", address+path, "")
-		if status != 200 || strings.Contains(body, "<script") || strings.Contains(body, "<img") {
+		if status != 200 || strings.Count(body, "<script") != 1 || strings.Contains(body, "<img") {
 			t.Errorf("%s (status %d) let markup through:\n%s", path, status, body)
 		}
 	}
@@ -141,18 +141,15 @@ func TestOnlyThisMachineAndNothingElse(t *testing.T) {
 			t.Errorf("host %s: status %d, want %d", host, status, want)
 		}
 	}
-	external := regexp.MustCompile(`(?i)(https?:)?//[a-z]|<script|style=`)
-	for _, path := range append(allPages, "/style.css") {
+	external := regexp.MustCompile(`(?i)(https?:)?//[a-z]|<script[^>]*>[^<]|<script src="[^/]|style=|\son[a-z]+=`)
+	for _, path := range append(allPages, "/style.css", "/live.js") {
 		_, header, body := fetch(t, "GET", address+path, "")
 		if found := external.FindString(body); found != "" {
 			t.Errorf("%s contains %q", path, found)
 		}
-		if !strings.HasPrefix(header.Get("Content-Security-Policy"), "default-src 'none'; style-src 'self';") {
+		if !strings.HasPrefix(header.Get("Content-Security-Policy"), "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self';") {
 			t.Errorf("%s: policy %q", path, header.Get("Content-Security-Policy"))
 		}
-	}
-	if status, _, _ := fetch(t, "POST", address+"/issues", ""); status != 405 {
-		t.Errorf("POST: status %d, want 405", status)
 	}
 }
 

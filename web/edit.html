@@ -1,0 +1,18 @@
+{{define "main"}}{{$is := .Data}}
+<h1>{{.Title}}</h1>
+<form method="post" action="{{if $is}}/issues/{{$is.ID}}/edit{{else}}/issues{{end}}">
+{{if $is}}{{range $field := .IssueFields}}<input type="hidden" name="was_{{$field}}" value="{{$.IssueField $is $field}}">
+{{end}}{{end}}
+<label>Title <input name="title" required value="{{.Field "title" (.IssueField $is "title")}}"></label>
+<label>Description <textarea name="text" rows="8">
+{{.Field "text" (.IssueField $is "text")}}</textarea></label>
+<label>Labels <input name="labels" value="{{.Field "labels" (.IssueField $is "labels")}}" aria-describedby="labels-help"></label>
+<p class="meta" id="labels-help">Separate them with commas.</p>
+<label>Milestone <input name="milestone" list="milestones" value="{{.Field "milestone" (.IssueField $is "milestone")}}" aria-describedby="milestone-help"></label>
+<p class="meta" id="milestone-help">A new name creates a new milestone.</p>
+<datalist id="milestones">{{range .State.Milestones}}{{if not .Closed}}<option value="{{.Name}}">{{end}}{{end}}</datalist>
+<label>Part of <input name="parent" placeholder="orv-1" value="{{.Field "parent" (.IssueField $is "parent")}}"></label>
+<label>Waits for <input name="after" placeholder="orv-1, orv-2" value="{{.Field "after" (.IssueField $is "after")}}"></label>
+{{if $is}}{{template "save" (.With "Save changes")}}{{else}}{{template "save" (.With "Create issue")}}{{end}}
+</form>
+{{end}}

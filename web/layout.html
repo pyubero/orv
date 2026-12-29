@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>{{.Title}} · {{.State.Name}}</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/live.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -19,8 +20,10 @@
 <a href="/activity"{{if eq .Section "activity"}} aria-current="page"{{end}}>Activity</a>
 </nav>
 </header>
-<main id="main">
-{{template "main" .}}
+<p class="notice" id="notice" role="status" hidden>This project has changed. <a href="">Show the changes</a> (anything typed here will be lost)</p>
+<main id="main" data-version="{{.Version}}">
+{{with .Problem}}<p class="problem" role="alert">Not saved: {{.}}</p>
+{{end}}{{template "main" .}}
 </main>
 </body>
 </html>
@@ -38,13 +41,13 @@
 {{with .Answer.Note}}<p class="text">{{.}}</p>{{end}}
 <p class="meta">Answered by {{.Answer.By}}{{if eq .Answer.By .AskedBy}}, who also asked{{end}}</p></div>{{end}}
 
-{{define "milestones"}}<ul class="milestones">
-{{range .Data}}<li><a class="title" href="{{$.Query "milestone" .Name}}">{{.Name}}</a>
+{{define "milestone"}}{{with .Data}}<a class="title" href="{{$.Query "milestone" .Name}}">{{.Name}}</a>
 <span class="meta">{{.Done}} of {{.Issues}} closed{{if .Closed}} · milestone closed{{with .Tag}}, shipped as {{.}}{{end}}{{end}}</span>
-{{if .Issues}}<progress value="{{.Done}}" max="{{.Issues}}" aria-label="Closed issues in {{.Name}}"></progress>{{end}}</li>
-{{end}}</ul>{{end}}
+{{if .Issues}}<progress value="{{.Done}}" max="{{.Issues}}" aria-label="Closed issues in {{.Name}}"></progress>{{end}}{{end}}{{end}}
 
 {{define "events"}}<ol class="events">
 {{range .Data}}<li><p class="meta"><time datetime="{{.Time.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Time .Time}}</time> · {{.Actor}}</p>
 <p class="text">{{$.Summary .}}</p></li>
 {{end}}</ol>{{end}}
+
+{{define "save"}}<p class="save"><button class="primary">{{.Data}}</button> <span class="meta">Saved as {{.Who}}</span></p>{{end}}

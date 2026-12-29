@@ -136,6 +136,7 @@ func TestBlocking(t *testing.T) {
 	p.ok("o", "reopen", "1")
 	p.want("orv-2  Second  (blocked by orv-1)\n", "o", "list", "--status", "blocked")
 	p.want("orv-2  Second\n", "o", "edit", "2", "--not-after", "1")
+	p.want("orv-1  First\norv-2  Second\n", "o", "list") // saved, not only shown
 }
 
 func TestLoops(t *testing.T) {
@@ -195,6 +196,8 @@ func TestInputs(t *testing.T) {
 		"o", "edit", "1", "--title", "New", "--label", "b", "--label", "a", "--milestone", "m")
 	p.want("orv-1  New  [a]\n", "o", "edit", "1", "--unlabel", "b", "--milestone", "none")
 	p.want("", "o", "list", "--milestone", "m")
+	p.ok("o", "edit", "1", "--unlabel", "a")
+	p.want("orv-1  New\n", "o", "list")
 }
 
 func TestHandEditedLog(t *testing.T) {

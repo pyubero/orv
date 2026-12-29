@@ -224,7 +224,7 @@ func cmdAsk(args []string) error {
 	if q.Blocking && q.Issue == 0 {
 		return errors.New("--blocking needs --issue, to say what is blocked")
 	}
-	st, err := change("question.asked", func(st *State, _ string) (any, error) {
+	st, err := change(actor(), "question.asked", func(st *State, _ string) (any, error) {
 		q.ID = QID(len(st.Questions) + 1)
 		return q, nil
 	})
@@ -298,17 +298,7 @@ func cmdAnswer(args []string) error {
 	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
 		return err
 	}
-	var before []ID
-	st, err := change("question.answered", func(st *State, _ string) (any, error) {
-		q, err := st.question(id)
-		if err != nil {
-			return nil, err
-		}
-		before = st.readyIDs()
-		a, err := q.pick(pos[1])
-		a.Note = *text
-		return a, err
-	})
+	st, before, err := answerQuestion(actor(), id, pos[1], *text)
 	if err != nil {
 		return err
 	}

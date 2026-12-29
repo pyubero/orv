@@ -111,12 +111,12 @@ func load() (*State, error) {
 
 // change saves the event that decide returns, if the project still follows
 // the rules with it, and returns the new state. decide runs under the lock.
-func change(kind string, decide func(st *State, who string) (data any, err error)) (*State, error) {
+func change(who, kind string, decide func(st *State, who string) (data any, err error)) (*State, error) {
 	path, err := projectLog()
 	if err != nil {
 		return nil, err
 	}
-	who, err := oneLine("name in ORV_AGENT", actor())
+	who, err = oneLine("name of whoever makes the change", who)
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +268,7 @@ func merge[T ~int | ~string](current, add, remove []T) *[]T {
 	out := slices.Concat(current, add)
 	out = slices.DeleteFunc(out, func(v T) bool { return slices.Contains(remove, v) })
 	slices.Sort(out)
-	out = slices.Compact(out)
+	out = list(slices.Compact(out)) // null in the log would mean "unchanged"
 	return &out
 }
 
@@ -299,19 +299,14 @@ func cmdNew(args []string) error {
 	if len(after) > 0 {
 		c.After = merge(nil, after, nil)
 	}
-	newMilestone := false
-	st, err := change("issue.created", func(st *State, _ string) (any, error) {
-		c.ID = ID(len(st.Issues) + 1)
-		newMilestone = st.isNewMilestone(c)
-		return c, nil
-	})
+	st, id, newMilestone, err := addIssue(actor(), c)
 	if err != nil {
 		return err
 	}
 	if newMilestone {
 		note("created milestone %s", *c.Milestone)
 	}
-	say("%s\n", st.line(st.Issues[c.ID-1]))
+	say("%s\n", st.line(st.Issues[id-1]))
 	return nil
 }
 
@@ -342,22 +337,17 @@ func cmdEdit(args []string) error {
 	if fs.NFlag() == 0 {
 		return errors.New("nothing to change; see `orv edit -h`")
 	}
-	if c.ID, err = parseID(pos[0]); err != nil {
+	id, err := parseID(pos[0])
+	if err != nil {
 		return err
 	}
-	newMilestone := false
-	st, err := change("issue.edited", func(st *State, _ string) (any, error) {
-		is, err := st.issue(c.ID)
-		if err != nil {
-			return nil, err
-		}
+	st, newMilestone, err := editIssue(actor(), id, func(is *Issue) (issueChange, error) {
 		if len(labels)+len(unlabel) > 0 {
 			c.Labels = merge(is.Labels, labels, unlabel)
 		}
 		if len(after)+len(notAfter) > 0 {
 			c.After = merge(is.After, after, notAfter)
 		}
-		newMilestone = st.isNewMilestone(c)
 		return c, nil
 	})
 	if err != nil {
@@ -366,7 +356,7 @@ func cmdEdit(args []string) error {
 	if newMilestone {
 		note("created milestone %s", *c.Milestone)
 	}
-	say("%s\n", st.line(st.Issues[c.ID-1]))
+	say("%s\n", st.line(st.Issues[id-1]))
 	return nil
 }
 
@@ -569,7 +559,7 @@ func cmdNext(args []string) error {
 		return nil
 	}
 	var is *Issue
-	st, err := change("issue.started", func(st *State, who string) (any, error) {
+	st, err := change(actor(), "issue.started", func(st *State, who string) (any, error) {
 		if who != unknownAgent {
 			st.noteUnfinished(who)
 		}
@@ -602,7 +592,7 @@ func cmdStart(args []string) error {
 	if err != nil {
 		return err
 	}
-	st, err := change("issue.started", func(st *State, who string) (any, error) {
+	st, err := change(actor(), "issue.started", func(st *State, who string) (any, error) {
 		is, err := st.issue(id)
 		if err != nil {
 			return nil, err
@@ -639,12 +629,7 @@ func cmdNote(args []string) error {
 	if err != nil {
 		return err
 	}
-	if strings.TrimSpace(pos[1]) == "" {
-		return errors.New("the note can't be empty")
-	}
-	if _, err := change("issue.noted", func(*State, string) (any, error) {
-		return issueChange{ID: id, Note: pos[1]}, nil
-	}); err != nil {
+	if err := addNote(actor(), id, pos[1]); err != nil {
 		return err
 	}
 	say("Noted on %s\n", id)
@@ -652,14 +637,14 @@ func cmdNote(args []string) error {
 }
 
 func cmdClose(args []string) error {
-	return setClosed(args, "close", "issue.closed", "what was done", true)
+	return closeOrReopen(args, "close", "what was done", closeIssue)
 }
 
 func cmdReopen(args []string) error {
-	return setClosed(args, "reopen", "issue.reopened", "why it's open again", false)
+	return closeOrReopen(args, "reopen", "why it's open again", reopenIssue)
 }
 
-func setClosed(args []string, name, kind, noteHelp string, closing bool) error {
+func closeOrReopen(args []string, name, noteHelp string, do func(who string, id ID, text string) (*State, []ID, error)) error {
 	fs := newFlags(name)
 	text := fs.String("note", "", "`text` saying "+noteHelp)
 	pos, err := parse(fs, args, name+` <issue> [--note "text"]`, 1)
@@ -670,24 +655,12 @@ func setClosed(args []string, name, kind, noteHelp string, closing bool) error {
 	if err != nil {
 		return err
 	}
-	var before []ID
-	st, err := change(kind, func(st *State, _ string) (any, error) {
-		is, err := st.issue(id)
-		if err != nil {
-			return nil, err
-		}
-		// Reopening an issue in progress gives up the claim on it.
-		if closing && is.Status == statusClosed || !closing && is.Status == statusOpen {
-			return nil, fmt.Errorf("%s is %s already", id, is.Status)
-		}
-		before = st.readyIDs()
-		return issueChange{ID: id, Note: *text}, nil
-	})
+	st, before, err := do(actor(), id, *text)
 	if err != nil {
 		return err
 	}
 	say("%s\n", st.line(st.Issues[id-1]))
-	if closing {
+	if st.Issues[id-1].Status == statusClosed {
 		for _, q := range st.questionsOn(id) {
 			if q.Answer == nil {
 				note("%s was closed with %s unanswered", id, q.ID)
@@ -761,12 +734,8 @@ func cmdMilestone(args []string) error {
 		}
 		return nil
 	}
-	d := nameData{}
 	fs := newFlags("milestone")
-	fs.Func("tag", "the Git `tag` it shipped as, when closing", func(s string) (err error) {
-		d.Tag, err = oneLine("tag", s)
-		return err
-	})
+	tag := fs.String("tag", "", "the Git `tag` it shipped as, when closing")
 	pos, err := parse(fs, args, synopsis, 2)
 	if err != nil {
 		return err
@@ -775,31 +744,18 @@ func cmdMilestone(args []string) error {
 	if !ok {
 		return errors.New("usage: orv " + synopsis)
 	}
-	name, err := oneLine("milestone", pos[1])
-	if err != nil {
-		return err
-	}
-	if d.Tag != "" && action != "closed" {
+	if *tag != "" && action != "closed" {
 		return errors.New("--tag only goes with `orv milestone close`")
 	}
-	d.Name = name
-	if name == "none" {
-		return errors.New(`"none" can't be a milestone; it means "no milestone"`)
-	}
-	if _, err := change("milestone."+action, func(st *State, _ string) (any, error) {
-		if m := st.milestone(name); m != nil && action != "created" && m.Closed == (action == "closed") && d.Tag == "" {
-			return nil, fmt.Errorf("milestone %s is %s already", name, map[bool]string{true: "closed", false: "open"}[m.Closed])
-		}
-		return d, nil
-	}); err != nil {
+	if err := changeMilestone(actor(), action, pos[1], *tag); err != nil {
 		return err
 	}
-	if d.Tag != "" && inGit(".") {
-		if _, err := git(".", "rev-parse", "--verify", "--quiet", "refs/tags/"+d.Tag); err != nil {
-			note("Git has no tag %s yet", d.Tag)
+	if *tag != "" && inGit(".") {
+		if _, err := git(".", "rev-parse", "--verify", "--quiet", "refs/tags/"+*tag); err != nil {
+			note("Git has no tag %s yet", *tag)
 		}
 	}
-	say("Milestone %s %s\n", name, action)
+	say("Milestone %s %s\n", strings.TrimSpace(pos[1]), action)
 	return nil
 }
 

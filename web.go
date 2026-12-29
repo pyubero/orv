@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -26,7 +27,7 @@ var webFiles embed.FS
 
 var pages = func() map[string]*template.Template {
 	out := map[string]*template.Template{}
-	for _, name := range []string{"overview", "issues", "issue", "questions", "question", "milestones", "activity", "error"} {
+	for _, name := range []string{"overview", "issues", "issue", "questions", "question", "edit", "milestones", "activity", "error"} {
 		out[name] = template.Must(template.ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
 	}
 	return out
@@ -67,8 +68,9 @@ func cmdView(args []string) error {
 }
 
 // guard refuses requests that other websites could cause, and tells the
-// browser to load nothing but orv's own stylesheet.
+// browser to load nothing but orv's own files.
 func guard(next http.Handler) http.Handler {
+	next = http.NewCrossOriginProtection().Handler(next)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Any website can point its own name at 127.0.0.1 and then read the
 		// pages here, but the browser still sends that name.
@@ -81,7 +83,7 @@ func guard(next http.Handler) http.Handler {
 			return
 		}
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-store")
@@ -95,6 +97,10 @@ type page struct {
 	Section string // the menu entry to mark as current
 	State   *State
 	Data    any
+	Who     string     // whose name changes are saved under
+	Version string     // changes whenever the log does
+	Problem string     // why a form was refused
+	Form    url.Values // what was typed into it
 }
 
 // row is an issue in a list.
@@ -105,36 +111,86 @@ type row struct {
 
 var errNotFound = errors.New("there is nothing at this address")
 
+type builder func(*State, *http.Request) (page, error)
+
 func routes() http.Handler {
+	// Whoever uses the page is taken to be the owner, even if an agent started it.
+	who := ownerName()
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFileFS(w, r, webFiles, "web/style.css")
-	})
-	handle := func(pattern, name string, build func(*State, *http.Request) (page, error)) {
+	for _, name := range []string{"style.css", "live.js"} {
+		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFileFS(w, r, webFiles, "web/"+name)
+		})
+	}
+	mux.HandleFunc("GET /changes", sendChanges)
+	show := func(w http.ResponseWriter, r *http.Request, name string, build builder, refused error) {
+		version, err := logVersion() // before loading, so a change in between is noticed
+		var st *State
+		if err == nil {
+			st, err = load()
+		}
+		var p page
+		if err == nil {
+			p, err = build(st, r)
+		}
+		status := http.StatusOK
+		if err != nil {
+			name, status = "error", http.StatusInternalServerError
+			if errors.Is(err, errNotFound) {
+				status = http.StatusNotFound
+			}
+			p = page{Title: "Something went wrong", Data: err.Error()}
+		} else if refused != nil {
+			status, p.Problem, p.Form = http.StatusUnprocessableEntity, refused.Error(), r.PostForm
+		}
+		if st == nil {
+			st = &State{Name: "orv"}
+		}
+		p.State, p.Who, p.Version = st, who, version
+		render(w, name, status, p)
+	}
+	handle := func(pattern, name string, build builder) {
+		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) { show(w, r, name, build, nil) })
+	}
+	// A refused form is shown again on its own page, with what was typed.
+	act := func(pattern, name string, build builder, do func(who string, r *http.Request) (string, error)) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-			st, err := load()
-			var p page
-			if err == nil {
-				p, err = build(st, r)
+			r.Body = http.MaxBytesReader(w, r.Body, maxForm)
+			if err := r.ParseForm(); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
 			}
-			name, status := name, http.StatusOK
+			next, err := do(who, r)
 			if err != nil {
-				name, status = "error", http.StatusInternalServerError
-				if errors.Is(err, errNotFound) {
-					status = http.StatusNotFound
-				}
-				p = page{Title: "Something went wrong", Data: err.Error()}
+				show(w, r, name, build, err)
+				return
 			}
-			if st == nil {
-				st = &State{Name: "orv"}
-			}
-			p.State = st
-			render(w, name, status, p)
+			http.Redirect(w, r, next, http.StatusSeeOther)
 		})
 	}
 	handle("GET /{$}", "overview", overviewPage)
 	handle("GET /issues", "issues", issuesPage)
 	handle("GET /issues/{id}", "issue", issuePage)
+	handle("GET /issues/new", "edit", newIssuePage)
+	handle("GET /issues/{id}/edit", "edit", editPage)
+	act("POST /issues", "edit", newIssuePage, createFromForm)
+	act("POST /issues/{id}/edit", "edit", editPage, editFromForm)
+	act("POST /issues/{id}/note", "issue", issuePage, issueAction(addNote))
+	act("POST /issues/{id}/close", "issue", issuePage, issueAction(func(who string, id ID, text string) error {
+		_, _, err := closeIssue(who, id, text)
+		return err
+	}))
+	act("POST /issues/{id}/reopen", "issue", issuePage, issueAction(func(who string, id ID, text string) error {
+		_, _, err := reopenIssue(who, id, text)
+		return err
+	}))
+	act("POST /questions/{id}", "question", questionPage, answerFromForm)
+	act("POST /milestones/{action}", "milestones", milestonesPage, milestoneFromForm)
+	// The address of a refused form, if it is reloaded.
+	mux.HandleFunc("GET /issues/{id}/{action}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/issues/"+url.PathEscape(r.PathValue("id")), http.StatusSeeOther)
+	})
+	mux.Handle("GET /milestones/{action}", http.RedirectHandler("/milestones", http.StatusSeeOther))
 	handle("GET /questions", "questions", questionsPage)
 	handle("GET /questions/{id}", "question", questionPage)
 	handle("GET /milestones", "milestones", milestonesPage)
@@ -262,6 +318,22 @@ func issuesPage(st *State, r *http.Request) (page, error) {
 	}{f, issueStatuses, *merge(nil, labels, nil), st.rows(found)}}, nil
 }
 
+func newIssuePage(*State, *http.Request) (page, error) {
+	return page{Title: "New issue", Section: "issues", Data: (*Issue)(nil)}, nil
+}
+
+func editPage(st *State, r *http.Request) (page, error) {
+	id, err := parseID(r.PathValue("id"))
+	if err != nil {
+		return page{}, errNotFound
+	}
+	is, err := st.issue(id)
+	if err != nil {
+		return page{}, errNotFound
+	}
+	return page{Title: "Edit " + id.String(), Section: "issues", Data: is}, nil
+}
+
 func issuePage(st *State, r *http.Request) (page, error) {
 	id, err := parseID(r.PathValue("id"))
 	if err != nil {
@@ -359,4 +431,46 @@ func (p page) Query(key, value string) string {
 func (p page) With(data any) page {
 	p.Data = data
 	return p
+}
+
+// logVersion is cheap to read and differs after every change.
+func logVersion() (string, error) {
+	path, err := projectLog()
+	if err != nil {
+		return "", err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d-%d", info.Size(), info.ModTime().UnixNano()), nil
+}
+
+// sendChanges tells an open page the log's version, now and after each change.
+func sendChanges(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	out := http.NewResponseController(w)
+	tick := time.NewTicker(500 * time.Millisecond)
+	defer tick.Stop()
+	sent := ""
+	for {
+		version, err := logVersion()
+		if err != nil {
+			return // the browser tries again by itself
+		}
+		if version != sent {
+			if _, err := fmt.Fprintf(w, "data: %s\n\n", version); err != nil {
+				return
+			}
+			if err := out.Flush(); err != nil {
+				return
+			}
+			sent = version
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-tick.C:
+		}
+	}
 }

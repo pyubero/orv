@@ -1,0 +1,47 @@
+// Keeps an open page up to date. Everything else works without this file.
+"use strict";
+
+let changes;
+
+function busy() {
+  if (String(getSelection())) return true;
+  if (document.activeElement.closest("main form")) return true;
+  return [...document.querySelectorAll("main form")].some((form) => [...form.elements].some((field) => {
+    if (field.type === "radio") return field.checked !== field.defaultChecked;
+    if (field.tagName === "SELECT") return false; // filters; nothing is lost
+    return "defaultValue" in field && field.value !== field.defaultValue;
+  }));
+}
+
+async function refresh(version) {
+  const main = document.querySelector("main");
+  if (version === main.dataset.version) return;
+  const notice = document.getElementById("notice");
+  // A page that came from a refused form can't be fetched again.
+  if (busy() || main.querySelector("[role=alert]")) {
+    notice.hidden = false;
+    return;
+  }
+  const response = await fetch(location.href);
+  const fresh = new DOMParser().parseFromString(await response.text(), "text/html");
+  if (busy() || !fresh.querySelector("main")) return;
+  const focused = document.activeElement.getAttribute("href");
+  const open = [...document.querySelectorAll("main details")].map((details) => details.open);
+  document.title = fresh.title;
+  document.querySelector("header").replaceWith(fresh.querySelector("header"));
+  main.replaceWith(fresh.querySelector("main"));
+  document.querySelectorAll("main details").forEach((details, i) => { details.open ||= open[i] ?? false; });
+  if (focused) document.querySelector(`a[href="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  notice.hidden = true;
+}
+
+// Hidden tabs let go of their connection, because browsers allow only a few.
+function listen() {
+  changes?.close();
+  if (document.hidden) return;
+  changes = new EventSource("/changes");
+  changes.onmessage = (event) => refresh(event.data).catch(() => {});
+}
+
+document.addEventListener("visibilitychange", listen);
+listen();
