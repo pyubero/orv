@@ -45,7 +45,7 @@ The feature that makes orv more than a tracker.
 
 ### 4. Dashboard
 
-- Pages for the overview, issues, a single issue, questions, milestones and activity
+- Pages for the overview, a board, issues, a single issue, questions, milestones and activity
 - Answer questions, and create and edit issues
 - Summary first, with the detail one click away
 - Updates by itself when something changes
@@ -63,8 +63,6 @@ The feature that makes orv more than a tracker.
 **Done when:** a project exported from one clone and imported into another shows the same issues, questions and history.
 
 ### 6. Trial
-
-- First, give the dashboard a richer visual style; the current one is deliberately plain
 
 Use orv to supervise real work, with at least two agents running at once, and pasted instructions in place of a finished integration.
 

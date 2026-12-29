@@ -1,21 +1,28 @@
-{{define "main"}}<h1 class="hidden">Overview</h1>
+{{define "main"}}<h1>Overview</h1>
 {{with .Data}}
-{{if .Questions}}<section class="needs">
-<h2>{{if eq (len .Questions) 1}}1 question needs you{{else}}{{len .Questions}} questions need you{{end}}</h2>
-{{range .Questions}}<article>
-<h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
-<p class="meta">{{template "about" .}}</p>
-</article>
-{{end}}</section>
-{{else}}<p class="quiet">Nothing needs you right now.</p>
-{{end}}
-<p class="tally"><strong>{{.Closed}}</strong> of <strong>{{len $.State.Issues}}</strong> issues closed</p>
-{{if not $.State.Issues}}<p>No issues yet. <a href="/issues/new">Create the first one</a>.</p>{{end}}
-{{with .InProgress}}<section><h2>In progress</h2>{{template "issues" .}}</section>{{end}}
-{{with .Ready}}<section><h2>Ready to start</h2>{{template "issues" .}}</section>{{end}}
-{{with .Milestones}}<section><h2>Milestones</h2><ul class="milestones">
+<ul class="stats">
+<li><a href="/issues?status=closed"><strong>{{.Closed}}<small> of {{len $.State.Issues}}</small></strong> issues closed</a></li>
+<li><a href="/issues?status=in-progress"><strong>{{.Active}}</strong> in progress</a></li>
+<li><a href="/issues?status=ready"><strong>{{.Startable}}</strong> ready to start</a></li>
+<li><a href="/issues?status=blocked"><strong>{{.Blocked}}</strong> blocked</a></li>
+</ul>
+<div class="split">
+<div>
+<section class="panel{{if .Questions}} needs{{end}}">
+{{if .Questions}}<h2>{{if eq (len .Questions) 1}}1 question needs you{{else}}{{len .Questions}} questions need you{{end}}</h2>
+{{range .Questions}}{{template "asked" .}}
+{{end}}{{else}}<h2>Questions</h2><p class="quiet">Nothing needs you right now.</p>{{end}}</section>
+{{if not $.State.Issues}}<section class="panel"><h2>Issues</h2><p>No issues yet. <a href="/issues/new">Create the first one</a>.</p></section>{{end}}
+{{with .InProgress}}<section class="panel"><h2>In progress</h2>{{template "issues" .}}</section>{{end}}
+{{if .Ready}}<section class="panel"><h2>Ready to start</h2>{{template "issues" .Ready}}
+{{if gt .Startable (len .Ready)}}<p><a href="/issues?status=ready">All {{.Startable}} ready issues</a></p>{{end}}</section>{{end}}
+</div>
+<div>
+{{with .Milestones}}<section class="panel"><h2>Milestones</h2><ul class="milestones">
 {{range .}}<li>{{template "milestone" ($.With .)}}</li>
 {{end}}</ul></section>{{end}}
-<section><h2>Recent activity</h2>{{template "events" ($.With .Events)}}
+<section class="panel"><h2>Recent activity</h2>{{template "events" ($.With .Events)}}
 <p><a href="/activity">All activity</a></p></section>
+</div>
+</div>
 {{end}}{{end}}

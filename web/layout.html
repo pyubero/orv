@@ -10,21 +10,25 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header>
+<header class="sidebar">
 <a class="project" href="/">{{.State.Name}}</a>
 <nav aria-label="Main">
 <a href="/"{{if eq .Section "overview"}} aria-current="page"{{end}}>Overview</a>
 <a href="/questions"{{if eq .Section "questions"}} aria-current="page"{{end}}>Questions{{with .Waiting}} <span class="count">{{.}}<span class="hidden"> waiting</span></span>{{end}}</a>
+<a href="/board"{{if eq .Section "board"}} aria-current="page"{{end}}>Board</a>
 <a href="/issues"{{if eq .Section "issues"}} aria-current="page"{{end}}>Issues</a>
 <a href="/milestones"{{if eq .Section "milestones"}} aria-current="page"{{end}}>Milestones</a>
 <a href="/activity"{{if eq .Section "activity"}} aria-current="page"{{end}}>Activity</a>
 </nav>
+<a class="button primary" href="/issues/new">New issue</a>
 </header>
+<div class="content">
 <p class="notice" id="notice" role="status" hidden>This project has changed. <a href="">Show the changes</a> (anything typed here will be lost)</p>
 <main id="main" data-version="{{.Version}}">
 {{with .Problem}}<p class="problem" role="alert">Not saved: {{.}}</p>
 {{end}}{{template "main" .}}
 </main>
+</div>
 </body>
 </html>
 {{end}}
@@ -32,8 +36,22 @@
 {{define "issues"}}<ul class="rows">
 {{range .}}<li><span class="id">{{.ID}}</span>
 <div><a class="title" href="/issues/{{.ID}}">{{.Title}}</a>{{range .Labels}} <span class="label">{{.}}</span>{{end}}
-{{with .State}}<p class="meta">{{.}}</p>{{end}}</div></li>
+{{with .Detail}}<p class="meta">{{.}}</p>{{end}}</div>
+<div class="badges">{{template "badges" .Badges}}</div></li>
 {{end}}</ul>{{end}}
+
+{{define "badges"}}{{range .}}<span class="badge {{.Style}}">{{.Text}}</span> {{end}}{{end}}
+
+{{define "narrow"}}{{with .Data}}{{if .Labels}}<label>Label <select name="label"><option value="">any</option>
+{{range .Labels}}<option{{if eq . $.Data.Filter.Label}} selected{{end}}>{{.}}</option>{{end}}</select></label>{{end}}
+{{if $.State.Milestones}}<label>Milestone <select name="milestone"><option value="">any</option>
+{{range $.State.Milestones}}<option{{if eq .Name $.Data.Filter.Milestone}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>{{end}}
+<button>Show</button>{{end}}{{end}}
+
+{{define "asked"}}<article class="card">
+<h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
+<p class="meta">{{.ID}} · {{template "about" .}}</p>
+{{if .Answer}}{{template "answer" .}}{{end}}</article>{{end}}
 
 {{define "about"}}{{.AskedBy}} asks for {{if eq .Kind "question"}}an answer{{else if eq .Kind "approval"}}approval{{else}}a decision{{end}}{{if .Issue}} on <a href="/issues/{{.Issue}}">{{.Issue}}</a>{{end}}{{if and .Blocking (not .Answer)}}, which can't go on without it{{end}}{{end}}
 

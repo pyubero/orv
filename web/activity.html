@@ -1,5 +1,5 @@
 {{define "main"}}<h1>Activity</h1>
-{{template "events" (.With .Data.Events)}}
+<section class="panel">{{template "events" (.With .Data.Events)}}</section>
 <p class="pager">{{if not .Data.Newest}}<a href="/activity">Newest</a>{{end}}
 {{with .Data.Older}}<a href="/activity?before={{.}}">Older</a>{{end}}</p>
 {{end}}

@@ -2,15 +2,15 @@
 <p class="id">{{.ID}}</p>
 <h1>{{.Text}}</h1>
 <p class="meta">{{template "about" .}}</p>
-{{with .Why}}<div class="text body">{{$.Link .}}</div>{{end}}
-{{if and .Options .Answer}}<section><h2>Options</h2><ol class="options">
+{{with .Why}}<section class="panel"><h2>Background</h2><div class="text">{{$.Link .}}</div></section>{{end}}
+{{if and .Options .Answer}}<section class="panel"><h2>Options</h2><ol class="options">
 {{range $i, $option := .Options}}<li>{{$option}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="label">recommended by {{$.Data.AskedBy}}</span>{{end}}</li>
 {{end}}</ol></section>{{end}}
-{{if .Answer}}<section><h2>Answer</h2>{{template "answer" .}}</section>
+{{if .Answer}}<section class="panel"><h2>Answer</h2>{{template "answer" .}}
 <details{{if $.Problem}} open{{end}}><summary>Answer again</summary>
 <p class="meta">Your new answer will count. The earlier one stays in the history.</p>
-{{template "respond" $}}</details>
-{{else}}<section><h2>Your answer</h2>{{template "respond" $}}</section>{{end}}
+{{template "respond" $}}</details></section>
+{{else}}<section class="panel"><h2>Your answer</h2>{{template "respond" $}}</section>{{end}}
 {{end}}{{end}}
 
 {{define "respond"}}{{with .Data}}<form method="post" action="/questions/{{.ID}}">

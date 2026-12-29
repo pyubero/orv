@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -27,7 +28,7 @@ var webFiles embed.FS
 
 var pages = func() map[string]*template.Template {
 	out := map[string]*template.Template{}
-	for _, name := range []string{"overview", "issues", "issue", "questions", "question", "edit", "milestones", "activity", "error"} {
+	for _, name := range []string{"overview", "issues", "board", "issue", "questions", "question", "edit", "milestones", "activity", "error"} {
 		out[name] = template.Must(template.ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
 	}
 	return out
@@ -106,7 +107,33 @@ type page struct {
 // row is an issue in a list.
 type row struct {
 	*Issue
-	State string
+	Badges []badge
+	Detail string // who has it and what blocks it
+}
+
+// badge is a status in words, with a style from the stylesheet.
+type badge struct{ Style, Text string }
+
+func (st *State) row(is *Issue) row {
+	r := row{Issue: is}
+	if is.Status == statusClosed {
+		r.Badges = []badge{{"closed", "Closed"}}
+		return r
+	}
+	var details []string
+	if is.Status == statusInProgress {
+		r.Badges = append(r.Badges, badge{"active", "In progress"})
+		details = append(details, "claimed by "+is.Owner)
+	}
+	if blocked := st.blockedBy(is); len(blocked) > 0 {
+		r.Badges = append(r.Badges, badge{"blocked", "Blocked"})
+		details = append(details, "blocked by "+strings.Join(blocked, ", "))
+	}
+	if len(r.Badges) == 0 {
+		r.Badges = []badge{{"ready", "Ready"}}
+	}
+	r.Detail = strings.Join(details, " · ")
+	return r
 }
 
 var errNotFound = errors.New("there is nothing at this address")
@@ -170,6 +197,7 @@ func routes() http.Handler {
 	}
 	handle("GET /{$}", "overview", overviewPage)
 	handle("GET /issues", "issues", issuesPage)
+	handle("GET /board", "board", boardPage)
 	handle("GET /issues/{id}", "issue", issuePage)
 	handle("GET /issues/new", "edit", newIssuePage)
 	handle("GET /issues/{id}/edit", "edit", editPage)
@@ -244,7 +272,7 @@ func (p page) Position(index int) int { return index + 1 }
 func (st *State) rows(issues []*Issue) []row {
 	var out []row
 	for _, is := range issues {
-		out = append(out, row{is, st.stateText(is)})
+		out = append(out, st.row(is))
 	}
 	return out
 }
@@ -274,22 +302,28 @@ func newestFirst(events []Event) []Event {
 
 func overviewPage(st *State, _ *http.Request) (page, error) {
 	data := struct {
-		Closed            int
-		Questions         []*Question
-		InProgress, Ready []row
-		Milestones        []milestoneView
-		Events            []Event
+		Closed, Active, Startable, Blocked int
+		Questions                          []*Question
+		InProgress, Ready                  []row
+		Milestones                         []milestoneView
+		Events                             []Event
 	}{Questions: st.unanswered(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):])}
 	for _, is := range st.Issues {
-		switch {
-		case is.Status == statusClosed:
+		if is.Status == statusClosed {
 			data.Closed++
-		case is.Status == statusInProgress:
-			data.InProgress = append(data.InProgress, row{is, st.stateText(is)})
-		case st.ready(is):
-			data.Ready = append(data.Ready, row{is, ""})
+			continue
+		}
+		if len(st.blockedBy(is)) > 0 {
+			data.Blocked++
+		}
+		if is.Status == statusInProgress {
+			data.InProgress = append(data.InProgress, st.row(is))
+		} else if st.ready(is) {
+			data.Ready = append(data.Ready, st.row(is))
 		}
 	}
+	data.Active, data.Startable = len(data.InProgress), len(data.Ready)
+	data.Ready = data.Ready[:min(len(data.Ready), 8)]
 	for _, m := range st.milestoneViews() {
 		if !m.Closed {
 			data.Milestones = append(data.Milestones, m)
@@ -306,16 +340,60 @@ func issuesPage(st *State, r *http.Request) (page, error) {
 	if err != nil {
 		return page{}, err
 	}
-	var labels []string
-	for _, is := range st.Issues {
-		labels = append(labels, is.Labels...)
-	}
 	return page{Title: "Issues", Section: "issues", Data: struct {
 		Filter   issueFilter
 		Statuses []string
 		Labels   []string
 		Rows     []row
-	}{f, issueStatuses, *merge(nil, labels, nil), st.rows(found)}}, nil
+	}{f, issueStatuses, st.labels(), st.rows(found)}}, nil
+}
+
+func (st *State) labels() []string {
+	var labels []string
+	for _, is := range st.Issues {
+		labels = append(labels, is.Labels...)
+	}
+	return *merge(nil, labels, nil)
+}
+
+type column struct {
+	Name string
+	Rows []row
+	More int // how many are left out
+}
+
+const closedOnBoard = 15
+
+func boardPage(st *State, r *http.Request) (page, error) {
+	f := issueFilter{Status: "all", Label: r.FormValue("label"), Milestone: r.FormValue("milestone")}
+	found, err := st.filter(f)
+	if err != nil {
+		return page{}, err
+	}
+	var ready, blocked, active, closed []row
+	for _, is := range found {
+		switch {
+		case is.Status == statusClosed:
+			closed = append(closed, st.row(is))
+		case is.Status == statusInProgress:
+			active = append(active, st.row(is))
+		case st.ready(is):
+			ready = append(ready, st.row(is))
+		default:
+			blocked = append(blocked, st.row(is))
+		}
+	}
+	slices.Reverse(closed) // the newest matter most
+	shown := min(len(closed), closedOnBoard)
+	return page{Title: "Board", Section: "board", Data: struct {
+		Filter  issueFilter
+		Labels  []string
+		Columns []column
+	}{f, st.labels(), []column{
+		{Name: "Open", Rows: append(ready, blocked...)},
+		{Name: "In progress", Rows: active},
+		{Name: "Closed", Rows: closed[:shown], More: len(closed) - shown},
+	}}}, nil
 }
 
 func newIssuePage(*State, *http.Request) (page, error) {
@@ -350,10 +428,7 @@ func issuePage(st *State, r *http.Request) (page, error) {
 		Commits                 []Commit
 		CommitError             string
 		History                 []Event
-	}{Issue: row{is, st.stateText(is)}, Questions: st.questionsOn(id)}
-	if data.Issue.State == "" {
-		data.Issue.State = "ready to start"
-	}
+	}{Issue: st.row(is), Questions: st.questionsOn(id)}
 	if is.Parent != 0 {
 		data.Parent = st.rows([]*Issue{st.Issues[is.Parent-1]})
 	}
@@ -474,3 +549,6 @@ func sendChanges(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+// Total counts a board column, with the issues that are left out.
+func (p page) Total(c column) int { return len(c.Rows) + c.More }

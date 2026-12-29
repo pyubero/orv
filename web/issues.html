@@ -1,12 +1,8 @@
-{{define "main"}}<div class="heading"><h1>Issues</h1> <a class="button" href="/issues/new">New issue</a></div>
+{{define "main"}}<h1>Issues</h1>
 {{with .Data}}<form class="filter" action="/issues">
 <label>Status <select name="status"><option value="">not closed</option>
 {{range .Statuses}}<option{{if eq . $.Data.Filter.Status}} selected{{end}}>{{.}}</option>{{end}}</select></label>
-{{if .Labels}}<label>Label <select name="label"><option value="">any</option>
-{{range .Labels}}<option{{if eq . $.Data.Filter.Label}} selected{{end}}>{{.}}</option>{{end}}</select></label>{{end}}
-{{if $.State.Milestones}}<label>Milestone <select name="milestone"><option value="">any</option>
-{{range $.State.Milestones}}<option{{if eq .Name $.Data.Filter.Milestone}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>{{end}}
-<button>Show</button>
+{{template "narrow" $}}
 </form>
-{{if .Rows}}{{template "issues" .Rows}}{{else}}<p class="quiet">No issues match.</p>{{end}}
+<section class="panel">{{if .Rows}}{{template "issues" .Rows}}{{else}}<p class="quiet">No issues match.</p>{{end}}</section>
 {{end}}{{end}}

@@ -1,5 +1,5 @@
 {{define "main"}}<h1>Milestones</h1>
-{{if .Data}}<ul class="milestones">
+<section class="panel">{{if .Data}}<ul class="milestones">
 {{range .Data}}<li>{{template "milestone" ($.With .)}}
 <details><summary>{{if .Closed}}Reopen{{else}}Close{{end}}<span class="hidden"> {{.Name}}</span></summary>
 <form method="post" action="/milestones/{{if .Closed}}reopened{{else}}closed{{end}}">
@@ -7,8 +7,8 @@
 {{if .Closed}}{{template "save" ($.With "Reopen milestone")}}{{else}}<label>Git tag it shipped as (optional) <input name="tag"></label>
 {{template "save" ($.With "Close milestone")}}{{end}}
 </form></details></li>
-{{end}}</ul>{{else}}<p class="quiet">No milestones yet.</p>{{end}}
-<section><h2>New milestone</h2>
+{{end}}</ul>{{else}}<p class="quiet">No milestones yet.</p>{{end}}</section>
+<section class="panel"><h2>New milestone</h2>
 <form method="post" action="/milestones/created">
 <label>Name <input name="name" required placeholder="v0.1" value="{{.Field "name" ""}}"></label>
 {{template "save" (.With "Create milestone")}}

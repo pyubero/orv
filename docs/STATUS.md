@@ -1,7 +1,7 @@
 ## Now
-- Working on: nothing in progress; `ROADMAP.md` steps 1 to 5 are finished
-- Next step: step 6 (Trial). First the dashboard's visual style (`web/style.css`), which the user finds too simplistic: ask what direction they want. Then pick real work for at least two agents and write the instructions to paste
-- Blocked / unverified: dashboard checked in Firefox only, no screen-reader test; `web/live.js` has no automated test in the repo; power loss is untested; no real agent has used orv yet
+- Working on: `ROADMAP.md` step 6 (Trial). The dashboard's new look is done (sidebar, badges, board, panels)
+- Next step: the user picks a real project for the trial, preferably not orv itself; then write the instructions to paste for at least two agents
+- Blocked / unverified: waiting for that choice; dashboard checked in Firefox only, no screen-reader test; `web/live.js` has no automated test in the repo; power loss is untested; no real agent has used orv yet
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3

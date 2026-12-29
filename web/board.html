@@ -1,0 +1,16 @@
+{{define "main"}}<h1>Board</h1>
+{{with .Data}}{{if or .Labels $.State.Milestones}}<form class="filter" action="/board">
+{{template "narrow" $}}
+</form>{{end}}
+<div class="board">
+{{range .Columns}}<section class="column"><h2>{{.Name}} <span class="count">{{$.Total .}}</span></h2>
+{{if .Rows}}<ul>
+{{range .Rows}}<li class="card"><p class="meta">{{.ID}}</p>
+<p><a class="title" href="/issues/{{.ID}}">{{.Title}}</a></p>
+{{with .Detail}}<p class="meta">{{.}}</p>{{end}}
+<p class="tags">{{if ne .Status "closed"}}{{template "badges" .Badges}}{{end}}{{range .Labels}}<span class="label">{{.}}</span> {{end}}</p></li>
+{{end}}</ul>{{else}}<p class="quiet">None</p>{{end}}
+{{if .More}}<p><a href="/issues?status=closed">All closed issues</a></p>{{end}}
+</section>
+{{end}}</div>
+{{end}}{{end}}

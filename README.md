@@ -133,7 +133,7 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page with your open questions at the top, followed by issues, milestones and recent activity. You can answer questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes; new commits show the next time it does. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, beside milestones and recent activity, and a board shows issues as open, in progress and closed. You can answer questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes; new commits show the next time it does. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
 
 It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it, and make changes, while it runs. Changes made there are saved under your Git name.
 

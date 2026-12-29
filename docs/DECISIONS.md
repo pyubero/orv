@@ -31,7 +31,7 @@
 2026-12-29 — `orv next` reminds agents of unfinished issues they hold, and `next` and `start` show an issue's answers — a new session must find answers without being told where to look
 2026-12-29 — remote branches, tags and stashes aren't searched for commits — they can hold old copies of rebased commits; accepted limit: a commit that exists only on a remote branch doesn't show
 2026-12-29 — `orv init` is refused in an extra worktree — the other worktrees couldn't see that project, and it would be lost with the worktree
-2026-12-29 — the dashboard is calm and text-first with one accent colour (user's choice); changed 2026-12-29: too simplistic, the visual style will be revisited later
+2026-12-29 — the dashboard has a sidebar, coloured status badges, a board and side-by-side panels, still without animations (user's choice); changed 2026-12-29 from a plain text-first page, which was too simplistic
 2026-12-29 — the dashboard has no password; it listens on 127.0.0.1 and refuses other host names — accepted limit: other users of the same computer can open it while it runs
 2026-12-29 — agents' text is shown as plain text, not rendered Markdown — no dependency and nothing to exploit
 2026-12-29 — dashboard changes are saved under the owner's Git name, even if an agent started the server — a person is using the browser
@@ -41,3 +41,5 @@
 2026-12-29 — `orv import` refuses if there is already a project (user's choice) — merging histories would renumber issues that commits already mention
 2026-12-29 — an export is the log itself, unchanged — one format, and nothing can get lost in translation
 2026-12-29 — reports show people's and agents' text as written, with Markdown escaped — same rule as the dashboard
+2026-12-29 — the board has no drag and drop — a status changes by claiming, releasing or closing, which should say who and why
+2026-12-29 — a status is always written out, never shown by colour alone — readable for everyone

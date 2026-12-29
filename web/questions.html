@@ -1,15 +1,10 @@
 {{define "main"}}<h1>Questions</h1>
 {{with .Data}}
-{{if .Open}}<section class="needs"><h2>Waiting for you</h2>
-{{range .Open}}<article>
-<h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
-<p class="meta">{{.ID}} · {{template "about" .}}</p>
-</article>{{end}}</section>
-{{else}}<p class="quiet">Nothing needs you right now.</p>{{end}}
-{{with .Answered}}<section><h2>Answered</h2>
-{{range .}}<article>
-<h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
-<p class="meta">{{.ID}} · {{template "about" .}}</p>
-{{template "answer" .}}
-</article>{{end}}</section>{{end}}
+{{if .Open}}<section class="panel needs"><h2>Waiting for you</h2>
+{{range .Open}}{{template "asked" .}}
+{{end}}</section>
+{{else}}<section class="panel"><p class="quiet">Nothing needs you right now.</p></section>{{end}}
+{{with .Answered}}<section class="panel"><h2>Answered</h2>
+{{range .}}{{template "asked" .}}
+{{end}}</section>{{end}}
 {{end}}{{end}}

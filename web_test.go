@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -54,7 +55,7 @@ func fetch(t *testing.T, method, url, host string) (int, http.Header, string) {
 
 var allPages = []string{
 	"/", "/issues", "/issues?status=all", "/issues/orv-1", "/issues/orv-2", "/questions",
-	"/questions/q-1", "/questions/q-2", "/milestones", "/activity", "/issues/new", "/issues/orv-1/edit",
+	"/questions/q-1", "/questions/q-2", "/milestones", "/activity", "/issues/new", "/issues/orv-1/edit", "/board",
 }
 
 func TestPages(t *testing.T) {
@@ -66,8 +67,9 @@ func TestPages(t *testing.T) {
 	p.ok("o", "answer", "q-2", "Green", "--note", "Dark green")
 	address := p.serve()
 	for path, wants := range map[string][]string{
-		"/":                     {"1 question needs you", "Which database", "0</strong> of <strong>2", "v0.1"},
+		"/":                     {"1 question needs you", "Which database", "0<small> of 2</small></strong> issues closed", "v0.1"},
 		"/issues":               {"Store accounts", "blocked by q-1", "blocked by orv-1"},
+		"/board":                {"Open <span class=\"count\">2</span>", "blocked by q-1", "None"},
 		"/issues?label=backend": {"Store accounts"},
 		"/issues?status=closed": {"No issues match"},
 		"/issues/orv-1":         {`Blocks <a href="/issues/orv-2">orv-2</a>, not orv-77`, "Which database", "History"},
@@ -173,5 +175,34 @@ func TestActivityPages(t *testing.T) {
 	}
 	if strings.Count(older, "<li>") != 52 || strings.Contains(older, ">Older<") || !strings.Contains(older, ">Newest<") {
 		t.Error("the older page is wrong")
+	}
+}
+
+func TestBoard(t *testing.T) {
+	p := newProject(t)
+	for range 18 {
+		p.ok("o", "new", "Old work")
+	}
+	p.ok("o", "new", "Waiting", "--after", "1", "--label", "x")
+	p.ok("o", "new", "Doable", "--label", "x")
+	p.ok("a", "start", "20")
+	for i := range 17 {
+		p.ok("o", "close", fmt.Sprint(i+2))
+	}
+	address := p.serve()
+	_, _, body := fetch(t, "GET", address+"/board", "")
+	for _, want := range []string{
+		`Open <span class="count">2</span>`, `In progress <span class="count">1</span>`,
+		`Closed <span class="count">17</span>`, "All closed issues", `<span class="badge blocked">Blocked</span>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("no %q in:\n%s", want, body)
+		}
+	}
+	if n := strings.Count(body, `class="card"`); n != 2+1+closedOnBoard {
+		t.Errorf("%d cards", n)
+	}
+	if _, _, body := fetch(t, "GET", address+"/board?label=x", ""); strings.Count(body, `class="card"`) != 2 {
+		t.Error("the label filter doesn't work")
 	}
 }
