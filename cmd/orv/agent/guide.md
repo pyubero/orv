@@ -21,9 +21,9 @@ Use the name the owner gave you, in lowercase. If you have none, pick the role b
 - `operator`: builds, releases and infrastructure
 - `maintainer`: upgrades, cleanup and small repairs
 
-If `orv log` already shows that name, another agent has it, so add a number: `developer-2`. The name only says who you are: any agent can take any issue.
+Run `orv` first. A role with an issue in progress is in use, so pick the next best one that is free. Roles are used again and again, so it doesn't matter if the log shows yours from earlier work. Don't add numbers to them. Any role can take any issue.
 
-Keep the same name in later sessions: that is how you find your unfinished work again.
+Keep your name until your work is finished, also in a later session: that is how you find it again.
 
 ## The work
 
