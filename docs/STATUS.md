@@ -1,7 +1,7 @@
 ## Now
-- Working on: `ROADMAP.md` step 6 (Trial). The dashboard's new look is done (sidebar, badges, board, panels)
-- Next step: the user picks a real project for the trial, preferably not orv itself; then write the instructions to paste for at least two agents
-- Blocked / unverified: waiting for that choice; dashboard checked in Firefox only, no screen-reader test; `web/live.js` has no automated test in the repo; power loss is untested; no real agent has used orv yet
+- Working on: `ROADMAP.md` step 6 (Trial), on orv itself (user's choice). orv is installed in `~/tools/orv/orv`, and this project's issues are in `.orv/`: run `~/tools/orv/orv` to see them
+- Next step: two new Claude sessions, `agent-a` and `agent-b`, work through orv-1 to orv-4 in this folder while the user supervises; then review their work and how well orv served them
+- Blocked / unverified: `~/tools/orv/orv` is a fixed copy, so it doesn't include later changes; dashboard checked in Firefox only, no screen-reader test; power loss is untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3

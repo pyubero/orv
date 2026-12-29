@@ -43,3 +43,4 @@
 2026-12-29 — reports show people's and agents' text as written, with Markdown escaped — same rule as the dashboard
 2026-12-29 — the board has no drag and drop — a status changes by claiming, releasing or closing, which should say who and why
 2026-12-29 — a status is always written out, never shown by colour alone — readable for everyone
+2026-12-29 — the trial runs on orv itself, with both agents in one folder and no extra worktrees or branches (user's choice) — simpler to run; accepted limit: the agents can get in each other's way
