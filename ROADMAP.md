@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 4. Steps 1 to 3 are finished, and the dashboard's pages can be viewed but not yet used to change anything.
+**Current step:** 5. Steps 1 to 4 are finished.
 
 ## Version 0.1
 
@@ -63,6 +63,8 @@ The feature that makes orv more than a tracker.
 **Done when:** a project exported from one clone and imported into another shows the same issues, questions and history.
 
 ### 6. Trial
+
+- First, give the dashboard a richer visual style; the current one is deliberately plain
 
 Use orv to supervise real work, with at least two agents running at once, and pasted instructions in place of a finished integration.
 

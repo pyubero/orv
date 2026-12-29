@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: early development.** Issues, milestones, questions, history and Git links work from the terminal, and the dashboard shows them. Answering and editing in the dashboard, reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
+> **Status: early development.** Issues, milestones, questions, history and Git links work, in the terminal and in the dashboard. Reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
 
 ## Why
 
@@ -129,9 +129,9 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page with your open questions at the top, followed by issues, milestones and recent activity. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
+`orv view` opens a local web page with your open questions at the top, followed by issues, milestones and recent activity. You can answer questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes; new commits show the next time it does. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
 
-It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it while it runs.
+It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it, and make changes, while it runs. Changes made there are saved under your Git name.
 
 ## What orv doesn't do
 
