@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: early development.** Issues, milestones, questions, history and Git links work, in the terminal and in the dashboard, and so do reports and export. It hasn't been tried on real work yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
+> **Status: early.** orv works and is used to build itself, but few people have tried it. It runs on Linux.
 
 ## Why
 
@@ -15,6 +15,35 @@ Most issue trackers assume people assigning work to other people. When agents do
 - **What can be picked up next?** Agents can ask for the next unblocked issue and claim it, so two of them don't start the same one.
 
 orv works with any agent that can run a shell command. It isn't an agent, doesn't run agents, and doesn't need an AI model.
+
+## Install
+
+orv is one file with nothing else to install. This is for a regular PC; on ARM, write `arm64` instead of `amd64`.
+
+```bash
+curl -fLO https://github.com/pyubero/orv/releases/latest/download/orv-linux-amd64.tar.gz
+curl -fLO https://github.com/pyubero/orv/releases/latest/download/SHA256SUMS
+sha256sum --check --ignore-missing SHA256SUMS
+mkdir -p ~/.local/bin
+tar -xzf orv-linux-amd64.tar.gz -C ~/.local/bin orv
+orv version
+```
+
+The third command should answer `OK`. If the last one says `command not found`, add `export PATH="$HOME/.local/bin:$PATH"` to your `~/.bashrc` and open a new terminal.
+
+With Go installed, `go install github.com/pyubero/orv@latest` works too.
+
+## Start using it
+
+```bash
+cd my-app
+orv init                 # set up orv in this folder
+orv integrate claude     # tell Claude Code about it, or: orv integrate agents
+orv new "Something small that needs doing"
+orv view                 # open the dashboard, and leave it running
+```
+
+Then start an agent in the same folder and tell it: "You are agent-a. Work through the open orv issues." It claims the issue, asks you in the dashboard when it needs a decision, and closes the issue when it's done.
 
 ## Quick look
 
