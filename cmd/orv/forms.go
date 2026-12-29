@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -112,22 +113,29 @@ func editFromForm(who string, r *http.Request) (string, error) {
 	}
 	_, _, err = editIssue(who, id, func(is *Issue) (issueChange, error) {
 		var c issueChange
-		changed := false
+		var edited, conflicts []string
 		for _, field := range issueFields {
-			value, was := formValue(r.PostForm, field), formValue(r.PostForm, "was_"+field)
-			if value == was {
+			was := formValue(r.PostForm, "was_"+field)
+			if formValue(r.PostForm, field) == was {
 				continue
 			}
+			edited = append(edited, field)
 			if now := tidy(fieldText(is, field)); now != was {
-				return c, fmt.Errorf("the %s changed while you were editing; it is now %q. Save again to replace it", field, now)
+				conflicts = append(conflicts, fmt.Sprintf("%s (now %q)", field, now))
 			}
-			if err := c.setField(field, value); err != nil {
+		}
+		if len(edited) == 0 {
+			return c, errNoChange
+		}
+		// All at once and before anything else is refused, because saving again
+		// replaces them all.
+		if len(conflicts) > 0 {
+			return c, fmt.Errorf("changed while you were editing: %s. Save again to use yours instead", strings.Join(conflicts, ", "))
+		}
+		for _, field := range edited {
+			if err := c.setField(field, formValue(r.PostForm, field)); err != nil {
 				return c, err
 			}
-			changed = true
-		}
-		if !changed {
-			return c, errNoChange
 		}
 		return c, nil
 	})
@@ -145,6 +153,14 @@ func issueAction(do func(who string, id ID, text string) error) func(string, *ht
 	}
 }
 
+// reopenFromForm also releases a claim. The button names whose it is, because
+// the page may be older than the claim.
+func reopenFromForm(who string, r *http.Request) (string, error) {
+	return issueAction(func(who string, id ID, text string) error {
+		return reopenHeldBy(who, id, text, r.PostForm.Get("release"))
+	})(who, r)
+}
+
 func answerFromForm(who string, r *http.Request) (string, error) {
 	var id QID
 	if err := id.UnmarshalText([]byte(r.PathValue("id"))); err != nil {
@@ -154,10 +170,13 @@ func answerFromForm(who string, r *http.Request) (string, error) {
 	if picked != "" && typed != "" {
 		return "", errors.New("pick an option or write your own answer, not both")
 	}
-	if picked == "" {
-		picked = typed
-	}
-	_, _, err := answerQuestion(who, id, picked, formValue(r.PostForm, "note"))
+	_, _, err := answerQuestion(who, id, formValue(r.PostForm, "note"), func(q *Question) (Answer, error) {
+		if picked == "" {
+			return q.reply(typed)
+		}
+		n, _ := strconv.Atoi(picked) // the page only sends numbers, and choose refuses 0
+		return q.choose(n)
+	})
 	return "/questions/" + id.String(), err
 }
 

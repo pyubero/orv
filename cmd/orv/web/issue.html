@@ -27,7 +27,7 @@
 <p class="save"><button class="primary">Add note</button>
 {{if ne .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/close">Close issue</button>{{end}}
 {{if eq .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/reopen">Reopen issue</button>{{end}}
-{{if eq .Issue.Status "in-progress"}}<button formaction="/issues/{{.Issue.ID}}/reopen">Release from {{.Issue.Owner}}</button>{{end}}
+{{if eq .Issue.Status "in-progress"}}<button formaction="/issues/{{.Issue.ID}}/reopen" name="release" value="{{.Issue.Owner}}">Release from {{.Issue.Owner}}</button>{{end}}
 <span class="meta">Saved as {{$.Who}}</span></p>
 </form></section>
 </div>

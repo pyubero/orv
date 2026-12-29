@@ -233,10 +233,7 @@ func routes() http.Handler {
 		_, _, err := closeIssue(who, id, text)
 		return err
 	}))
-	act("POST /issues/{id}/reopen", "issue", issuePage, issueAction(func(who string, id ID, text string) error {
-		_, _, err := reopenIssue(who, id, text)
-		return err
-	}))
+	act("POST /issues/{id}/reopen", "issue", issuePage, reopenFromForm)
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
 	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /milestones/{action}", "milestones", milestonesPage, milestoneFromForm)

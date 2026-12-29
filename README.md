@@ -125,7 +125,7 @@ When an agent shouldn't decide alone, it asks. There are three kinds:
 - **Decision**: there are several ways forward and you pick one.
 - **Approval**: the agent wants to do something and is asking first, such as adding a dependency.
 
-A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. You can answer with an option's number, its name or your own words, and answer again if you change your mind: the latest answer counts, and earlier ones stay in the history. orv always shows who answered, because agents can answer too. A question that no longer matters can be withdrawn, by you or any agent: it stops waiting for you and blocking its issue, and the history shows who withdrew it. You can still answer it afterwards, and then the answer counts. Together, the answers double as the project's decision log.
+A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. You can answer with an option's number, its name or your own words, and answer again if you change your mind: the latest answer counts, and earlier ones stay in the history. If a number you type is one option's position and another's name, orv asks you to be clearer instead of guessing. orv always shows who answered, because agents can answer too. A question that no longer matters can be withdrawn, by you or any agent: it stops waiting for you and blocking its issue, and the history shows who withdrew it. You can still answer it afterwards, and then the answer counts. Together, the answers double as the project's decision log.
 
 ### History
 

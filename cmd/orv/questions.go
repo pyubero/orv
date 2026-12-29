@@ -293,31 +293,49 @@ func cmdQuestions(args []string) error {
 	return nil
 }
 
-// pick turns what was typed into an answer: an option's number, its name (the
-// part before any colon), or free text.
+// named finds the option with this text or name (the part before any colon).
+// It counts from 1, and 0 means there is none.
+func (q *Question) named(typed string) int {
+	return 1 + slices.IndexFunc(q.Options, func(option string) bool {
+		name, _, _ := strings.Cut(option, ":")
+		return strings.EqualFold(typed, option) || strings.EqualFold(typed, name)
+	})
+}
+
+// choose answers with an option's position, counting from 1.
+func (q *Question) choose(n int) (Answer, error) {
+	if n < 1 || n > len(q.Options) {
+		return Answer{}, fmt.Errorf("%s has options 1 to %d", q.ID, len(q.Options))
+	}
+	return Answer{ID: q.ID, Choice: n, Text: q.Options[n-1]}, nil
+}
+
+// reply answers with an option's name or free text. A number is just text.
+func (q *Question) reply(typed string) (Answer, error) {
+	typed = strings.TrimSpace(typed)
+	if typed == "" {
+		return Answer{}, errors.New("the answer can't be empty")
+	}
+	if n := q.named(typed); n > 0 {
+		return q.choose(n)
+	}
+	return Answer{ID: q.ID, Text: typed}, nil
+}
+
+// pick is reply for the terminal, where options are numbered, so a number is
+// an option's position as well.
 func (q *Question) pick(typed string) (Answer, error) {
-	a := Answer{ID: q.ID, Text: strings.TrimSpace(typed)}
-	if a.Text == "" {
-		return a, errors.New("the answer can't be empty")
+	typed = strings.TrimSpace(typed)
+	n, err := strconv.Atoi(typed)
+	named := q.named(typed)
+	if err != nil || len(q.Options) == 0 || named > 0 && (n < 1 || n > len(q.Options)) {
+		return q.reply(typed)
 	}
-	if len(q.Options) == 0 {
-		return a, nil
+	if named > 0 && named != n {
+		return Answer{}, fmt.Errorf("%s is option %d (%s), but also the name of option %d (%s); pick one in the dashboard, or type its whole text if that is longer",
+			typed, n, q.Options[n-1], named, q.Options[named-1])
 	}
-	if n, err := strconv.Atoi(a.Text); err == nil {
-		if n < 1 || n > len(q.Options) {
-			return a, fmt.Errorf("%s has options 1 to %d", q.ID, len(q.Options))
-		}
-		a.Choice = n
-	} else {
-		a.Choice = 1 + slices.IndexFunc(q.Options, func(option string) bool {
-			name, _, _ := strings.Cut(option, ":")
-			return strings.EqualFold(a.Text, option) || strings.EqualFold(a.Text, name)
-		})
-	}
-	if a.Choice > 0 {
-		a.Text = q.Options[a.Choice-1]
-	}
-	return a, nil
+	return q.choose(n)
 }
 
 func cmdAnswer(args []string) error {
@@ -331,7 +349,7 @@ func cmdAnswer(args []string) error {
 	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
 		return err
 	}
-	st, before, err := answerQuestion(actor(), id, pos[1], *text)
+	st, before, err := answerQuestion(actor(), id, *text, func(q *Question) (Answer, error) { return q.pick(pos[1]) })
 	if err != nil {
 		return err
 	}

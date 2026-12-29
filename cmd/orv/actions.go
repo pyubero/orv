@@ -44,15 +44,32 @@ func addNote(who string, id ID, text string) error {
 
 // closeIssue also returns the issues that were ready before.
 func closeIssue(who string, id ID, text string) (*State, []ID, error) {
-	return setClosed(who, id, text, "issue.closed", statusClosed)
+	return setClosed(who, id, text, "issue.closed", statusClosed, nil)
 }
 
 // reopenIssue also gives up the claim on an issue in progress.
 func reopenIssue(who string, id ID, text string) (*State, []ID, error) {
-	return setClosed(who, id, text, "issue.reopened", statusOpen)
+	return setClosed(who, id, text, "issue.reopened", statusOpen, nil)
 }
 
-func setClosed(who string, id ID, text, kind, status string) (st *State, before []ID, err error) {
+// reopenHeldBy reopens an issue only if holder still has it, or nobody does
+// when holder is empty.
+func reopenHeldBy(who string, id ID, text, holder string) error {
+	_, _, err := setClosed(who, id, text, "issue.reopened", statusOpen, func(is *Issue) error {
+		if is.Owner == holder {
+			return nil
+		}
+		now := "claimed by " + is.Owner
+		if is.Owner == "" {
+			now = "closed"
+		}
+		return fmt.Errorf("%s changed in the meantime: it is %s now", id, now)
+	})
+	return err
+}
+
+// setClosed runs check, if there is one, on the issue as it is now.
+func setClosed(who string, id ID, text, kind, status string, check func(*Issue) error) (st *State, before []ID, err error) {
 	st, err = change(who, kind, func(st *State, _ string) (any, error) {
 		is, err := st.issue(id)
 		if err != nil {
@@ -61,6 +78,11 @@ func setClosed(who string, id ID, text, kind, status string) (st *State, before 
 		if is.Status == status {
 			return nil, fmt.Errorf("%s is %s already", id, status)
 		}
+		if check != nil {
+			if err := check(is); err != nil {
+				return nil, err
+			}
+		}
 		before = st.readyIDs()
 		return issueChange{ID: id, Note: text}, nil
 	})
@@ -68,14 +90,14 @@ func setClosed(who string, id ID, text, kind, status string) (st *State, before 
 }
 
 // answerQuestion also returns the issues that were ready before.
-func answerQuestion(who string, id QID, typed, text string) (st *State, before []ID, err error) {
+func answerQuestion(who string, id QID, text string, pick func(*Question) (Answer, error)) (st *State, before []ID, err error) {
 	st, err = change(who, "question.answered", func(st *State, _ string) (any, error) {
 		q, err := st.question(id)
 		if err != nil {
 			return nil, err
 		}
 		before = st.readyIDs()
-		a, err := q.pick(typed)
+		a, err := pick(q)
 		a.Note = text
 		return a, err
 	})

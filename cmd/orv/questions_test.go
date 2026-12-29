@@ -84,6 +84,19 @@ func TestAnswers(t *testing.T) {
 	}
 }
 
+// A number can be an option's position, its name, or both.
+func TestNumbersAsOptions(t *testing.T) {
+	p := newProject(t)
+	p.ok("a", "ask", "How many retries?", "--option", "1", "--option", "3: the usual", "--option", "5", "--option", "30")
+	p.refused("also the name of option 2", "o", "answer", "q-1", "3")
+	for typed, want := range map[string]string{"1": "1", "2": "3: the usual", "3: the usual": "3: the usual", "4": "30", "30": "30"} {
+		if out := p.ok("o", "answer", "q-1", typed); !strings.Contains(out, "Answer: "+want+"  (by o)") {
+			t.Errorf("%q gave %s", typed, out)
+		}
+	}
+	p.refused("options 1 to 4", "o", "answer", "q-1", "7")
+}
+
 func TestAskRefusals(t *testing.T) {
 	p := newProject(t)
 	p.refused("no issue orv-1", "a", "ask", "Q", "--issue", "1")

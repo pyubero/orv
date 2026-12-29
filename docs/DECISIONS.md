@@ -56,3 +56,5 @@
 2026-12-29 — the name stays orv, published at github.com/pyubero/orv (user's choice)
 2026-12-29 — releases are built locally by `release.sh` and uploaded by hand — no build service to maintain; the same commit gives identical files, so anyone can check them
 2026-12-29 — the code lives in `cmd/orv/`, not `src/` — the user wanted it out of the top folder; `go install` names the program after its folder, and Go can only embed the pages from below the code
+2026-12-29 — in the dashboard only the option buttons pick by position, and typed text is never read as one; the terminal refuses a number that is one option's position and another's name — a wrong guess would record a decision nobody made
+2026-12-29 — the dashboard releases or reopens an issue only if it is still held as the page showed; `orv reopen` doesn't check — a page can be older than the claim

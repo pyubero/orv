@@ -89,11 +89,20 @@ func TestIssueForms(t *testing.T) {
 	p.saves(address, "/issues/orv-1/note", "/issues/orv-1", form("note", "Halfway"))
 	p.rejects(address, "/issues/orv-1/note", "can&#39;t be empty", form("note", ""))
 	p.ok("a", "start", "1")
-	p.saves(address, "/issues/orv-1/reopen", "/issues/orv-1", form("note", "a stopped"))
+	p.rejects(address, "/issues/orv-1/reopen", "claimed by a now", form("note", "I saw it closed"))
+	p.ok("b", "start", "1", "--take")
+	p.rejects(address, "/issues/orv-1/reopen", "claimed by b now", form("note", "a stopped", "release", "a"))
+	if _, _, body := fetch(t, "GET", address+"/issues/orv-1", ""); !strings.Contains(body, `name="release" value="b"`) {
+		t.Error("the release button doesn't say whose claim it means")
+	}
+	p.saves(address, "/issues/orv-1/reopen", "/issues/orv-1", form("note", "b stopped", "release", "b"))
 	p.want("orv-1  First  [a, b]\n", "o", "next")
 	p.saves(address, "/issues/orv-1/close", "/issues/orv-1", form("note", "Done"))
 	p.rejects(address, "/issues/orv-1/close", "closed already", form("note", "Again"))
+	p.rejects(address, "/issues/orv-1/reopen", "it is closed now", form("release", "b"))
 	p.want("orv-2  Second\n", "o", "next")
+	p.saves(address, "/issues/orv-1/reopen", "/issues/orv-1", form("note", "Not done"))
+	p.saves(address, "/issues/orv-1/close", "/issues/orv-1", form())
 	if status, _, _ := submit(t, address, "/issues/orv-9/note", form("note", "x")); status != 404 {
 		t.Errorf("a missing issue gave status %d", status)
 	}
@@ -140,6 +149,13 @@ func TestEditKeepsOtherChanges(t *testing.T) {
 		"milestone", "", "was_milestone", "m", "after", "", "was_after", "orv-2"))
 	p.want("orv-1  Mine\norv-2  Other\n", "o", "list")
 	p.rejects(address, "/issues/orv-1/edit", "forever", form("parent", "orv-1", "was_parent", ""))
+
+	// Saving again replaces every field in the form, so all of them are named,
+	// even if another field is refused as well.
+	p.ok("a", "edit", "1", "--title", "Theirs", "--label", "z")
+	both := form("title", "Ours", "was_title", "Mine", "labels", "w", "was_labels", "")
+	p.rejects(address, "/issues/orv-1/edit", "title (now &#34;Theirs&#34;), labels (now &#34;z&#34;)", both)
+	p.rejects(address, "/issues/orv-1/edit", "labels (now &#34;z&#34;)", form("title", "", "was_title", "Theirs", "labels", "w", "was_labels", ""))
 }
 
 func TestQuestionAndMilestoneForms(t *testing.T) {
@@ -158,6 +174,17 @@ func TestQuestionAndMilestoneForms(t *testing.T) {
 	if _, _, body := fetch(t, "GET", address+"/questions/q-1", ""); !strings.Contains(body, "Neither") {
 		t.Error("the new answer doesn't show")
 	}
+
+	p.ok("a", "ask", "How many?", "--option", "2", "--option", "3")
+	for _, c := range []struct{ field, value, want string }{
+		{"answer", "2", "2"}, {"answer", "1", "1"}, {"choice", "2", "3"}, // the page doesn't number the options
+	} {
+		p.saves(address, "/questions/q-2", "/questions/q-2", form(c.field, c.value))
+		if out := p.ok("a", "show", "q-2"); !strings.Contains(out, "Answer: "+c.want+"  (by") {
+			t.Errorf("%s %s gave %s", c.field, c.value, out)
+		}
+	}
+	p.rejects(address, "/questions/q-2", "options 1 to 2", form("choice", "9"))
 
 	p.rejects(address, "/milestones/closed", "open issues", form("name", "m"))
 	p.ok("o", "close", "1")
