@@ -1,8 +1,8 @@
 ## Now
-- Working on: orv-6, the 0.1 release. The dashboard now has four themes (orv-12); the user still has to judge the softer Ink in their own browser
-- Next step: once the user says go, rehearse `release.sh` and the README's install steps again in a scratch clone with a scratch tag, as the program changed since the last rehearsal
-- After that the user publishes: create the GitHub repository, push `master`, tag `v0.1.0`, run `./release.sh`, push the tag, upload `dist/*` to a GitHub release, follow the README from the real links, and close orv-6
-- Blocked / unverified: the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the GitHub repository doesn't exist, so the README's links don't work and `go install` is untried; the arm64 build has never been run; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
+- Working on: orv-6, the 0.1 release. The rehearsal of 2026-12-30 passed, and only publishing is left, which is the user's to do
+- Next step (user), in this order: `git push origin master`, `git tag v0.1.0`, `./release.sh`, `git push origin v0.1.0`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links skip those. A pushed tag is final: Go's public mirror keeps the first version it sees
+- After that: follow the README from the real links, close the milestone with `orv milestone close v0.1 --tag v0.1.0`, and close orv-6 before it
+- Blocked / unverified: the README's download links give 404 until the release exists; the arm64 build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
