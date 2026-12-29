@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 6. The trial on orv itself went well: two agents closed four issues in ten minutes, with three questions to the owner. Still to confirm: a new session picking up an answer.
+**Current step:** 7. Steps 1 to 6 are finished. The trial on orv itself went well: two agents closed four issues in ten minutes, asked the owner three questions, and a new session picked up an answer by itself. The instructions and skills for agents are done; the release is next.
 
 ## Version 0.1
 
@@ -73,7 +73,7 @@ Use orv to supervise real work, with at least two agents running at once, and pa
 Left until just before release, so it describes commands that have stopped changing.
 
 - A few skills, such as working on an issue, asking the owner well, and planning a milestone
-- Notes for `CLAUDE.md`, and the same for `AGENTS.md`
+- `orv guide`, which prints the instructions, and notes in `CLAUDE.md` and `AGENTS.md` that point to it
 - Adding them is always your choice, and never overwrites what is already in those files
 - Linux binaries, checksums and install instructions
 

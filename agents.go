@@ -1,0 +1,123 @@
+package main
+
+import (
+	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+//go:embed agent
+var agentFiles embed.FS
+
+const noteMark = "<!-- orv:start -->"
+
+func agentText(name string) string {
+	data, err := agentFiles.ReadFile("agent/" + name)
+	if err != nil {
+		panic(err) // built into the program, so it can't be missing
+	}
+	return string(data)
+}
+
+func cmdGuide(args []string) error {
+	if _, err := parse(newFlags("guide"), args, "guide", 0); err != nil {
+		return err
+	}
+	say("%s", agentText("guide.md"))
+	return nil
+}
+
+func cmdIntegrate(args []string) error {
+	const synopsis = "integrate claude|agents"
+	if len(args) == 0 {
+		say(`orv integrate claude   adds this note to CLAUDE.md, and the skills to .claude/skills
+orv integrate agents   adds this note to AGENTS.md, which many other agents read
+
+%s
+What is already in those files stays as it is.
+`, agentText("note.md"))
+		return nil
+	}
+	pos, err := parse(newFlags("integrate"), args, synopsis, 1)
+	if err != nil {
+		return err
+	}
+	path, err := projectLog()
+	if err != nil {
+		return err
+	}
+	dir := filepath.Dir(filepath.Dir(path))
+	switch pos[0] {
+	case "claude":
+		if err := addAgentNote(filepath.Join(dir, "CLAUDE.md")); err != nil {
+			return err
+		}
+		return addSkills(filepath.Join(dir, ".claude", "skills"))
+	case "agents":
+		return addAgentNote(filepath.Join(dir, "AGENTS.md"))
+	}
+	return errors.New("usage: orv " + synopsis)
+}
+
+// addAgentNote only ever adds to the end of a file.
+func addAgentNote(path string) error {
+	current, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if strings.Contains(string(current), noteMark) {
+		say("%s already has the note\n", path)
+		return nil
+	}
+	text := agentText("note.md")
+	if len(current) > 0 {
+		text = "\n" + text
+		if current[len(current)-1] != '\n' {
+			text = "\n" + text
+		}
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(text)
+	if err = errors.Join(err, f.Close()); err != nil {
+		return err
+	}
+	say("Added a note to %s\n", path)
+	return nil
+}
+
+func addSkills(dir string) error {
+	entries, err := agentFiles.ReadDir("agent/skills")
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		text := agentText("skills/" + entry.Name() + "/SKILL.md")
+		path := filepath.Join(dir, entry.Name(), "SKILL.md")
+		current, err := os.ReadFile(path)
+		switch {
+		case err == nil && string(current) == text:
+			say("%s is up to date\n", path)
+			continue
+		case err == nil:
+			note("%s is different from this version's, so it was left alone; delete it and run this again to replace it", path)
+			continue
+		case !errors.Is(err, fs.ErrNotExist):
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return err
+		}
+		if err := writeNew(path, []byte(text)); err != nil {
+			return fmt.Errorf("adding a skill: %w", err)
+		}
+		say("Added %s\n", path)
+	}
+	return nil
+}

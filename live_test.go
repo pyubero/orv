@@ -21,7 +21,7 @@ import (
 )
 
 // browserTimeout is long because the other tests keep the machine busy.
-const browserTimeout = 15 * time.Second
+const browserTimeout = 60 * time.Second
 
 // browser is a headless Firefox with an empty profile, driven through
 // Marionette, the remote control that is built into it.

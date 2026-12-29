@@ -102,6 +102,19 @@ A question can carry the options considered, the agent's recommendation and its 
 
 Every change is added to a log that orv never rewrites. The summary view and the detailed view both read from that log, so you can go from "3 of 8 issues closed" down to the individual events and commits.
 
+## Working with agents
+
+Agents learn how to use orv from `orv guide`, which prints instructions that match the installed version. To point them to it, run one or both of these in your project:
+
+```console
+$ orv integrate claude   # a note in CLAUDE.md, and skills in .claude/skills
+$ orv integrate agents   # a note in AGENTS.md, which many other agents read
+```
+
+orv only adds to these files and never changes what is already in them. `orv integrate` on its own shows the note first. The Claude skills cover working through issues, asking good questions, and planning a milestone.
+
+Then give each agent a name and a task, for example: "You are agent-a. Work through the open orv issues." Use the same name again in a later session, so that the agent finds its unfinished work. Several agents can share one folder, but separate Git worktrees keep them out of each other's way.
+
 ## Working with Git
 
 orv works without Git, but is better with it. Mention an issue on a `Refs:` line of its own in the commit message:
@@ -172,6 +185,8 @@ orv report          Write a Markdown summary, or a detailed report
 orv export          Save the project to a file
 orv import          Load a project from a file
 
+orv guide           Show agents how to work with orv
+orv integrate       Tell agents about orv in CLAUDE.md or AGENTS.md
 orv version         Show which version this is
 ```
 

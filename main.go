@@ -44,6 +44,8 @@ const usage = `Usage:
   orv export        Save the project to a file
   orv import        Load a project from a file
 
+  orv guide         Show agents how to work with orv
+  orv integrate     Tell agents about orv in CLAUDE.md or AGENTS.md
   orv version       Show which version this is
 
 Add -h to a command to see its flags. Commands that show something accept --json. Agents should set ORV_AGENT to their name.`
@@ -56,7 +58,7 @@ var commands = map[string]func([]string) error{
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
 	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
 	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
-	"version": cmdVersion,
+	"version": cmdVersion, "guide": cmdGuide, "integrate": cmdIntegrate,
 }
 
 func main() {
@@ -122,6 +124,10 @@ func newProjectDir() (string, error) {
 }
 
 func cmdInit(args []string) error {
+	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
+		fmt.Println("Usage: orv init [name]")
+		return nil
+	}
 	if len(args) > 1 || len(args) == 1 && strings.HasPrefix(args[0], "-") {
 		return errors.New("usage: orv init [name]")
 	}

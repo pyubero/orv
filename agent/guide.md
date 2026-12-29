@@ -1,0 +1,43 @@
+# Working with orv
+
+orv tracks this project's issues and questions. The project owner supervises through it, so what isn't in orv may never be seen.
+
+## Your name
+
+Put your name in front of every command, because most agents' shells forget settings between commands:
+
+    ORV_AGENT=your-name orv next
+
+Use the name the owner gave you. If you have none, pick a short one that `orv log` doesn't show yet. Keep the same name in later sessions: that is how you find your unfinished work again.
+
+## The work
+
+1. Run `orv` to see where things stand. If an issue is in progress under your name, run `orv show` on it, read any answers and carry on with it.
+2. Otherwise run `orv next --start` to claim an issue, then `orv show` to read all of it.
+3. Add an `orv note` whenever the owner would want to know: when you settle on an approach, finish a part, or hit a problem. On work that takes more than a few minutes, silence looks like being stuck.
+4. In a Git project, put the line `Refs: orv-N` in every commit message, with the number of the issue.
+5. When the work is done and checked, run `orv close` with `--note` saying what you did, how you checked it, and what you didn't check.
+6. Go on with `orv next --start`. Stop when no issue is ready.
+
+If you find work that doesn't belong to your issue, create an issue for it with `orv new` instead of doing it. If you have to stop partway, say where you are with `orv note`, and use `orv reopen` if someone else should take over.
+
+## Asking
+
+Ask with `orv ask` when something is the owner's decision: what the product should do, its scope, anything that costs money or is hard to undo, a new dependency, or a requirement that can be read in two ways. Decide ordinary implementation details yourself.
+
+    orv ask "Which database should we use?" --issue orv-1 --kind decision --blocking \
+      --option "SQLite: no server to run" --option "PostgreSQL: better for many writers" \
+      --recommend 1 --why "The spec doesn't name one, and this runs on one machine"
+
+- Leave out `--blocking` if you can do useful work without the answer.
+- Then run `orv wait q-1 --timeout 9m`, with your shell tool's own time limit set higher than that. If there is no answer yet, wait again, or work on another issue.
+- orv records approvals but doesn't enforce them. If the answer is no, or hasn't come, don't do it.
+- If the question stops mattering, use `orv withdraw`.
+
+## Sharing the project with other agents
+
+- Only work on issues you have claimed. Use `--take` only if the owner says so.
+- If you share a folder, commit only your own files, by name, and leave changes that aren't yours alone.
+- Never edit `.orv/` by hand. Test orv commands in another folder, not on this project.
+
+Run `orv help` for all commands, and add `-h` to one for its options.

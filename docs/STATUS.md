@@ -1,7 +1,7 @@
 ## Now
-- Working on: `ROADMAP.md` step 6 (Trial). `agent-a` and `agent-b` closed orv-1 to orv-4 in this folder; the user was happy with it, and the code was reviewed with nothing serious found
-- Next step: ask the user whether they tried the handover (close a session after it asks, answer, start a new one). Then step 7 (Agent integration and release), starting from the instructions pasted in the trial
-- Blocked / unverified: `~/tools/orv/orv` predates `orv withdraw` and can't read a log that uses it, so replace it first; the trial used only Claude, on a project whose docs explain orv; Chrome and screen readers untested; power loss untested
+- Working on: `ROADMAP.md` step 7, tracked in orv. orv-5 (guide, notes and skills, in `agent/` and `agents.go`) is done
+- Next step: orv-6 (release). The user must first decide where orv is published, which also sets the module path in `go.mod`, and check that the name `orv` is free
+- Blocked / unverified: no agent has used the skills or `orv guide` yet, only the pasted text they are based on; Chrome, screen readers and power loss untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
