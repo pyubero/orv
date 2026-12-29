@@ -15,3 +15,7 @@
 2026-12-29 — one append-only JSON Lines log file, no database (user's choice) — no dependency, easy to inspect and export; SQLite is the fallback if locking or speed becomes a problem
 2026-12-29 — 0.1 supports Linux only (user's choice) — other systems need their own testing, and Windows its own file locking
 2026-12-29 — licence is GPL version 3 (user's choice)
+2026-12-29 — Go standard library only for step 1 — nothing in it needs a dependency
+2026-12-29 — without `ORV_AGENT` or a terminal, changes are recorded as `unknown-agent` — an agent that forgets to name itself must not be logged as the owner
+2026-12-29 — closing an issue unblocks the ones waiting for it at once, and reopening it blocks them again (user's choice)
+2026-12-29 — a parent issue can't be closed while it has open sub-issues; orv lists them (user's choice)
