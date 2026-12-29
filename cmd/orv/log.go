@@ -44,7 +44,7 @@ func findLog(dir string) (string, error) {
 		}
 		// Worktrees and submodules have a .git file instead of a folder.
 		if info, err := os.Stat(filepath.Join(dir, ".git")); err == nil && info.Mode().IsRegular() {
-			if checkout := mainCheckout(dir); checkout != "" {
+			if checkout, _ := mainCheckout(dir); checkout != "" {
 				below, err := filepath.Rel(dir, start)
 				if err != nil {
 					return "", err

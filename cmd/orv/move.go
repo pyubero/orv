@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"syscall"
+	"time"
 )
 
 func cmdExport(args []string) error {
@@ -101,28 +102,42 @@ func (st *State) size() string {
 	return fmt.Sprintf("%d issues, %d questions, %d log entries", len(st.Issues), len(st.Questions), len(st.Events))
 }
 
+var link = os.Link // replaced in a test
+
 // writeNew creates a file that appears complete or not at all, and never
 // replaces one that exists.
 func writeNew(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".orv-*.tmp")
-	if err != nil {
+	tmp := filepath.Join(filepath.Dir(path), fmt.Sprintf(".orv-%d-%d.tmp", os.Getpid(), time.Now().UnixNano()))
+	if err := createFile(tmp, data); err != nil {
 		return err
 	}
-	defer os.Remove(tmp.Name())
-	_, err = tmp.Write(data)
-	if err == nil {
-		err = tmp.Chmod(0o644)
-	}
-	if err == nil {
-		err = tmp.Sync()
-	}
-	if err = errors.Join(err, tmp.Close()); err != nil {
-		return err
-	}
+	defer os.Remove(tmp)
 	// Unlike a rename, a link fails if something is already there.
-	err = os.Link(tmp.Name(), path)
+	err := link(tmp, path)
+	if err != nil && !errors.Is(err, fs.ErrExist) {
+		// shortcut: FAT and exFAT have no hard links, so there a power cut can
+		// leave half a file; use renameat2 if anyone runs into that.
+		err = createFile(path, data)
+	}
 	if errors.Is(err, fs.ErrExist) {
 		return fmt.Errorf("%s already exists; nothing was written", path)
 	}
 	return err
+}
+
+// createFile fails if the file exists, and removes it again if it can't be
+// finished. Its permissions follow the user's umask.
+func createFile(path string, data []byte) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	if err = errors.Join(err, f.Close()); err != nil {
+		return errors.Join(err, os.Remove(path))
+	}
+	return nil
 }

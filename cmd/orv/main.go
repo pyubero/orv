@@ -106,8 +106,9 @@ func newProjectDir() (string, error) {
 		return "", err
 	}
 	// A project inside an extra worktree would be invisible to the others, and
-	// lost with it. A bare repository like app.git has no folder to use instead.
-	if checkout := mainCheckout(dir); checkout != "" && !strings.HasSuffix(checkout, ".git") {
+	// lost with it.
+	checkout, extra := mainCheckout(dir)
+	if checkout != "" {
 		if path, err := findLog(dir); err == nil {
 			return "", fmt.Errorf("this worktree already shares the project in %s", filepath.Dir(path))
 		}
@@ -119,6 +120,9 @@ func newProjectDir() (string, error) {
 	}
 	if existing != "" && filepath.Dir(filepath.Dir(existing)) != dir {
 		note("this folder is inside another orv project (%s). Commands run here will use the new one.", existing)
+	}
+	if extra {
+		note("this repository has no main checkout, so its other worktrees won't see this project, and removing this worktree deletes it.")
 	}
 	return dir, nil
 }

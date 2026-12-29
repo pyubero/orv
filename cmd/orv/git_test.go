@@ -136,6 +136,31 @@ func TestWorktreesShareOneProject(t *testing.T) {
 	}
 }
 
+// A bare repository has no main checkout to keep a project in.
+func TestBareRepository(t *testing.T) {
+	p, top := newRepo(t)
+	commit(t, p.dir, "Base")
+	gitIn(t, top, "clone", "-q", "--bare", "main", "app.git")
+	x, y := project{t, filepath.Join(top, "x")}, project{t, filepath.Join(top, "y")}
+	gitIn(t, top, "-C", "app.git", "worktree", "add", "-q", "-b", "x", x.dir)
+	gitIn(t, top, "-C", "app.git", "worktree", "add", "-q", "-b", "y", y.dir)
+	if out := x.ok("o", "init", "X"); !strings.Contains(out, "other worktrees") {
+		t.Errorf("init doesn't say who can't see the project: %s", out)
+	}
+	x.ok("o", "new", "Work")
+	commit(t, y.dir, "From y\n\nRefs: orv-1")
+	if got := x.commits("1"); got != "From y" {
+		t.Errorf("commits: got %q", got)
+	}
+	if out, err := y.run("o", "list"); err == nil || !strings.Contains(out, "no orv project") {
+		t.Errorf("another worktree: %v %s", err, out)
+	}
+	project{t, top}.ok("o", "init", "Shared")
+	if out := y.ok("o"); !strings.HasPrefix(out, "Shared: ") {
+		t.Errorf("a project in the folder above isn't found: %s", out)
+	}
+}
+
 func TestMilestoneTag(t *testing.T) {
 	p, _ := newRepo(t)
 	commit(t, p.dir, "Base")

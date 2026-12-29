@@ -2,8 +2,10 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -97,6 +99,50 @@ func TestMoveBetweenClones(t *testing.T) {
 	p.refused("already exists", "o", "export", file)
 	if after, _ := os.ReadFile(file); string(before) != string(after) {
 		t.Error("a refused export changed the file")
+	}
+}
+
+// FAT and exFAT, so most USB sticks, have no hard links. Not parallel, because
+// it replaces the link function of this process.
+func TestWithoutHardLinks(t *testing.T) {
+	link = func(from, to string) error { return &os.LinkError{Op: "link", Old: from, New: to, Err: syscall.EPERM} }
+	defer func() { link = os.Link }()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "demo.jsonl")
+	if err := writeNew(path, []byte("one")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeNew(path, []byte("two")); err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Errorf("an existing file: %v", err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != "one" {
+		t.Errorf("the file holds %q", got)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("something was left behind: %v", entries)
+	}
+}
+
+func TestPrivateFilesStayPrivate(t *testing.T) {
+	p := newProject(t)
+	q := project{t, t.TempDir()}
+	file := filepath.Join(p.dir, "demo.jsonl")
+	for _, step := range []struct {
+		dir, command, creates string
+	}{{p.dir, "export", file}, {q.dir, "import", filepath.Join(q.dir, stateDir, logName)}} {
+		cmd := exec.Command("sh", "-c", `umask 077; exec "$0" "$@"`, os.Args[0], step.command, file)
+		cmd.Dir = step.dir
+		cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", "ORV_AGENT=o", noRaceSleep)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v %s", step.command, err, out)
+		}
+		info, err := os.Stat(step.creates)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Errorf("%s made a file with mode %v", step.command, info.Mode())
+		}
 	}
 }
 

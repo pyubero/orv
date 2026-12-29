@@ -30,7 +30,7 @@
 2026-12-29 — an issue can be closed with a question unanswered, with a note — same reason
 2026-12-29 — `orv next` reminds agents of unfinished issues they hold, and `next` and `start` show an issue's answers — a new session must find answers without being told where to look
 2026-12-29 — remote branches, tags and stashes aren't searched for commits — they can hold old copies of rebased commits; accepted limit: a commit that exists only on a remote branch doesn't show
-2026-12-29 — `orv init` is refused in an extra worktree — the other worktrees couldn't see that project, and it would be lost with the worktree
+2026-12-29 — `orv init` is refused in an extra worktree — the other worktrees couldn't see that project, and it would be lost with the worktree; changed 2026-12-29: allowed with a note if the repository is bare and so has no main checkout (user's choice)
 2026-12-29 — the dashboard has a sidebar, coloured status badges, a board and side-by-side panels, still without animations (user's choice); changed 2026-12-29 from a plain text-first page, which was too simplistic
 2026-12-29 — the dashboard has no password; it listens on 127.0.0.1 and refuses other host names — accepted limit: other users of the same computer can open it while it runs
 2026-12-29 — agents' text is shown as plain text, not rendered Markdown — no dependency and nothing to exploit
@@ -58,3 +58,4 @@
 2026-12-29 — the code lives in `cmd/orv/`, not `src/` — the user wanted it out of the top folder; `go install` names the program after its folder, and Go can only embed the pages from below the code
 2026-12-29 — in the dashboard only the option buttons pick by position, and typed text is never read as one; the terminal refuses a number that is one option's position and another's name — a wrong guess would record a decision nobody made
 2026-12-29 — the dashboard releases or reopens an issue only if it is still held as the page showed; `orv reopen` doesn't check — a page can be older than the claim
+2026-12-29 — exported and imported files follow the user's umask, and are written directly where hard links don't exist — private stays private, and USB sticks work; accepted limit: on such a drive a power cut can leave half a file

@@ -35,15 +35,19 @@ func inGit(dir string) bool {
 	return err == nil
 }
 
-// mainCheckout returns the folder that dir's worktree was made from. It is
-// empty when dir isn't in an extra worktree.
-func mainCheckout(dir string) string {
+// mainCheckout tells whether dir is in an extra worktree, and returns the folder
+// that worktree was made from. That is empty if there is none, as with a bare
+// repository like app.git.
+func mainCheckout(dir string) (checkout string, extra bool) {
 	out, err := git(dir, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
 	gitDir, common, ok := strings.Cut(out, "\n")
 	if err != nil || !ok || gitDir == common {
-		return ""
+		return "", false
 	}
-	return filepath.Dir(common)
+	if filepath.Base(common) != ".git" {
+		return "", true
+	}
+	return filepath.Dir(common), true
 }
 
 // commonGitDir returns the folder that all worktrees of a repository share, or

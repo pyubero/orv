@@ -157,7 +157,7 @@ Refs: orv-1
 `orv show orv-1` then lists the commits that mention it, from every local branch and worktree. One line can name several issues: `Refs: orv-1, orv-4`. The links are read from Git each time rather than stored, so they stay correct after a rebase.
 
 - **Commits found in Git are shown separately from what an agent reported.** "The tests pass" is the agent's word; a commit is something orv can look up.
-- **Worktrees share one project.** Run `orv init` in the main checkout, and agents working in separate worktrees see the same issues and questions.
+- **Worktrees share one project.** Run `orv init` in the main checkout, and agents working in separate worktrees see the same issues and questions. A bare repository has no main checkout: set orv up in a folder above all its worktrees, or in one worktree if the others don't need it.
 - **orv never commits, pushes or changes branches.**
 
 ## Your data

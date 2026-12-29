@@ -22,7 +22,8 @@ for arch in amd64 arm64; do
 	cp LICENSE README.md "$work"
 	# Fixed names and times, so that the same commit gives the same file.
 	tar -C "$work" --sort=name --owner=0 --group=0 --numeric-owner --mode=u=rwX,go=rX \
-		--mtime="@$(git log -1 --format=%ct)" -cf - LICENSE README.md orv | gzip -n >"dist/orv-linux-$arch.tar.gz"
+		--mtime="@$(git log -1 --format=%ct)" --use-compress-program='gzip -n' \
+		-cf "$PWD/dist/orv-linux-$arch.tar.gz" LICENSE README.md orv
 	rm -r "$work"
 done
 (cd dist && sha256sum orv-linux-*.tar.gz >SHA256SUMS)
