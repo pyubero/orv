@@ -116,7 +116,7 @@ func TestPages(t *testing.T) {
 	p.ok("o", "answer", "q-2", "Green", "--note", "Dark green")
 	address := p.serve()
 	for path, wants := range map[string][]string{
-		"/":                     {"1 question needs you", "Which database", "<strong>0 of 2</strong> issues closed", "v0.1"},
+		"/":                     {"1 question needs you", "Which database", "<strong>0 of 2</strong> issues closed", "v0.1", `<span class="quiet">orv -</span> Demo</a>`},
 		"/issues":               {"Store accounts", "blocked by q-1", "blocked by orv-1"},
 		"/board":                {"Open <span class=\"count\">2</span>", "blocked by q-1", "None"},
 		"/issues?label=backend": {"Store accounts"},

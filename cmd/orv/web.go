@@ -239,7 +239,7 @@ func routes() http.Handler {
 			status, p.Problem, p.Form = http.StatusUnprocessableEntity, refused.Error(), r.PostForm
 		}
 		if st == nil {
-			st = &State{Name: "orv"}
+			st = &State{}
 		}
 		p.State, p.Who, p.Version, p.Commits = st, who, version, commits
 		render(w, name, status, p)

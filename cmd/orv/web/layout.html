@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>{{.Title}} · {{.State.Name}}</title>
+<title>{{.Title}} · {{or .State.Name "orv"}}</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/live.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="sidebar">
-<a class="project" href="/">{{.State.Name}}</a>
+<a class="project" href="/"><span class="quiet">orv{{if .State.Name}} -{{end}}</span> {{.State.Name}}</a>
 <nav aria-label="Main">
 <a href="/"{{if eq .Section "overview"}} aria-current="page"{{end}}>Overview</a>
 <a href="/questions"{{if eq .Section "questions"}} aria-current="page"{{end}}>Questions{{with .Waiting}} <span class="count">{{.}}<span class="hidden"> waiting</span></span>{{end}}</a>

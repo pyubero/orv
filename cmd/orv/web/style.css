@@ -50,6 +50,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; text-decoration-thicknes
   border-right: 1px solid var(--line);
 }
 .project { padding: 0 0.75rem; color: inherit; font-size: 1.05rem; font-weight: 700; text-decoration: none; }
+.project .quiet { font-weight: 400; }
 nav { display: grid; gap: 0.125rem; }
 nav a {
   display: flex;
