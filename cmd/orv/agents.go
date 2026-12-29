@@ -50,7 +50,7 @@ What is already in those files stays as it is.
 	if err != nil {
 		return err
 	}
-	dir := filepath.Dir(filepath.Dir(path))
+	dir := projectDir(path)
 	switch pos[0] {
 	case "claude":
 		if err := addAgentNote(filepath.Join(dir, "CLAUDE.md")); err != nil {

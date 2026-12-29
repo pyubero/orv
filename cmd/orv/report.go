@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -28,7 +27,7 @@ func cmdReport(args []string) error {
 		if err != nil {
 			return err
 		}
-		commits, err := allCommits(filepath.Dir(filepath.Dir(path)))
+		commits, err := allCommits(projectDir(path))
 		if err != nil {
 			note("couldn't look for commits: %v", err)
 		}
@@ -66,21 +65,8 @@ func (st *State) item(is *Issue) string {
 }
 
 func (st *State) writeSummary(out *strings.Builder, now time.Time) {
-	groups := map[string][]*Issue{}
-	closed := 0
-	for _, is := range st.Issues {
-		switch {
-		case is.Status == statusClosed:
-			closed++
-		case is.Status == statusInProgress:
-			groups["In progress"] = append(groups["In progress"], is)
-		case st.ready(is):
-			groups["Ready to start"] = append(groups["Ready to start"], is)
-		default:
-			groups["Blocked"] = append(groups["Blocked"], is)
-		}
-	}
-	fmt.Fprintf(out, "# %s\n\n%d of %d issues closed, as of %s.\n", md(st.Name), closed, len(st.Issues), now.Local().Format(timeFormat))
+	by := st.group(st.Issues)
+	fmt.Fprintf(out, "# %s\n\n%d of %d issues closed, as of %s.\n", md(st.Name), len(by.Closed), len(st.Issues), now.Local().Format(timeFormat))
 
 	if waiting := st.unanswered(); len(waiting) > 0 {
 		fmt.Fprint(out, "\n## Waiting for an answer\n\n")
@@ -110,10 +96,13 @@ func (st *State) writeSummary(out *strings.Builder, now time.Time) {
 		}
 	}
 
-	for _, name := range []string{"In progress", "Ready to start", "Blocked"} {
-		if len(groups[name]) > 0 {
-			fmt.Fprintf(out, "\n## %s\n\n", name)
-			for _, is := range groups[name] {
+	for _, section := range []struct {
+		name   string
+		issues []*Issue
+	}{{"In progress", by.Started}, {"Ready to start", by.Ready}, {"Blocked", by.Blocked}} {
+		if len(section.issues) > 0 {
+			fmt.Fprintf(out, "\n## %s\n\n", section.name)
+			for _, is := range section.issues {
 				fmt.Fprint(out, st.item(is))
 			}
 		}

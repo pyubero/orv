@@ -62,6 +62,9 @@ func findLog(dir string) (string, error) {
 	}
 }
 
+// projectDir is the folder that a log belongs to.
+func projectDir(log string) string { return filepath.Dir(filepath.Dir(log)) }
+
 // createLog sets up a project in dir. An empty log left by an interrupted
 // init counts as no project, so running init again finishes the job.
 func createLog(dir string, first Event) error {

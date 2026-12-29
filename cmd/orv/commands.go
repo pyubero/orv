@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"unicode"
@@ -189,17 +188,7 @@ func cmdStatus(args []string) error {
 	if err != nil {
 		return err
 	}
-	closed, started, ready := 0, []*Issue{}, []*Issue{}
-	for _, is := range st.Issues {
-		switch {
-		case is.Status == statusClosed:
-			closed++
-		case is.Status == statusInProgress:
-			started = append(started, is)
-		case st.ready(is):
-			ready = append(ready, is)
-		}
-	}
+	by := st.group(st.Issues)
 	waiting := st.unanswered()
 	if *asJSON {
 		return sayJSON(struct {
@@ -209,7 +198,7 @@ func cmdStatus(args []string) error {
 			Closed     int         `json:"issues_closed"`
 			InProgress []issueView `json:"in_progress"`
 			Ready      []issueView `json:"ready"`
-		}{st.Name, list(waiting), len(st.Issues), closed, st.views(started), st.views(ready)})
+		}{st.Name, list(waiting), len(st.Issues), len(by.Closed), st.views(by.Started), st.views(by.Ready)})
 	}
 	if len(waiting) == 1 {
 		say("1 question needs you\n")
@@ -222,11 +211,11 @@ func cmdStatus(args []string) error {
 	if len(waiting) > 0 {
 		say("\n")
 	}
-	say("%s: %d of %d issues closed\n", st.Name, closed, len(st.Issues))
+	say("%s: %d of %d issues closed\n", st.Name, len(by.Closed), len(st.Issues))
 	for _, group := range []struct {
 		name   string
 		issues []*Issue
-	}{{"In progress", started}, {"Ready to start", ready}} {
+	}{{"In progress", by.Started}, {"Ready to start", by.Ready}} {
 		if len(group.issues) == 0 {
 			continue
 		}
@@ -470,25 +459,16 @@ func cmdShow(args []string) error {
 	if err != nil {
 		return err
 	}
-	var children []*Issue
+	children, history := st.children(id), st.history(id)
 	childIDs := []ID{}
-	for _, other := range st.Issues {
-		if other.Parent == id {
-			children = append(children, other)
-			childIDs = append(childIDs, other.ID)
-		}
-	}
-	var history []Event
-	for _, e := range st.Events {
-		if st.eventIssue(e) == id {
-			history = append(history, e)
-		}
+	for _, child := range children {
+		childIDs = append(childIDs, child.ID)
 	}
 	path, err := projectLog()
 	if err != nil {
 		return err
 	}
-	commits, err := commitsFor(filepath.Dir(filepath.Dir(path)), id)
+	commits, err := commitsFor(projectDir(path), id)
 	if err != nil {
 		note("couldn't look for commits: %v", err)
 	}
@@ -794,6 +774,16 @@ func (st *State) eventIssue(e Event) ID {
 		json.Unmarshal(e.Data, &c) // already read once by rebuild
 	}
 	return c.ID
+}
+
+func (st *State) history(id ID) []Event {
+	var found []Event
+	for _, e := range st.Events {
+		if st.eventIssue(e) == id {
+			found = append(found, e)
+		}
+	}
+	return found
 }
 
 func eventNote(e Event) string {

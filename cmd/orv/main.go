@@ -118,7 +118,7 @@ func newProjectDir() (string, error) {
 	if err != nil && !errors.Is(err, errNoProject) {
 		return "", err
 	}
-	if existing != "" && filepath.Dir(filepath.Dir(existing)) != dir {
+	if existing != "" && projectDir(existing) != dir {
 		note("this folder is inside another orv project (%s). Commands run here will use the new one.", existing)
 	}
 	if extra {

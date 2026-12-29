@@ -211,10 +211,21 @@ func set[T any](field *T, value *T) {
 	}
 }
 
+// children lists the sub-issues of an issue.
+func (st *State) children(id ID) []*Issue {
+	var found []*Issue
+	for _, is := range st.Issues {
+		if is.Parent == id {
+			found = append(found, is)
+		}
+	}
+	return found
+}
+
 func (st *State) openChildren(id ID) []ID {
 	var ids []ID
-	for _, is := range st.Issues {
-		if is.Parent == id && is.Status != statusClosed {
+	for _, is := range st.children(id) {
+		if is.Status != statusClosed {
 			ids = append(ids, is.ID)
 		}
 	}
@@ -244,6 +255,27 @@ func (st *State) blockedBy(is *Issue) []string {
 
 func (st *State) ready(is *Issue) bool {
 	return is.Status == statusOpen && len(st.blockedBy(is)) == 0
+}
+
+// groups holds issues by where they stand, each in exactly one group. Blocked
+// has only those that nobody has started.
+type groups struct{ Ready, Blocked, Started, Closed []*Issue }
+
+func (st *State) group(issues []*Issue) groups {
+	var by groups
+	for _, is := range issues {
+		switch {
+		case is.Status == statusClosed:
+			by.Closed = append(by.Closed, is)
+		case is.Status == statusInProgress:
+			by.Started = append(by.Started, is)
+		case st.ready(is):
+			by.Ready = append(by.Ready, is)
+		default:
+			by.Blocked = append(by.Blocked, is)
+		}
+	}
+	return by
 }
 
 func (st *State) next() (*Issue, error) {

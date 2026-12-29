@@ -13,7 +13,6 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -158,7 +157,7 @@ func routes() http.Handler {
 		if err != nil {
 			return ""
 		}
-		return commonGitDir(filepath.Dir(filepath.Dir(path)))
+		return commonGitDir(projectDir(path))
 	})
 	mux.HandleFunc("GET /changes", func(w http.ResponseWriter, r *http.Request) {
 		watched := ""
@@ -327,29 +326,22 @@ func newestFirst(events []Event) []Event {
 }
 
 func overviewPage(st *State, _ *http.Request) (page, error) {
+	blocked, err := st.filter(issueFilter{Status: "blocked"}) // started or not
+	if err != nil {
+		return page{}, err
+	}
+	by := st.group(st.Issues)
 	data := struct {
 		Closed, Active, Startable, Blocked int
 		Questions                          []*Question
 		InProgress, Ready                  []row
 		Milestones                         []milestoneView
 		Events                             []Event
-	}{Questions: st.unanswered(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):])}
-	for _, is := range st.Issues {
-		if is.Status == statusClosed {
-			data.Closed++
-			continue
-		}
-		if len(st.blockedBy(is)) > 0 {
-			data.Blocked++
-		}
-		if is.Status == statusInProgress {
-			data.InProgress = append(data.InProgress, st.row(is))
-		} else if st.ready(is) {
-			data.Ready = append(data.Ready, st.row(is))
-		}
+	}{
+		Closed: len(by.Closed), Active: len(by.Started), Startable: len(by.Ready), Blocked: len(blocked),
+		Questions: st.unanswered(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):]),
+		InProgress: st.rows(by.Started), Ready: st.rows(by.Ready[:min(len(by.Ready), 8)]),
 	}
-	data.Active, data.Startable = len(data.InProgress), len(data.Ready)
-	data.Ready = data.Ready[:min(len(data.Ready), 8)]
 	for _, m := range st.milestoneViews() {
 		if !m.Closed {
 			data.Milestones = append(data.Milestones, m)
@@ -396,29 +388,17 @@ func boardPage(st *State, r *http.Request) (page, error) {
 	if err != nil {
 		return page{}, err
 	}
-	var ready, blocked, active, closed []row
-	for _, is := range found {
-		switch {
-		case is.Status == statusClosed:
-			closed = append(closed, st.row(is))
-		case is.Status == statusInProgress:
-			active = append(active, st.row(is))
-		case st.ready(is):
-			ready = append(ready, st.row(is))
-		default:
-			blocked = append(blocked, st.row(is))
-		}
-	}
-	slices.Reverse(closed) // the newest matter most
-	shown := min(len(closed), closedOnBoard)
+	by := st.group(found)
+	slices.Reverse(by.Closed) // the newest matter most
+	shown := min(len(by.Closed), closedOnBoard)
 	return page{Title: "Board", Section: "board", Data: struct {
 		Filter  issueFilter
 		Labels  []string
 		Columns []column
 	}{f, st.labels(), []column{
-		{Name: "Open", Rows: append(ready, blocked...)},
-		{Name: "In progress", Rows: active},
-		{Name: "Closed", Rows: closed[:shown], More: len(closed) - shown},
+		{Name: "Open", Rows: st.rows(append(by.Ready, by.Blocked...))},
+		{Name: "In progress", Rows: st.rows(by.Started)},
+		{Name: "Closed", Rows: st.rows(by.Closed[:shown]), More: len(by.Closed) - shown},
 	}}}, nil
 }
 
@@ -454,28 +434,18 @@ func issuePage(st *State, r *http.Request) (page, error) {
 		Commits                 []Commit
 		CommitError             string
 		History                 []Event
-	}{Issue: st.row(is), Questions: st.questionsOn(id)}
+	}{Issue: st.row(is), Questions: st.questionsOn(id), Children: st.rows(st.children(id)), History: st.history(id)}
 	if is.Parent != 0 {
 		data.Parent = st.rows([]*Issue{st.Issues[is.Parent-1]})
 	}
 	for _, other := range is.After {
 		data.After = append(data.After, st.rows([]*Issue{st.Issues[other-1]})...)
 	}
-	for _, other := range st.Issues {
-		if other.Parent == id {
-			data.Children = append(data.Children, st.rows([]*Issue{other})...)
-		}
-	}
-	for _, e := range st.Events {
-		if st.eventIssue(e) == id {
-			data.History = append(data.History, e)
-		}
-	}
 	path, err := projectLog()
 	if err != nil {
 		return page{}, err
 	}
-	if data.Commits, err = commitsFor(filepath.Dir(filepath.Dir(path)), id); err != nil {
+	if data.Commits, err = commitsFor(projectDir(path), id); err != nil {
 		data.CommitError = err.Error()
 	}
 	return page{Title: is.Title, Section: "issues", Data: data}, nil
