@@ -1,0 +1,165 @@
+# orv
+
+**Local-first supervision for projects built by AI agents.**
+
+Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
+
+> **Status: design stage.** There is nothing to install yet. This README describes the first release as planned, and commands may change before then. See the [roadmap](ROADMAP.md) for progress.
+
+## Why
+
+Most issue trackers assume people assigning work to other people. When agents do the work, you need different things from a tracker:
+
+- **What needs me right now?** Open questions come first, with the context to answer them.
+- **What actually happened?** Every change is logged with who made it and when, next to the commits Git has for it.
+- **What can be picked up next?** Agents can ask for the next unblocked issue and claim it, so two of them don't start the same one.
+
+orv works with any agent that can run a shell command. It isn't an agent, doesn't run agents, and doesn't need an AI model.
+
+## Quick look
+
+Set up a project, as you would with `git init`:
+
+```console
+$ cd my-app
+$ orv init
+```
+
+Plan some work:
+
+```console
+$ orv new "Store user accounts" --label backend --milestone v0.1
+orv-1  Store user accounts
+
+$ orv new "Login screen" --label frontend --milestone v0.1 --after orv-1
+orv-2  Login screen  (blocked by orv-1)
+```
+
+An agent takes the next issue and gets stuck on a decision:
+
+```console
+$ export ORV_AGENT=backend
+$ orv next --start
+orv-1  Store user accounts
+
+$ orv ask "Which database should we use?" --issue orv-1 --kind decision --blocking \
+    --option "SQLite: no server to run" \
+    --option "PostgreSQL: better for many writers" \
+    --recommend 1 --why "The spec doesn't name one, and this runs on one machine"
+q-1  waiting for an answer
+
+$ orv wait q-1
+```
+
+You see it in the terminal or the dashboard, and answer:
+
+```console
+$ orv
+1 question needs you
+  q-1  Which database should we use?  (backend, blocks orv-1)
+
+$ orv answer q-1 1 --note "Revisit if we ever need a second server"
+```
+
+`orv wait` returns your answer and the agent carries on. If its session has already ended, the next agent to open `orv-1` sees the answer there.
+
+## Concepts
+
+### Issues
+
+Everything to be done is an issue: a task, a bug, a feature. Labels tell them apart.
+
+- An issue is **open**, **in progress** or **closed**.
+- It can have labels, a milestone, a parent issue, and other issues it has to wait for.
+- "Blocked" is worked out, never set by hand: an issue is blocked while an issue it waits for is still open, or while a blocking question has no answer.
+- Starting an issue claims it. Anyone else who tries is told who has it, and can take it over explicitly.
+
+### Milestones
+
+A milestone groups issues towards a goal, such as a release. orv shows how many of its issues are closed, not an estimated percentage. A milestone can name the Git tag it shipped as.
+
+### Questions
+
+When an agent shouldn't decide alone, it asks. There are three kinds:
+
+- **Question**: something is unclear and the agent needs information.
+- **Decision**: there are several ways forward and you pick one.
+- **Approval**: the agent wants to do something and is asking first, such as adding a dependency.
+
+A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. Answers stay on record, so they double as the project's decision log.
+
+### History
+
+Every change is added to a log that orv never rewrites. The summary view and the detailed view both read from that log, so you can go from "3 of 8 issues closed" down to the individual events and commits.
+
+## Working with Git
+
+orv works without Git, but is better with it. Mention an issue in a commit's trailer:
+
+```
+Add account table
+
+Refs: orv-1
+```
+
+`orv show orv-1` then lists the commits that mention it, from every local branch. The links are read from Git each time rather than stored, so they stay correct after a rebase.
+
+- **Commits found in Git are shown separately from what an agent reported.** "The tests pass" is the agent's word; a commit is something orv can look up.
+- **Worktrees share one project.** Agents working in separate worktrees see the same issues and questions.
+- **orv never commits, pushes or changes branches.**
+
+## Your data
+
+Project state stays on your machine, in a `.orv/` folder that Git ignores. No account, no cloud service, no telemetry.
+
+That has two consequences:
+
+- **A fresh clone starts empty.** To move or share a project, run `orv export` and then `orv import` in the other copy. Other people will see `orv-1` in your commit messages without being able to look it up, so commit messages should still make sense on their own.
+- **`git clean -fdx` deletes ignored files, and that includes `.orv/`.** Export first if you use it.
+
+## Dashboard
+
+`orv view` opens a local web page with your open questions at the top, followed by issues, milestones and recent activity. It is meant to be good-looking, quick and quiet: plain HTML and CSS, light and dark themes, no animations.
+
+It only listens on your own machine.
+
+## What orv doesn't do
+
+**orv records approvals. It does not enforce them.** An agent that skips the question, or ignores your answer, won't be stopped. If you need a hard limit, use your agent's own permission settings or a sandbox.
+
+Names in the log are also taken on trust. Agents identify themselves with `ORV_AGENT`, and nothing stops a program on your account from using another name.
+
+## Commands
+
+```
+orv                 What needs you, and where things stand
+orv init            Set up orv in this folder
+orv view            Open the dashboard
+
+orv new             Create an issue
+orv list            List issues, with filters
+orv show            Show an issue with its questions, commits and history
+orv edit            Change an issue's title, text, labels, milestone or links
+orv next            Show the next issue that is ready to start
+orv start           Claim an issue
+orv note            Add a progress note to an issue
+orv close           Close an issue, saying what was done
+orv reopen          Reopen a closed issue
+orv milestone       Create, list and close milestones
+
+orv ask             Ask the project owner something
+orv questions       List questions and answers
+orv answer          Answer a question
+orv wait            Wait until a question is answered
+
+orv log             Show the full history
+orv report          Write a Markdown summary, or a detailed report
+orv export          Save the project to a file
+orv import          Load a project from a file
+```
+
+Commands that show something also accept `--json`.
+
+## Licence
+
+Not chosen yet.

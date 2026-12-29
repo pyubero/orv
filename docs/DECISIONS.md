@@ -1,0 +1,13 @@
+# Decisions
+
+2026-12-29 — orv tracks questions and approvals but does not enforce or check them (user's choice) — keeps it simple; an agent running as the user could bypass a local check anyway
+2026-12-29 — one item type, the issue; tasks, bugs and features differ by label (user's choice) — one list and one set of commands
+2026-12-29 — project state is local and stays out of Git, with export on demand (user's choice) — no noise in commits or pull requests; accepted limit: a fresh clone starts empty
+2026-12-29 — Go, server-rendered HTML, hand-written CSS and very little JavaScript (user's choice) — one small binary and no frontend build step
+2026-12-29 — the dashboard is pretty and lightweight, without animations (user's choice) — clarity over effects
+2026-12-29 — skills and CLAUDE.md notes come just before release (user's choice) — they should describe commands that have settled
+2026-12-29 — commits are linked by a `Refs: orv-N` trailer and looked up in Git, not stored — links survive rebases; `#N` would clash with GitHub's own issue links
+2026-12-29 — "labels", not "tags" — "tag" already means a Git tag
+2026-12-29 — no agent heartbeats — coding agents are sessions, not services; the last logged action is enough
+2026-12-29 — no separate dependency-approval feature — it is an ordinary approval request
+2026-12-29 — no MCP server or public HTTP API in 0.1 — any agent with a shell can use the CLI
