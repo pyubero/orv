@@ -21,7 +21,7 @@
 {{with .Milestones}}<section class="panel"><h2>Milestones</h2><ul class="milestones">
 {{range .}}<li>{{template "milestone" ($.With .)}}</li>
 {{end}}</ul></section>{{end}}
-<section class="panel"><h2>Recent activity</h2>{{template "events" ($.With .Events)}}
+<section class="panel recent"><h2>Recent activity</h2>{{template "events" ($.With .Events)}}
 <p><a href="/activity">All activity</a></p></section>
 </div>
 </div>

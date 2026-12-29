@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"embed"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -128,7 +129,7 @@ func guard(next http.Handler) http.Handler {
 			return
 		}
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-store")
@@ -189,7 +190,7 @@ func routes() http.Handler {
 	// Whoever uses the page is taken to be the owner, even if an agent started it.
 	who := ownerName()
 	mux := http.NewServeMux()
-	for _, name := range []string{"style.css", "live.js"} {
+	for _, name := range []string{"style.css", "live.js", "icon.svg"} {
 		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, r *http.Request) {
 			http.ServeFileFS(w, r, webFiles, "web/"+name)
 		})
@@ -332,9 +333,78 @@ func (p page) Link(text string) template.HTML {
 	}))
 }
 
-func (p page) Time(t time.Time) string { return t.Local().Format(timeFormat) }
+// Time shows a moment briefly, with all of it on hover.
+func (p page) Time(t time.Time) template.HTML {
+	t = t.Local()
+	brief := "2 Jan 15:04"
+	if t.Year() != time.Now().Year() {
+		brief = "2 Jan 2006 15:04"
+	}
+	return template.HTML(fmt.Sprintf(`<time datetime="%s" title="%s">%s</time>`,
+		t.Format(time.RFC3339), t.Format("2006-01-02 15:04:05"), t.Format(brief)))
+}
 
-func (p page) Summary(e Event) template.HTML { return p.Link(summary(e)) }
+// entry words an event as something that Actor did.
+type entry struct {
+	Event
+	What, Details, Note template.HTML
+}
+
+func (p page) Entry(e Event) entry {
+	what, note := headline(e)
+	var details []string
+	switch e.Type {
+	case "issue.created", "issue.edited":
+		what, details = fieldChanges(e)
+	case "issue.noted":
+		what = strings.Replace(what, "noted", "noted on", 1)
+	}
+	return entry{e, p.Link(what), p.Link(strings.Join(details, " · ")), p.Link(note)}
+}
+
+// fieldChanges words a new or edited issue, and lists the fields that were set.
+func fieldChanges(e Event) (what string, details []string) {
+	var c issueChange
+	json.Unmarshal(e.Data, &c) // already read once by rebuild
+	if e.Type == "issue.created" {
+		what = "created " + c.ID.String()
+		if c.Title != nil {
+			what += ": " + *c.Title
+		}
+	} else {
+		what = "edited " + c.ID.String()
+		if c.Title != nil {
+			details = append(details, "new title: "+*c.Title)
+		}
+		if c.Text != nil {
+			details = append(details, "new description")
+		}
+	}
+	add := func(name, value, none string) {
+		if value == "" {
+			details = append(details, none)
+		} else {
+			details = append(details, name+value)
+		}
+	}
+	if c.Labels != nil {
+		add("labels: ", strings.Join(*c.Labels, ", "), "no labels")
+	}
+	if c.Milestone != nil {
+		add("milestone: ", *c.Milestone, "no milestone")
+	}
+	if c.Parent != nil {
+		if *c.Parent == 0 {
+			details = append(details, "part of no other issue")
+		} else {
+			details = append(details, "part of "+c.Parent.String())
+		}
+	}
+	if c.After != nil {
+		add("waits for ", joinIDs(*c.After), "waits for nothing")
+	}
+	return what, details
+}
 
 func (p page) Waiting() int { return len(p.State.unanswered()) }
 

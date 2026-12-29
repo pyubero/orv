@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>{{.Title}} · {{or .State.Name "orv"}}</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="icon" href="/icon.svg">
 <script src="/live.js" defer></script>
 </head>
 <body>
@@ -35,7 +36,7 @@
 
 {{define "issues"}}<ul class="rows">
 {{range .}}<li><span class="id">{{.ID}}</span>
-<div><a class="title" href="/issues/{{.ID}}">{{.Title}}</a>{{range .Labels}} <span class="label">{{.}}</span>{{end}}
+<div><a class="title{{if eq .Status "closed"}} done{{end}}" href="/issues/{{.ID}}">{{.Title}}</a>{{range .Labels}} <span class="label">{{.}}</span>{{end}}
 {{with .Detail}}<p class="meta">{{.}}</p>{{end}}</div>
 <div class="badges">{{template "badges" .Badges}}</div></li>
 {{end}}</ul>{{end}}
@@ -62,13 +63,14 @@
 {{define "withdrawn"}}<div class="answer">{{with .Note}}<p class="text">{{.}}</p>{{end}}
 <p class="meta">Withdrawn by {{.By}}</p></div>{{end}}
 
-{{define "milestone"}}{{with .Data}}<a class="title" href="{{$.Query "milestone" .Name}}">{{.Name}}</a>
-<span class="meta">{{.Done}} of {{.Issues}} closed{{if .Closed}} · milestone closed{{with .Tag}}, shipped as {{.}}{{end}}{{end}}</span>
+{{define "milestone"}}{{with .Data}}<p><a class="title" href="{{$.Query "milestone" .Name}}">{{.Name}}</a>
+<span class="meta">{{.Done}} of {{.Issues}} closed{{if .Closed}} · milestone closed{{with .Tag}}, shipped as {{.}}{{end}}{{end}}</span></p>
 {{if .Issues}}<progress value="{{.Done}}" max="{{.Issues}}" aria-label="Closed issues in {{.Name}}"></progress>{{end}}{{end}}{{end}}
 
 {{define "events"}}<ol class="events">
-{{range .Data}}<li><p class="meta"><time datetime="{{.Time.Format "2006-01-02T15:04:05Z07:00"}}">{{$.Time .Time}}</time> · {{.Actor}}</p>
-<p class="text">{{$.Summary .}}</p></li>
-{{end}}</ol>{{end}}
+{{range .Data}}{{with $.Entry .}}<li><div><p class="text">{{.Actor}} {{.What}}</p>
+{{with .Details}}<p class="meta">{{.}}</p>{{end}}{{with .Note}}<p class="text note">{{.}}</p>{{end}}</div>
+<p class="meta">{{$.Time .Time}}</p></li>
+{{end}}{{end}}</ol>{{end}}
 
 {{define "save"}}<p class="save"><button class="primary">{{.Data}}</button> <span class="meta">Saved as {{.Who}}</span></p>{{end}}

@@ -6,7 +6,7 @@
 {{range .Columns}}<section class="column"><h2>{{.Name}} <span class="count">{{$.Total .}}</span></h2>
 {{if .Rows}}<ul>
 {{range .Rows}}<li class="card"><p class="meta">{{.ID}}</p>
-<p><a class="title" href="/issues/{{.ID}}">{{.Title}}</a></p>
+<p><a class="title{{if eq .Status "closed"}} done{{end}}" href="/issues/{{.ID}}">{{.Title}}</a></p>
 {{with .Detail}}<p class="meta">{{.}}</p>{{end}}
 <p class="tags">{{if ne .Status "closed"}}{{template "badges" .Badges}}{{end}}{{range .Labels}}<span class="label">{{.}}</span> {{end}}</p></li>
 {{end}}</ul>{{else}}<p class="quiet">None</p>{{end}}

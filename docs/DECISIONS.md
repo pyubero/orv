@@ -71,3 +71,6 @@
 2026-12-30 — the sidebar starts with "orv - <project name>" (user's choice) — the name alone didn't say that it is the project being supervised
 2026-12-30 — in the dashboard, bold is for headings and what needs the owner, and filled teal buttons only send a form — many system fonts have no weight between regular and bold, so "slightly bold" titles looked fully bold
 2026-12-30 — a badge that only repeats the heading above it isn't shown — the heading already writes the status out; "Blocked" always shows
+2026-12-30 — the dashboard words the history as sentences, while the terminal, reports and `--json` keep their exact text (held by `TestHistoryText`) — people read the dashboard, and agents and scripts read the rest; both start from `headline` in `commands.go`, so a new kind of entry shows in both
+2026-12-30 — dates in the dashboard are short, like "30 Dec 00:12", and never "today" — an open page only refreshes when something changes, so "today" could be wrong the next morning
+2026-12-30 — the pages' security policy also allows images from orv itself — for the browser tab's icon; nothing else uses it

@@ -94,6 +94,8 @@ h2 + .asked { padding-top: 0; border-top: 0; }
 .card { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel); }
 .card + .card { margin-top: 0.6rem; }
 
+/* Exactly as wide as a form in a panel. */
+.narrow { max-width: calc(42.5rem + 2px); }
 .split { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 0 1rem; align-items: start; }
 .facts { grid-column: 2; grid-row: 1; display: grid; gap: 0.9rem; }
 .facts + div { grid-column: 1; grid-row: 1; }
@@ -119,6 +121,7 @@ ul, ol { padding: 0; list-style: none; }
 .rows li:first-child, .events li:first-child, .milestones li:first-child, .commits li:first-child { padding-top: 0; border-top: 0; }
 .rows li:last-child, .events li:last-child, .commits li:last-child, .milestones li:last-child { padding-bottom: 0; }
 .title { color: var(--text); text-decoration: none; }
+.done { color: var(--quiet); }
 .title:hover { color: var(--accent); text-decoration: underline; }
 .title + .label { margin-left: 0.25rem; }
 .commits li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: baseline; padding: 0.55rem 0; border-top: 1px solid var(--line); }
@@ -132,13 +135,18 @@ ul, ol { padding: 0; list-style: none; }
 
 .milestones li { padding: 0.7rem 0; border-top: 1px solid var(--line); }
 .milestones .title { margin-right: 0.5rem; }
-.milestones details { margin-top: 0.5rem; }
+.milestones li { position: relative; }
+.milestones li:has(details) > p { padding-right: 6rem; }
+.milestones summary { position: absolute; top: 0.7rem; right: 0; }
+.milestones li:first-child summary { top: 0; }
 progress { display: block; appearance: none; width: 100%; height: 6px; margin-top: 0.4rem; border: 0; border-radius: 3px; background: var(--line); overflow: hidden; }
 progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--accent); }
 progress::-moz-progress-bar { background: var(--accent); }
 
-.events li { padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.events li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: baseline; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.note { margin-top: 0.3rem; }
+.recent .text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .answer { margin-top: 0.6rem; padding-left: 0.9rem; border-left: 2px solid var(--line); }
 .options { padding-left: 1.5rem; list-style: decimal; }
 .options li { padding: 0.2rem 0; }

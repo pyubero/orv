@@ -379,3 +379,46 @@ func TestVersion(t *testing.T) {
 	}
 	p.refused("usage: orv version", "a", "version", "x")
 }
+
+// The dashboard words the history its own way, but what the terminal and
+// reports print stays exactly like this.
+func TestHistoryText(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "First", "--text", "Long story")
+	p.ok("o", "new", "Second", "--label", "b", "--label", "a", "--milestone", "v1", "--parent", "1")
+	p.ok("o", "edit", "2", "--title", "Other", "--unlabel", "a", "--unlabel", "b", "--milestone", "none", "--parent", "none", "--after", "1")
+	p.ok("a", "start", "1")
+	p.ok("a", "note", "1", "One line\nand another")
+	p.ok("a", "ask", "Which?", "--issue", "1")
+	p.ok("a", "ask", "Whose?")
+	p.ok("o", "answer", "q-1", "This", "--note", "Because\nof that")
+	p.ok("a", "withdraw", "q-2", "--note", "Found\nout")
+	p.ok("a", "close", "1", "--note", "Done\nand checked")
+	p.ok("o", "reopen", "1")
+	p.ok("o", "milestone", "close", "v1", "--tag", "v1.0")
+	p.ok("o", "milestone", "reopen", "v1")
+	want := `owner  created project Demo
+o  created orv-1: title "First", description
+o  created orv-2: title "Second", labels [a, b], milestone "v1", parent orv-1
+o  edited orv-2: title "Other", labels [], milestone "", parent none, waits for [orv-1]
+a  started orv-1
+a  noted orv-1: One line
+      and another
+a  asked q-1 on orv-1: Which?
+a  asked q-2: Whose?
+o  answered q-1: This
+      Because
+of that
+a  withdrew q-2: Found
+      out
+a  closed orv-1: Done
+      and checked
+o  reopened orv-1
+o  closed milestone v1
+o  reopened milestone v1
+`
+	date := regexp.MustCompile(`(?m)^\d{4}-\d\d-\d\d \d\d:\d\d  `)
+	if got := date.ReplaceAllString(p.ok("o", "log"), ""); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

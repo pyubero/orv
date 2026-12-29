@@ -1,4 +1,4 @@
-{{define "main"}}{{with .Data}}
+{{define "main"}}<div class="narrow">{{with .Data}}
 <p class="id">{{.ID}}</p>
 <h1>{{.Text}}</h1>
 <p class="meta">{{template "about" .}}</p>
@@ -21,7 +21,7 @@
 <label>Reason (optional) <input name="note"></label>
 <p class="save"><button>Withdraw question</button> <span class="meta">Saved as {{$.Who}}</span></p>
 </form></details></section>{{end}}
-{{end}}{{end}}
+{{end}}</div>{{end}}
 
 {{define "respond"}}{{with .Data}}<form method="post" action="/questions/{{.ID}}">
 {{if .Options}}<fieldset><legend>Pick an option</legend>

@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 // serve starts a real dashboard on a free port and returns its address.
@@ -203,6 +204,40 @@ func TestOnlyThisMachineAndNothingElse(t *testing.T) {
 		if !strings.HasPrefix(header.Get("Content-Security-Policy"), "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self';") {
 			t.Errorf("%s: policy %q", path, header.Get("Content-Security-Policy"))
 		}
+	}
+}
+
+func TestHistoryWording(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "First")
+	p.ok("o", "new", "<Second>", "--text", "Story", "--label", "b", "--label", "a", "--milestone", "v1", "--parent", "1")
+	p.ok("o", "edit", "2", "--title", "Other", "--text", "New", "--unlabel", "a", "--unlabel", "b", "--milestone", "none", "--parent", "none", "--after", "1")
+	p.ok("o", "edit", "2", "--not-after", "1", "--parent", "1")
+	p.ok("a", "note", "1", "One line\nand <another>")
+	f, err := os.OpenFile(p.dir+"/.orv/log.jsonl", os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.WriteString(`{"time":"2020-06-15T12:00:00Z","actor":"o","type":"issue.closed","data":{"id":"orv-2"}}` + "\n")
+	f.Close()
+	address := p.serve()
+	_, _, body := fetch(t, "GET", address+"/activity", "")
+	const one, two = `<a href="/issues/orv-1">orv-1</a>`, `<a href="/issues/orv-2">orv-2</a>`
+	for _, want := range []string{
+		"o created " + one + ": First</p>\n</div>",
+		"o created " + two + `: &lt;Second&gt;</p>` + "\n" + `<p class="meta">labels: a, b · milestone: v1 · part of ` + one + "</p>",
+		"o edited " + two + "</p>\n" + `<p class="meta">new title: Other · new description · no labels · no milestone · part of no other issue · waits for ` + one + "</p>",
+		`<p class="meta">part of ` + one + " · waits for nothing</p>",
+		"a noted on " + one + "</p>\n" + `<p class="text note">One line` + "\nand &lt;another&gt;</p>",
+		">" + time.Now().Format("2 Jan "), `title="2020-06-15 `, ">15 Jun 2020 ",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("no %q in:\n%s", want, body)
+		}
+	}
+	status, header, _ := fetch(t, "GET", address+"/icon.svg", "")
+	if status != 200 || header.Get("Content-Type") != "image/svg+xml" || !strings.Contains(header.Get("Content-Security-Policy"), "; img-src 'self';") {
+		t.Errorf("the icon: status %d, headers %v", status, header)
 	}
 }
 

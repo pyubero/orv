@@ -1,4 +1,4 @@
-{{define "main"}}<h1>Milestones</h1>
+{{define "main"}}<div class="narrow"><h1>Milestones</h1>
 <section class="panel">{{if .Data}}<ul class="milestones">
 {{range .Data}}<li>{{template "milestone" ($.With .)}}
 <details><summary>{{if .Closed}}Reopen{{else}}Close{{end}}<span class="hidden"> {{.Name}}</span></summary>
@@ -13,4 +13,4 @@
 <label>Name <input name="name" required placeholder="v0.1" value="{{.Field "name" ""}}"></label>
 {{template "save" (.With "Create milestone")}}
 </form></section>
-{{end}}
+</div>{{end}}

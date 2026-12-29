@@ -819,43 +819,48 @@ func describe(e Event) string {
 	return fmt.Sprintf("%s  %s  %s", e.Time.Local().Format(timeFormat), e.Actor, summary(e))
 }
 
-// summary says what an event did, without who and when.
+// summary says what an event did, without who and when, for the terminal and
+// reports.
 func summary(e Event) string {
+	what, note := headline(e)
+	if note == "" {
+		return what
+	}
+	if e.Type == "question.answered" {
+		return what + "\n      " + note
+	}
+	return what + ": " + strings.ReplaceAll(note, "\n", "\n      ")
+}
+
+// headline says what an event did, and gives the note that came with it.
+func headline(e Event) (what, note string) {
 	kind, action, _ := strings.Cut(e.Type, ".")
-	text := action + " "
+	what = action + " "
 	switch e.Type {
 	case "question.asked":
 		var q Question
 		json.Unmarshal(e.Data, &q) // already read once by rebuild
 		if q.Issue != 0 {
-			return fmt.Sprintf("%s%s on %s: %s", text, q.ID, q.Issue, q.Text)
+			return fmt.Sprintf("%s%s on %s: %s", what, q.ID, q.Issue, q.Text), ""
 		}
-		return fmt.Sprintf("%s%s: %s", text, q.ID, q.Text)
+		return fmt.Sprintf("%s%s: %s", what, q.ID, q.Text), ""
 	case "question.answered":
 		var a Answer
 		json.Unmarshal(e.Data, &a) // already read once by rebuild
-		text += a.ID.String() + ": " + a.Text
-		if a.Note != "" {
-			text += "\n      " + a.Note
-		}
-		return text
+		return what + a.ID.String() + ": " + a.Text, a.Note
 	case "question.withdrawn":
 		var w Withdrawal
 		json.Unmarshal(e.Data, &w) // already read once by rebuild
-		text = "withdrew " + w.ID.String()
-		if w.Note != "" {
-			text += ": " + strings.ReplaceAll(w.Note, "\n", "\n      ")
-		}
-		return text
+		return "withdrew " + w.ID.String(), w.Note
 	}
 	if kind != "issue" {
 		var d nameData
 		json.Unmarshal(e.Data, &d) // already read once by rebuild
-		return text + kind + " " + d.Name
+		return what + kind + " " + d.Name, ""
 	}
 	var c issueChange
 	json.Unmarshal(e.Data, &c) // already read once by rebuild
-	text += c.ID.String()
+	what += c.ID.String()
 	var parts []string
 	if c.Title != nil {
 		parts = append(parts, fmt.Sprintf("title %q", *c.Title))
@@ -876,10 +881,7 @@ func summary(e Event) string {
 		parts = append(parts, "waits for ["+joinIDs(*c.After)+"]")
 	}
 	if len(parts) > 0 {
-		text += ": " + strings.Join(parts, ", ")
+		what += ": " + strings.Join(parts, ", ")
 	}
-	if c.Note != "" {
-		text += ": " + strings.ReplaceAll(c.Note, "\n", "\n      ")
-	}
-	return text
+	return what, c.Note
 }

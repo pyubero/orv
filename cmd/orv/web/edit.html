@@ -1,4 +1,4 @@
-{{define "main"}}{{$is := .Data}}
+{{define "main"}}<div class="narrow">{{$is := .Data}}
 <h1>{{.Title}}</h1>
 <section class="panel"><form method="post" action="{{if $is}}/issues/{{$is.ID}}/edit{{else}}/issues{{end}}">
 {{if $is}}{{range $field := .IssueFields}}<input type="hidden" name="was_{{$field}}" value="{{$.IssueField $is $field}}">
@@ -15,4 +15,4 @@
 <label>Waits for <input name="after" placeholder="orv-1, orv-2" value="{{.Field "after" (.IssueField $is "after")}}"></label>
 {{if $is}}{{template "save" (.With "Save changes")}}{{else}}{{template "save" (.With "Create issue")}}{{end}}
 </form></section>
-{{end}}
+</div>{{end}}
