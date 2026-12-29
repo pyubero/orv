@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -42,6 +44,8 @@ const usage = `Usage:
   orv export        Save the project to a file
   orv import        Load a project from a file
 
+  orv version       Show which version this is
+
 Add -h to a command to see its flags. Commands that show something accept --json. Agents should set ORV_AGENT to their name.`
 
 const unknownAgent = "unknown-agent"
@@ -52,6 +56,7 @@ var commands = map[string]func([]string) error{
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
 	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
 	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
+	"version": cmdVersion,
 }
 
 func main() {
@@ -76,6 +81,20 @@ func run(args []string) error {
 		return cmdStatus(args)
 	}
 	return fmt.Errorf("unknown command %q; see `orv help`", args[0])
+}
+
+// cmdVersion shows what Go recorded when building: the Git tag, or the commit
+// and its date, with +dirty if there were uncommitted changes.
+func cmdVersion(args []string) error {
+	if _, err := parse(newFlags("version"), args, "version", 0); err != nil {
+		return err
+	}
+	version := "(unknown version)"
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		version = info.Main.Version
+	}
+	say("orv %s, built with %s for %s/%s\n", version, runtime.Version(), runtime.GOOS, runtime.GOARCH)
+	return nil
 }
 
 // newProjectDir is the current folder, if a project can be set up in it.

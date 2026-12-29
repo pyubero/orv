@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -301,4 +303,13 @@ func TestJSON(t *testing.T) {
 	if status.Name != "Demo" || len(status.InProgress) != 1 || status.Ready == nil || len(status.Ready) != 0 {
 		t.Errorf("status: %+v", status)
 	}
+}
+
+func TestVersion(t *testing.T) {
+	p := project{t, t.TempDir()} // works without a project
+	out := p.ok("a", "version")
+	if !regexp.MustCompile(`^orv \S.*, built with ` + regexp.QuoteMeta(runtime.Version()) + ` for \w+/\w+\n$`).MatchString(out) {
+		t.Errorf("version: %q", out)
+	}
+	p.refused("usage: orv version", "a", "version", "x")
 }

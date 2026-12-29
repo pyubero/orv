@@ -171,6 +171,8 @@ orv log             Show the full history
 orv report          Write a Markdown summary, or a detailed report
 orv export          Save the project to a file
 orv import          Load a project from a file
+
+orv version         Show which version this is
 ```
 
 Commands that show something also accept `--json`.
