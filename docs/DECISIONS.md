@@ -47,3 +47,4 @@
 2026-12-29 — anyone can withdraw a question, and orv always shows who did (user's choice) — same rule as answering
 2026-12-29 — a withdrawn question can still be answered, and then the answer counts; no separate restore command (user's choice) — the latest action counts, as with answering again
 2026-12-29 — a question with an answer can't be withdrawn — it isn't waiting for anyone
+2026-12-29 — live updates are tested in the installed Firefox, run headless with an empty profile and driven over its built-in Marionette protocol; the test is skipped where Firefox is missing (user's choice) — a real browser without a new dependency; accepted limit: only Firefox is covered

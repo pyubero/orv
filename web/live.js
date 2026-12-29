@@ -24,7 +24,11 @@ async function refresh(version) {
   }
   const response = await fetch(location.href);
   const fresh = new DOMParser().parseFromString(await response.text(), "text/html");
-  if (busy() || !fresh.querySelector("main")) return;
+  if (!fresh.querySelector("main")) return;
+  if (busy()) { // typing began while the page was on its way
+    notice.hidden = false;
+    return;
+  }
   const focused = document.activeElement.getAttribute("href");
   const open = [...document.querySelectorAll("main details")].map((details) => details.open);
   document.title = fresh.title;
