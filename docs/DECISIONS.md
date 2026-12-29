@@ -38,3 +38,6 @@
 2026-12-29 — the edit form saves only the fields that were changed, and asks before replacing one that changed meanwhile — agents edit at the same time
 2026-12-29 — an open page never refreshes over something being typed; it shows a notice instead
 2026-12-29 — no "start" button in the dashboard — starting claims an issue for whoever does the work, and that's the agents
+2026-12-29 — `orv import` refuses if there is already a project (user's choice) — merging histories would renumber issues that commits already mention
+2026-12-29 — an export is the log itself, unchanged — one format, and nothing can get lost in translation
+2026-12-29 — reports show people's and agents' text as written, with Markdown escaped — same rule as the dashboard

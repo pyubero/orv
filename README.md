@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-> **Status: early development.** Issues, milestones, questions, history and Git links work, in the terminal and in the dashboard. Reports and export don't exist yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
+> **Status: early development.** Issues, milestones, questions, history and Git links work, in the terminal and in the dashboard, and so do reports and export. It hasn't been tried on real work yet, and there is no release to install. This README describes the first release as planned, and commands may change before then. The first release is for Linux. See the [roadmap](ROADMAP.md) for progress.
 
 ## Why
 
@@ -124,8 +124,12 @@ Project state stays on your machine, in a `.orv/` folder that Git ignores. It is
 
 That has two consequences:
 
-- **A fresh clone starts empty.** To move or share a project, run `orv export` and then `orv import` in the other copy. Other people will see `orv-1` in your commit messages without being able to look it up, so commit messages should still make sense on their own.
-- **`git clean -fdx` deletes ignored files, and that includes `.orv/`.** Export first if you use it.
+- **A fresh clone starts empty.** To move or share a project, run `orv export my-app.jsonl`, and then `orv import my-app.jsonl` in the other copy. The file holds the whole history, and import only works where there is no project yet: orv doesn't merge two histories. Other people will see `orv-1` in your commit messages without being able to look it up, so commit messages should still make sense on their own.
+- **`git clean -fdx` deletes ignored files, and that includes `.orv/`.** Export first if you use it, to a file outside the project folder.
+
+## Reports
+
+`orv report` writes a short Markdown summary: what waits for an answer, what was closed in the last 7 days, what is in progress, and how the milestones stand. `orv report --detailed` adds every issue with its questions, commits and history. To save one, use `orv report > report.md`.
 
 ## Dashboard
 
