@@ -1,5 +1,5 @@
 ## Now
-- Working on: nothing. orv-18 (levels of proactiveness) and orv-19 (a dashboard that opens by itself) are finished and committed, but not pushed or released. The installed orv is still v0.1.1
+- Working on: nothing. orv-18 (levels of proactiveness) and orv-19 (a dashboard that opens by itself) are finished and committed, but not pushed or released. The user's computer runs them: 344b83d is installed in `~/.local/bin` and `~/tools/orv` (v0.1.1 is kept there as `orv.v0.1.1`), and the note and skills in `~/Projects/zzwift/web`, the only other project with orv, are updated
 - Next step: once v0.1.1 is published, decide with the user on a release with both, for example v0.2.0. Its notes must say that v0.1.1 and older can't open a project once its level was changed
 - For the user, to finish orv-17 (v0.1.1): `git push origin v0.1.1` and nothing more, because GitHub already has `master` up to 959b503 and later commits describe commands that v0.1.1 lacks. Then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release. Don't move the tag or rebuild `dist/`
 - After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
