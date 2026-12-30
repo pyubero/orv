@@ -1,5 +1,5 @@
 <!-- orv:start -->
 ## Issues and questions
 
-This project tracks its work in orv, and the project owner supervises through it. Before starting work, run `orv guide` and follow it. Ask the owner for decisions with `orv ask` rather than guessing.
+This project tracks its work in orv, and the project owner supervises through it. Before you change anything, also when the user asks for it in the chat, run `orv guide` and follow it: it has you open the dashboard for the user, and says how far to go on by yourself. All work belongs to an issue. Close it as soon as it is done and checked, without being asked. Ask the owner for decisions with `orv ask` rather than guessing.
 <!-- orv:end -->

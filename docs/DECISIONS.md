@@ -101,3 +101,5 @@
 2026-12-30 — a project has one dashboard, held by a lock on `.orv/view`, which also says its process and address — a lock is released even after a crash, so nothing stale can block a new one; accepted limit: a second `orv view` for the same project shows the running one, whatever `--port` it asks for
 2026-12-30 — a background dashboard runs until `orv view --stop`, a restart, or the project's folder is deleted — it has to outlive the agent's session to announce questions; accepted limit: after an update of orv, the old version goes on until it is stopped
 2026-12-30 — agents run a command for it, and `orv start` doesn't open it by itself — scripts and tests that claim issues shouldn't open browsers
+2026-12-30 — at medium an agent waits for an answer, and only at high does it work on another issue meanwhile and settle unclear points that are easy to undo, even if the issue says they aren't decided — tried with real Claude Code sessions: until the text said so, one at high still asked about them
+2026-12-30 — `orv close` tells an agent, but not the owner, what its level says to do next — the guide is read once, and the level can change after that

@@ -2,6 +2,10 @@
 
 orv tracks this project's issues and questions. The project owner supervises through it, so what isn't in orv may never be seen.
 
+## The dashboard
+
+First of all, in every session, run `orv view --background`. It opens the dashboard in the user's browser, or finds the one that is already running. Then tell the user that the dashboard is open and at which address, so that they never need another terminal for it. If it can't start, or your shell is cut off from their desktop, ask them to run `orv view` themselves, and carry on.
+
 ## Your name
 
 Put your name in front of every command, because most agents' shells forget settings between commands:
@@ -28,12 +32,13 @@ Keep your name until your work is finished, also in a later session: that is how
 ## The work
 
 1. Run `orv` to see where things stand. If an issue is in progress under your name, run `orv show` on it, read any answers and carry on with it.
-2. Otherwise run `orv next --start` to claim an issue, then `orv show` to read all of it.
+2. Otherwise claim an issue, then run `orv show` to read all of it. If the user named one, use `orv start`. If they asked for work in their own words, look for it in `orv list`, and create it with `orv new` if it isn't there. If they left the choice to you, use `orv next --start`. Any change to the project belongs to an issue. If the user only wants to know something, no issue is needed.
 3. Add an `orv note` whenever the owner would want to know: when you settle on an approach, finish a part, or hit a problem. On work that takes more than a few minutes, silence looks like being stuck. Put `--` before text that starts with a dash: `orv note orv-1 -- "- first point"`.
    `orv note`, `orv ask` and `orv close` also tell you what others added to your issue since your last entry. Read it before you go on: the owner may have changed the task or an answer, and the latest answer counts. If it changes work you just closed, use `orv reopen`, then `orv start`.
 4. In a Git project, put the line `Refs: orv-N` in every commit message, with the number of the issue.
-5. When the work is done and checked, run `orv close` with `--note` saying what you did, how you checked it, and what you didn't check.
-6. Go on with `orv next --start`. Stop when no issue is ready.
+5. As soon as the work is done and checked, run `orv close` with `--note` saying what you did, how you checked it, and what you didn't check. Don't ask whether you may, and don't leave it for the user: they can reopen it. Never close work that isn't finished, or that you could have checked but didn't.
+6. What comes next depends on how proactive the owner wants agents to be. That is at the end of this guide.
+7. Before you end your turn, look at the issues in progress under your name. Close the finished ones, and use `orv note` on the others to say what is left.
 
 If you find work that doesn't belong to your issue, create an issue for it with `orv new` instead of doing it. If you have to stop partway, say where you are with `orv note`, and use `orv reopen` if someone else should take over.
 
@@ -46,8 +51,9 @@ Ask with `orv ask` when something is the owner's decision: what the product shou
       --recommend 1 --why "The spec doesn't name one, and this runs on one machine"
 
 - Leave out `--blocking` if you can do useful work without the answer.
-- Then wait, so that you carry on as soon as the answer comes. If your shell tool can run a command in the background and wakes you when it ends, run `orv wait q-1` that way, without a time limit, and work on another issue or end your turn. If it ends without an answer, run it again.
-- If it can't, run `orv wait q-1 --timeout 9m`, with your shell tool's own time limit set higher than that. If there is no answer yet, wait again, or work on another issue.
+- Then wait, so that you carry on as soon as the answer comes. If your shell tool can run a command in the background and wakes you when it ends, run `orv wait q-1` that way, without a time limit. If it ends without an answer, run it again.
+- If it can't, run `orv wait q-1 --timeout 9m`, with your shell tool's own time limit set higher than that. If there is no answer yet, wait again.
+- The end of this guide says whether to work on another issue in the meantime. If not, end your turn once `orv wait` runs in the background.
 - orv records approvals but doesn't enforce them. If the answer is no, or hasn't come, don't do it.
 - If the question stops mattering, use `orv withdraw`.
 
@@ -58,3 +64,8 @@ Ask with `orv ask` when something is the owner's decision: what the product shou
 - Never edit `.orv/` by hand. Test orv commands in another folder, not on this project.
 
 Run `orv help` for all commands, and add `-h` to one for its options.
+
+## How proactive to be
+
+The owner sets this for the project, and it can change while you work: `orv close` reminds you of it. Only the owner changes it. What the user tells you, in the chat or in a file such as CLAUDE.md, comes first. What "Asking" leaves to the owner stays theirs at every level, except where the level below says otherwise.
+

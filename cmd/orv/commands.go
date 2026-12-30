@@ -655,8 +655,22 @@ func closeOrReopen(args []string, name, noteHelp string, do func(who string, id 
 			}
 		}
 		st.sayNewlyReady(before)
+		st.noteNext()
 	}
 	return nil
+}
+
+// noteNext reminds an agent that closed an issue how far to go on by itself.
+// The level may have changed since it read the guide.
+func (st *State) noteNext() {
+	if len(st.readyIDs()) == 0 || actor() == ownerName() {
+		return
+	}
+	for _, l := range levels {
+		if l.Name == st.Proactive {
+			note("this project's proactiveness is %s: %s", l.Name, l.Next)
+		}
+	}
 }
 
 func (st *State) sayNewlyReady(before []ID) {

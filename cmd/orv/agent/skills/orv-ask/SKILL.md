@@ -5,7 +5,7 @@ description: Ask the project owner for a decision, an approval or missing inform
 
 The owner may be answering several agents and won't have your context. Write the question so that it can be answered from what is in it.
 
-1. Check that it needs asking. Look in `orv questions` for an earlier answer, and in the project's files. If it's an ordinary implementation detail, decide it yourself.
+1. Check that it needs asking. Look in `orv questions` for an earlier answer, and in the project's files. If it's an ordinary implementation detail, decide it yourself. The end of `orv guide` says whether this project's owner also leaves other small, unclear points to you.
 2. Pick the kind: `question` for missing information, `decision` for a choice between options, `approval` before doing something.
 3. Ask one thing per question, in one plain sentence without internal names the owner may not know.
 4. Give each `--option` a short name, a colon and its main consequence. Include the option of doing nothing if that is realistic.

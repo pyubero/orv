@@ -138,3 +138,38 @@ func TestAskLevel(t *testing.T) {
 		}
 	}
 }
+
+func TestGuideFollowsLevel(t *testing.T) {
+	p := newProject(t)
+	guide := func(p project) string { return p.ok("a", "guide") }
+	is := func(out, level string) bool {
+		return strings.Count(out, "This project's level is **") == 1 && strings.HasSuffix(out, agentText("levels/"+level+".md"))
+	}
+	if !is(guide(p), "medium") || !is(guide(project{t, t.TempDir()}), "medium") { // also without a project
+		t.Error("the guide should start with medium")
+	}
+	for _, l := range levels {
+		p.ok("o", "proactive", l.Name)
+		if out := guide(p); !is(out, l.Name) {
+			t.Errorf("at %s the guide ends with %s", l.Name, out[max(0, len(out)-300):])
+		}
+		p.ok("o", "new", "One")
+		p.ok("o", "new", "Two")
+		if out := p.ok("a", "close", p.next()); !strings.Contains(out, "proactiveness is "+l.Name+": "+l.Next) {
+			t.Errorf("closing at %s: %s", l.Name, out)
+		}
+		if out := p.ok(ownerName(), "close", p.next()); strings.Contains(out, "proactiveness") {
+			t.Errorf("the owner is told what agents should do: %s", out)
+		}
+	}
+	if out := p.ok("a", "list"); out != "" {
+		t.Errorf("still open: %s", out)
+	}
+}
+
+// next is the first issue that is ready.
+func (p project) next() string {
+	p.t.Helper()
+	id, _, _ := strings.Cut(p.ok("o", "next"), " ")
+	return id
+}

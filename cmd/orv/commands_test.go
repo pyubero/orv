@@ -70,7 +70,8 @@ func TestReadmeExample(t *testing.T) {
 	p.want("orv-2  Login screen  [frontend]  (blocked by orv-1)\n",
 		"owner", "new", "Login screen", "--label", "frontend", "--milestone", "v0.1", "--after", "orv-1")
 	p.want("orv-1  Store user accounts\n", "developer", "next", "--start")
-	p.want("orv-1  Store user accounts  [backend]  (closed)\nNow ready: orv-2  Login screen  [frontend]\n",
+	p.want("orv-1  Store user accounts  [backend]  (closed)\nNow ready: orv-2  Login screen  [frontend]\n"+
+		"Note: this project's proactiveness is medium: go on with `orv next --start`, without asking, until no issue is ready\n",
 		"developer", "close", "orv-1", "--note", "Added the table")
 	p.want("v0.1  1 of 2 issues closed\n", "owner", "milestone")
 	if out := p.ok("owner", "show", "orv-1"); !strings.Contains(out, "developer  closed orv-1: Added the table") {
@@ -241,7 +242,9 @@ func TestParentWaitsForSubIssues(t *testing.T) {
 	p.want("orv-1  Parent  (blocked by orv-2)\n", "o", "list", "--status", "blocked")
 	p.want("orv-2  Child\n", "a", "next", "--start")
 	p.refused("no issue is ready", "a", "next")
-	p.want("orv-2  Child  (closed)\nNow ready: orv-1  Parent\n", "a", "close", "2")
+	if out := p.ok("a", "close", "2"); !strings.HasPrefix(out, "orv-2  Child  (closed)\nNow ready: orv-1  Parent\n") {
+		t.Errorf("close: %s", out)
+	}
 	p.want("orv-1  Parent\n", "a", "next")
 }
 

@@ -65,13 +65,12 @@ With Go installed, `go install github.com/pyubero/orv/cmd/orv@latest` works too.
 
 ```bash
 cd my-app
-orv init                 # set up orv in this folder
+orv init                 # set up orv in this folder, and say how proactive agents should be
 orv integrate claude     # tell Claude Code about it, or: orv integrate agents
 orv new "Something small that needs doing"
-orv view                 # open the dashboard, and leave it running
 ```
 
-Then start an agent in the same folder and tell it: "You are the developer. Work through the open orv issues." It claims the issue, asks you in the dashboard when it needs a decision, and closes the issue when it's done.
+Then start an agent in the same folder and tell it: "You are the developer. Work through the open orv issues." It opens the dashboard in your browser, claims the issue, asks you when it needs a decision, and closes the issue when it's done. To open the dashboard yourself, run `orv view`.
 
 ## Quick look
 
@@ -172,6 +171,18 @@ orv only adds to these files and never changes what is already in them. `orv int
 
 Then give each agent a name and a task, for example: "You are the developer. Work through the open orv issues." `orv guide` suggests roles from a development team, such as `developer`, `tester` and `writer`, but any name works. A second developer working at the same time is `developer-1`, and a name is free again once it has no issue in progress. If you start several agents at the same moment, name them yourself, so that two don't pick the same one. To continue unfinished work in a new session, use the same name again. Several agents can share one folder, but separate Git worktrees keep them out of each other's way.
 
+### How proactive agents are
+
+You decide how far agents go on by themselves. At every level, they give any work you ask for an issue, and close it as soon as it's done and checked.
+
+- **Low**: they do what you ask for, then stop and tell you what is ready.
+- **Medium**: they then go on with the other issues that are ready, until none is left. This is the default.
+- **High**: they also work on another issue while a question waits for you, and settle small unclear points themselves if a wrong guess is easy to undo. They note what they chose.
+
+`orv init` asks for the level. Change it whenever you like, with `orv proactive high` or on the dashboard's overview; an agent already at work hears of it when it closes its issue. No level lets agents approve their own requests, add dependencies, spend money or widen the scope without asking, and what you tell an agent yourself always comes first. These are instructions that agents follow, not limits that orv enforces.
+
+orv never changes the texts it added to your project, so a project set up with version 0.1 keeps the old ones. They still lead agents to the new `orv guide`. To replace them, delete orv's note in `CLAUDE.md` and the `orv-` folders in `.claude/skills`, then run `orv integrate claude` again.
+
 ## Working with Git
 
 orv works without Git, but is better with it. Mention an issue on a `Refs:` line of its own in the commit message:
@@ -207,7 +218,9 @@ That has two consequences:
 
 The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 
-While `orv view` runs, each new question also appears once as a desktop notice and in that terminal, with the command to answer it. Wherever you answer, an agent that is waiting carries on by itself. orv can't restart an agent whose session is closed. Desktop notices need `notify-send`, which most desktops already have; on Debian and Ubuntu it comes with the package `libnotify-bin`.
+Agents open the dashboard for you when they start working: `orv view --background` runs it without a terminal, opens your browser and prints the address. A project has one dashboard at a time, so if it's already running, the agent only tells you the address. It goes on after the agent has finished, until you run `orv view --stop` or restart the computer. After updating orv, stop it once, so that the new version takes over.
+
+While the dashboard runs, each new question also appears once as a desktop notice, and in the terminal if you started it from one, with the command to answer it. Wherever you answer, an agent that is waiting carries on by itself. orv can't restart an agent whose session is closed. Desktop notices need `notify-send`, which most desktops already have; on Debian and Ubuntu it comes with the package `libnotify-bin`.
 
 It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it, and make changes, while it runs. Changes made there are saved under your Git name.
 

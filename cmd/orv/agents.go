@@ -16,13 +16,18 @@ var agentFiles embed.FS
 
 const noteMark = "<!-- orv:start -->"
 
-type level struct{ Name, Means string }
+// level has its full instructions for agents in agent/levels. Next is the
+// reminder of them after closing an issue.
+type level struct{ Name, Means, Next string }
 
 // levels say how much agents do without being asked, from least to most.
 var levels = []level{
-	{"low", "agents do the issues you ask for, then stop"},
-	{"medium", "agents then go on with the other issues that are ready"},
-	{"high", "agents also settle small unclear points themselves, and work on while a question waits"},
+	{"low", "agents do the issues you ask for, then stop",
+		"do only what the user asked for, then stop and tell them what is ready"},
+	{"medium", "agents then go on with the other issues that are ready",
+		"go on with `orv next --start`, without asking, until no issue is ready"},
+	{"high", "agents also settle small unclear points themselves, and work on while a question waits",
+		"go on with `orv next --start`, without asking, until no issue is ready, also while a question waits"},
 }
 
 const defaultLevel = "medium"
@@ -109,7 +114,13 @@ func cmdGuide(args []string) error {
 	if _, err := parse(newFlags("guide"), args, "guide", 0); err != nil {
 		return err
 	}
-	say("%s", agentText("guide.md"))
+	current := defaultLevel
+	if st, err := load(); err == nil {
+		current = st.Proactive
+	} else if !errors.Is(err, errNoProject) {
+		return err
+	}
+	say("%s%s", agentText("guide.md"), agentText("levels/"+current+".md"))
 	return nil
 }
 

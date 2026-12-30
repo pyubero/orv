@@ -24,7 +24,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv next` shows the next issue that is ready, and claims it with `--start`.
 - `orv start` claims a particular issue. Anyone else is told who has it, and can take it over with `--take`.
 - `orv note` adds progress to an issue.
-- `orv close` closes it, saying what was done.
+- `orv close` closes it, saying what was done, and reminds an agent how far to go on by itself.
 - `orv reopen` opens it again, or puts a claimed issue back for others.
 - An agent hears what others added to its issue, such as a changed answer, whenever it adds a note, asks something or closes the issue.
 
@@ -62,7 +62,9 @@ One line for each feature that works today. The [README](../README.md) explains 
 
 ## Work with several agents
 
-- `orv guide` prints the instructions for agents, always matching the installed version.
+- `orv guide` prints the instructions for agents, always matching the installed version and the project's level of proactiveness.
+- Agents open the dashboard for you when they start, and tell you its address.
+- Agents give any work you ask for an issue, and close it as soon as it's done and checked.
 - Each agent has a name, such as `developer` or `tester`, and every change is logged under it.
 - Agents can work at the same time: orv saves one change after the other, so none gets lost.
 - The three Claude Code skills cover working through issues, asking good questions and planning a milestone.
