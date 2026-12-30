@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -167,10 +166,11 @@ func answerFromForm(who string, r *http.Request) (string, error) {
 		return "", errNotFound
 	}
 	picked, typed := formValue(r.PostForm, "choice"), formValue(r.PostForm, "answer")
-	if picked != "" && typed != "" {
-		return "", errors.New("pick an option or write your own answer, not both")
+	note := formValue(r.PostForm, "note") // only from a page opened before there was one text box
+	if picked != "" {
+		note = tidy(typed + "\n" + note)
 	}
-	_, _, err := answerQuestion(who, id, formValue(r.PostForm, "note"), func(q *Question) (Answer, error) {
+	_, _, err := answerQuestion(who, id, note, func(q *Question) (Answer, error) {
 		if picked == "" {
 			return q.reply(typed)
 		}

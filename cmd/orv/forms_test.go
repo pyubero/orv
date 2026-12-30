@@ -163,28 +163,52 @@ func TestQuestionAndMilestoneForms(t *testing.T) {
 	p.ok("o", "new", "Work", "--milestone", "m")
 	askDatabase(p)
 	address := p.serve()
-	p.rejects(address, "/questions/q-1", "can&#39;t be empty", form("note", "n"))
-	if body := p.rejects(address, "/questions/q-1", "not both", form("choice", "2", "answer", "Mine")); !strings.Contains(body, `value="2" checked`) {
-		t.Error("the picked option is gone")
+	if _, _, body := fetch(t, "GET", address+"/questions/q-1", ""); !strings.Contains(body, "None of these") || strings.Contains(body, `<input name="note" value`) {
+		t.Errorf("the form should have a way to take back a pick, and one text box:\n%s", body)
 	}
-	p.saves(address, "/questions/q-1", "/questions/q-1", form("choice", "2", "note", "For now"))
-	p.want("q-1  Which database should we use?  (backend, decision, on orv-1)\n"+
-		"  Answer: PostgreSQL: better for many writers  (by "+ownerName()+")\n  Note: For now\n", "a", "wait", "q-1")
-	p.saves(address, "/questions/q-1", "/questions/q-1", form("answer", "Neither"))
+	p.rejects(address, "/questions/q-1", "can&#39;t be empty", form("choice", "", "answer", " "))
+	const option = "PostgreSQL: better for many writers"
+	for _, c := range []struct {
+		sent         url.Values
+		answer, note string
+	}{
+		{form("choice", "2", "answer", ""), option, ""},
+		{form("choice", "2", "answer", "Only\r\nfor now"), option, "Only\n  for now"},
+		{form("choice", "", "answer", "Neither"), "Neither", ""},
+		{form("answer", "Still neither"), "Still neither", ""},
+		// From a page that was open since before there was one text box.
+		{form("choice", "2", "answer", "", "note", "For now"), option, "For now"},
+		{form("choice", "2", "answer", "Mine", "note", "For now"), option, "Mine\n  For now"},
+		{form("answer", "Neither", "note", "For now"), "Neither", "For now"},
+	} {
+		p.saves(address, "/questions/q-1", "/questions/q-1", c.sent)
+		want := "q-1  Which database should we use?  (backend, decision, on orv-1)\n  Answer: " + c.answer + "  (by " + ownerName() + ")\n"
+		if c.note != "" {
+			want += "  Note: " + c.note + "\n"
+		}
+		p.want(want, "a", "wait", "q-1")
+	}
+	if body := p.rejects(address, "/questions/q-1", "can&#39;t be empty", form("answer", "", "note", "typed before")); !strings.Contains(body, "typed before") {
+		t.Error("the note from an older page is gone")
+	}
 	if _, _, body := fetch(t, "GET", address+"/questions/q-1", ""); !strings.Contains(body, "Neither") {
 		t.Error("the new answer doesn't show")
+	}
+	p.ok("a", "ask", "What colour?")
+	if _, _, body := fetch(t, "GET", address+"/questions/q-2", ""); strings.Contains(body, "None of these") {
+		t.Error("a question without options offers none of them")
 	}
 
 	p.ok("a", "ask", "How many?", "--option", "2", "--option", "3")
 	for _, c := range []struct{ field, value, want string }{
 		{"answer", "2", "2"}, {"answer", "1", "1"}, {"choice", "2", "3"}, // the page doesn't number the options
 	} {
-		p.saves(address, "/questions/q-2", "/questions/q-2", form(c.field, c.value))
-		if out := p.ok("a", "show", "q-2"); !strings.Contains(out, "Answer: "+c.want+"  (by") {
+		p.saves(address, "/questions/q-3", "/questions/q-3", form(c.field, c.value))
+		if out := p.ok("a", "show", "q-3"); !strings.Contains(out, "Answer: "+c.want+"  (by") {
 			t.Errorf("%s %s gave %s", c.field, c.value, out)
 		}
 	}
-	p.rejects(address, "/questions/q-2", "options 1 to 2", form("choice", "9"))
+	p.rejects(address, "/questions/q-3", "options 1 to 2", form("choice", "9"))
 
 	p.rejects(address, "/milestones/closed", "with orv-1 still open", form("name", "m"))
 	p.ok("o", "close", "1")

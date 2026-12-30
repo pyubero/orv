@@ -1,6 +1,6 @@
 ## Now
-- Working on: orv-13, the README with pictures of a sample project and `docs/FEATURES.md`. It is on GitHub up to 5cfdd20, with the overview's new layout (orv-14); the Graph page (orv-15) and the README with three pictures instead of five wait for the user to push
-- Next step: after the push, check that the pictures and links work on the GitHub page, then close orv-13
+- Working on: nothing; every issue up to orv-16 is closed. The fix for the dashboard's answer form (orv-16) waits for the user to push
+- Next step: the user decides on a v0.1.1, as the published v0.1.0 has the bug that orv-16 fixes; `release.sh` builds it
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview (taken again on 2026-12-30, now with Graph in the left panel), and add topics
 - Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
 - Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
@@ -19,3 +19,4 @@
 2026-12-30 — the dashboard has four themes to switch between, with a softer Ink as the default — e61c799
 2026-12-30 — 0.1 is published, and the README's install steps work from the real links — v0.1.0
 2026-12-30 — the dashboard draws issues, questions and milestones as a graph, with what still blocks an issue in red — 39357a4
+2026-12-30 — the README shows orv in three pictures, and `docs/FEATURES.md` lists every feature — 64ec325

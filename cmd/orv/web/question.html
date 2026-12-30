@@ -27,9 +27,10 @@
 {{if .Options}}<fieldset><legend>Pick an option</legend>
 {{range $i, $option := .Options}}{{$n := print ($.Position $i)}}<label class="choice"><input type="radio" name="choice" value="{{$n}}"{{if eq $n ($.Field "choice" "")}} checked{{end}}>
 <span>{{with $.Option $option}}{{.Name}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="badge recommended">Recommended</span>{{end}}{{with .Detail}}<span class="meta">{{.}}</span>{{end}}{{end}}</span></label>
-{{end}}</fieldset>{{end}}
-<label>{{if .Options}}Or answer in your own words{{else}}Answer{{end}} <textarea name="answer" rows="2">
-{{$.Field "answer" ""}}</textarea></label>
-<label>Note (optional) <input name="note" value="{{$.Field "note" ""}}"></label>
+{{end}}<label class="choice"><input type="radio" name="choice" value="">
+<span>None of these<span class="meta">I'll answer in my own words</span></span></label>
+</fieldset>{{end}}
+<label>{{if .Options}}Note, or your own answer if you picked none{{else}}Answer{{end}} <textarea name="answer" rows="3">
+{{or ($.Field "answer" "") ($.Field "note" "")}}</textarea></label>
 {{template "save" ($.With "Send answer")}}
 </form>{{end}}{{end}}
