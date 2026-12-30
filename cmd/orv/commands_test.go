@@ -341,7 +341,7 @@ func TestNextShowsAnswersAsJSON(t *testing.T) {
 	}
 }
 
-// The README, `orv help` and the program must list the same commands.
+// The README, the list of features, `orv help` and the program must name the same commands.
 func TestCommandListsAgree(t *testing.T) {
 	readme, err := os.ReadFile("../../README.md")
 	if err != nil {
@@ -360,6 +360,15 @@ func TestCommandListsAgree(t *testing.T) {
 	help := list(usage)
 	if got := list(section); !slices.Equal(got, help) {
 		t.Errorf("README.md and orv help differ:\n%s\n\n%s", strings.Join(got, "\n"), strings.Join(help, "\n"))
+	}
+	features, err := os.ReadFile("../../docs/FEATURES.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range commands {
+		if !strings.Contains(string(features), "`orv "+name+"`") {
+			t.Errorf("docs/FEATURES.md lacks orv %s", name)
+		}
 	}
 	if len(help) != len(commands)+1 { // and orv on its own
 		t.Errorf("orv help lists %d commands, but there are %d", len(help)-1, len(commands))

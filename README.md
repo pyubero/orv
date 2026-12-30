@@ -4,19 +4,51 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
+![orv's overview page for a project called recipe-box: two questions wait for the owner at the top, above the issues in progress, with milestones and recent activity beside them](docs/images/overview.png)
+
+*A sample project. Two agents can't go on until you decide, so their questions come first.*
+
+> **Status: early.** orv works and is used to build itself, but few people have tried it. It runs on Linux. The ARM build hasn't been run yet, only built.
+
+## How it works
+
 Git records what changed in the code; orv records what's left to do, who's on it, and what you decided.
 
-> **Status: early.** orv works and is used to build itself, but few people have tried it. It runs on Linux.
+**1. Agents pick up issues.** Each one claims the next issue that is ready, so two of them don't start the same one. An issue that waits for another one, or for your answer, shows as blocked.
 
-## Why
+<img src="docs/images/board.png" width="824" alt="The board, with columns for open, in progress and closed issues. Two of the three issues in progress are blocked by a question">
 
-Most issue trackers assume people assigning work to other people. When agents do the work, you need different things from a tracker:
+**2. They ask when a decision is yours.** A question comes with its background, the options and the agent's own pick. Answer in the browser or the terminal, and an agent that is waiting carries on by itself.
 
-- **What needs me right now?** Open questions come first, with the context to answer them.
-- **What actually happened?** Every change is logged with who made it and when, next to the commits Git has for it.
-- **What can be picked up next?** Agents can ask for the next unblocked issue and claim it, so two of them don't start the same one.
+<img src="docs/images/question.png" width="620" alt="A question about which units a recipe should start with, with three options. The first one, metric, is recommended and selected">
+
+**3. Everything stays on record.** An issue keeps its questions, your answers, the commits that mention it, and who did what and when.
+
+<img src="docs/images/issue.png" width="824" alt="A closed issue with its description, the developer's question, the owner's answer and two commits found in Git">
 
 orv works with any agent that can run a shell command. It isn't an agent, doesn't run agents, and doesn't need an AI model.
+
+## Highlights
+
+- **Questions first:** what needs you is at the top, and new questions also reach your desktop.
+- **Agents that wait and carry on:** your answer lets a waiting agent continue. If you change it later, the agent hears that the next time it reports.
+- **No double work:** an issue belongs to whoever claimed it, also across Git worktrees.
+- **A full history:** every change is logged with who made it and when, and never rewritten.
+- **Commits beside the work:** orv finds them in Git by the issue they mention.
+- **On your machine only:** one program and one plain text file. No account, no cloud, no telemetry.
+- **Made for scripts too:** commands that show something can print JSON, and reports are Markdown.
+
+**[See all features](https://github.com/pyubero/orv/blob/master/docs/FEATURES.md)**
+
+The dashboard comes in four themes, and remembers the one you pick:
+
+<img src="docs/images/themes.png" width="824" alt="One page in four themes: Ink, nearly black, on the left; Ember, warm brown, and Tide, dark with teal, in the middle; and Light on the right">
+
+## Why not GitHub Issues or a TODO file?
+
+**GitHub Issues** is made for people who work together online. orv is for one person with several agents on one machine: there is nothing to sign in to, agents claim work without getting in each other's way, and a question can hold an issue up until you answer. If you need teammates, or access from anywhere, GitHub Issues is the better choice. orv doesn't sync with it.
+
+**A TODO file** is simpler, and often enough for one agent and a short list. It can't tell you who is working on what, stop two agents from taking the same task, or let a waiting agent know that you've answered.
 
 ## Install
 
@@ -49,7 +81,7 @@ Then start an agent in the same folder and tell it: "You are the developer. Work
 
 ## Quick look
 
-Set up a project, as you would with `git init`:
+Everything works from the terminal too. Set up a project, as you would with `git init`:
 
 ```console
 $ cd my-app

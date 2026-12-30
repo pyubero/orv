@@ -1,8 +1,9 @@
 ## Now
-- Working on: orv-6, the 0.1 release. The rehearsal of 2026-12-30 passed, and only publishing is left, which is the user's to do
-- Next step (user), in this order: `git push origin master`, `git tag v0.1.0`, `./release.sh`, `git push origin v0.1.0`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links skip those. A pushed tag is final: Go's public mirror keeps the first version it sees
-- After that: follow the README from the real links, close the milestone with `orv milestone close v0.1 --tag v0.1.0`, and close orv-6 before it
-- Blocked / unverified: the README's download links give 404 until the release exists; the arm64 build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
+- Working on: orv-13, a more attractive README with pictures of a sample project and `docs/FEATURES.md`. It is committed on `master`, and the user pushes it
+- Next step: after the user has pushed, check that the pictures and links work on the GitHub page, then close orv-13
+- For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
+- Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
+- Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
@@ -16,3 +17,4 @@
 2026-12-30 — new questions show on the desktop and in the terminal, and an answer wakes an agent waiting in the background — 5598f81
 2026-12-30 — the dashboard is calmer: what needs the owner stands out, history reads as sentences, and pages fit their content — d54b42e
 2026-12-30 — the dashboard has four themes to switch between, with a softer Ink as the default — e61c799
+2026-12-30 — 0.1 is published, and the README's install steps work from the real links — v0.1.0

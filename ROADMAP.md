@@ -6,7 +6,7 @@ orv has to prove one thing first:
 
 Version 0.1 is the smallest tool that can answer that. Steps are in order, and each is finished when its "Done when" is true. There are no dates.
 
-**Current step:** 7. Steps 1 to 6 are finished. The trial on orv itself went well: two agents closed four issues in ten minutes, asked the owner three questions, and a new session picked up an answer by itself. The instructions and skills for agents are done. Agents now hear what others add to their issue, and new questions reach the owner's desktop; the release is next.
+**Version 0.1 is released.** The trial on orv itself went well: two agents closed four issues in ten minutes, asked the owner three questions, and a new session picked up an answer by itself. The instructions and skills for agents are done. Agents now hear what others add to their issue, and new questions reach the owner's desktop.
 
 ## Version 0.1
 
