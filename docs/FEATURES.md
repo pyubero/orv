@@ -49,6 +49,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 ## Use the dashboard
 
 - `orv view` opens it in your browser, with pages for the overview, questions, a board, a graph, issues, milestones and activity.
+- `orv view --background` starts it without a terminal and opens the browser; if it is already running, it only gives the address. `orv view --stop` ends it.
 - The graph shows every issue, question and milestone, coloured by status. What has to finish first is on the left, and thick red arrows show what still blocks an issue.
 - Tick boxes hide closed issues, settled questions, issues without links, finished links or the grouping by milestone.
 - You can answer and withdraw questions there, create, edit, close and reopen issues, add notes, release an issue from an agent that stopped, and manage milestones.

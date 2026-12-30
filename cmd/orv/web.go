@@ -5,10 +5,10 @@ import (
 	"embed"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"html"
 	"html/template"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
@@ -22,8 +22,6 @@ import (
 	"time"
 )
 
-const defaultPort = 6780
-
 //go:embed web
 var webFiles embed.FS
 
@@ -35,55 +33,17 @@ var pages = func() map[string]*template.Template {
 	return out
 }()
 
-func cmdView(args []string) error {
-	fs := newFlags("view")
-	port := fs.Int("port", defaultPort, "the `port` to listen on; 0 picks a free one")
-	noOpen := fs.Bool("no-open", false, "don't open a browser")
-	if _, err := parse(fs, args, "view [--port N] [--no-open]", 0); err != nil {
-		return err
-	}
-	path, err := projectLog()
-	if err != nil {
-		return err
-	}
-	st, err := load()
-	if err != nil {
-		return err
-	}
-	chosen := false
-	fs.Visit(func(f *flag.Flag) { chosen = chosen || f.Name == "port" })
-	// Only this machine can connect to a loopback address.
-	listener, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
-	if err != nil && !chosen {
-		// Probably another project's dashboard.
-		listener, err = net.Listen("tcp", "127.0.0.1:0")
-	}
-	if err != nil {
-		return err
-	}
-	address := "http://" + listener.Addr().String()
-	say("Dashboard: %s\nPress Ctrl+C to stop.\n", address)
-	if !*noOpen {
-		if opener := exec.Command("xdg-open", address); opener.Start() == nil {
-			go opener.Wait()
-		} else {
-			note("couldn't open a browser; open the address yourself")
-		}
-	}
-	if _, err := exec.LookPath("notify-send"); err != nil {
-		note("notify-send isn't installed, so new questions show here and in the dashboard, but not on the desktop")
-	}
-	go announce(path, len(st.Questions))
-	server := &http.Server{Handler: guard(routes()), ReadHeaderTimeout: 10 * time.Second}
-	return server.Serve(listener)
-}
-
 // announce shows each question after the first seen ones in the terminal and on
-// the desktop, because a browser doesn't update a tab that is out of sight.
-func announce(path string, seen int) {
+// the desktop, because a browser doesn't update a tab that is out of sight. In
+// the background nobody would stop the dashboard of a project that was deleted,
+// so it ends by itself.
+func announce(path string, seen int, background bool) {
 	last := ""
 	for ; ; time.Sleep(500 * time.Millisecond) {
 		version, err := pageVersion(path, "")
+		if background && errors.Is(err, fs.ErrNotExist) {
+			os.Exit(0)
+		}
 		if err != nil || version == last {
 			continue
 		}

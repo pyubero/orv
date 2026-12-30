@@ -17,6 +17,20 @@ import (
 	"time"
 )
 
+// fakePrograms returns a folder with programs that only write down what they
+// were given, to stand in for the ones that show something on the desktop.
+func fakePrograms(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	const fake = "#!/bin/sh\nprintf '%s\\n' \"$@\" >>\"$0.log\"\n"
+	for _, name := range []string{"notify-send", "xdg-open"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(fake), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
 // serve starts a real dashboard on a free port and returns its address.
 func (p project) serve() string {
 	p.t.Helper()
@@ -29,11 +43,7 @@ func (p project) serve() string {
 // never show anything on a real desktop.
 func (p project) view() (address, dir string) {
 	p.t.Helper()
-	dir = p.t.TempDir()
-	const fake = "#!/bin/sh\nprintf '%s\\n' \"$@\" >>\"$0.log\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "notify-send"), []byte(fake), 0o755); err != nil {
-		p.t.Fatal(err)
-	}
+	dir = fakePrograms(p.t)
 	terminal, err := os.Create(filepath.Join(dir, "terminal"))
 	if err != nil {
 		p.t.Fatal(err)
