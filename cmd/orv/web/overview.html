@@ -6,7 +6,7 @@
 <li><a href="/issues?status=ready"><strong>{{.Startable}}</strong> ready to start</a></li>
 <li><a href="/issues?status=blocked"><strong>{{.Blocked}}</strong> blocked</a></li>
 </ul>
-<div class="split">
+<div{{if .Milestones}} class="split"{{end}}>
 <div>
 <section class="panel{{if .Questions}} needs{{end}}">
 {{if .Questions}}<h2>{{if eq (len .Questions) 1}}1 question needs you{{else}}{{len .Questions}} questions need you{{end}}</h2>
@@ -16,13 +16,11 @@
 {{with .InProgress}}<section class="panel"><h2>In progress</h2>{{template "issues" .}}</section>{{end}}
 {{if .Ready}}<section class="panel"><h2>Ready to start</h2>{{template "issues" .Ready}}
 {{if gt .Startable (len .Ready)}}<p><a href="/issues?status=ready">All {{.Startable}} ready issues</a></p>{{end}}</section>{{end}}
-</div>
-<div>
-{{with .Milestones}}<section class="panel"><h2>Milestones</h2><ul class="milestones">
-{{range .}}<li>{{template "milestone" ($.With .)}}</li>
-{{end}}</ul></section>{{end}}
 <section class="panel recent"><h2>Recent activity</h2>{{template "events" ($.With .Events)}}
 <p><a href="/activity">All activity</a></p></section>
 </div>
+{{with .Milestones}}<div><section class="panel"><h2>Milestones</h2><ul class="milestones">
+{{range .}}<li>{{template "milestone" ($.With .)}}</li>
+{{end}}</ul></section></div>{{end}}
 </div>
 {{end}}{{end}}

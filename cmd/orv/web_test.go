@@ -322,6 +322,23 @@ func TestThemeColours(t *testing.T) {
 	}
 }
 
+func TestOverviewLayout(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Started", "--milestone", "v0.1")
+	p.ok("o", "new", "Waiting")
+	p.ok("a", "start", "1")
+	address := p.serve()
+	_, _, body := fetch(t, "GET", address+"/", "")
+	if !regexp.MustCompile(`(?s)class="split".*<h2>Questions.*<h2>In progress.*<h2>Ready to start.*<h2>Recent activity.*<h2>Milestones`).MatchString(body) {
+		t.Errorf("the panels are missing or out of order:\n%s", body)
+	}
+	p.ok("a", "close", "1")
+	p.ok("o", "milestone", "close", "v0.1")
+	if _, _, body := fetch(t, "GET", address+"/", ""); strings.Contains(body, `class="split"`) || !strings.Contains(body, "Recent activity") {
+		t.Errorf("without an open milestone there should be one wide column:\n%s", body)
+	}
+}
+
 func TestActivityPages(t *testing.T) {
 	p := newProject(t)
 	p.ok("o", "new", "Work")

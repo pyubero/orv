@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-![orv's overview page for a project called recipe-box: two questions wait for the owner at the top, above the issues in progress, with milestones and recent activity beside them](docs/images/overview.png)
+![orv's overview page for a project called recipe-box: two questions wait for the owner at the top, above the issues in progress and those ready to start, with milestones beside them](docs/images/overview.png)
 
 *A sample project. Two agents can't go on until you decide, so their questions come first.*
 
@@ -209,7 +209,7 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page. The overview puts your open questions first, beside milestones and recent activity, and a board shows issues as open, in progress and closed. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
 
 The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 
