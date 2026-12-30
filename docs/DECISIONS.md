@@ -81,3 +81,4 @@
 2026-12-30 — `docs/FEATURES.md` lists every feature in one line, and the README only the highlights (user's choice) — `TestCommandListsAgree` fails if a command is missing; a feature that isn't a command has to be added by hand
 2026-12-30 — no badges, quotes or user numbers in the README — there is nothing true to show yet
 2026-12-30 — `release.sh` builds from any commit, tagged or not (user's choice) — so `dist/` can be built at any time; without a tag the version is the one Go makes from the commit, like v0.1.1-0.20261230001520-f5fdd8855db8, and the script still checks that the build matches it
+2026-12-30 — `release.sh` asks before overwriting an existing `dist/`, and anything but yes stops it (user's choice) — rebuilding is routine now; it replaces only its own files, after the tests pass, so a failed build leaves none of the old ones

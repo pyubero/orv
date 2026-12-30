@@ -8,12 +8,18 @@ fail() { echo "release: $1" >&2; exit 1; }
 
 [ -z "$(git status --porcelain)" ] || fail "there are uncommitted changes"
 version=$(git describe --exact-match --tags --match 'v*' 2>/dev/null) || version=$(git rev-parse --short=12 HEAD)
-[ ! -e dist ] || fail "dist/ is still there; delete it first"
+if [ -e dist ]; then
+	printf 'dist/ is already there. Overwrite its files? [y/N] '
+	read -r answer || answer=
+	case $answer in [yY] | [yY][eE][sS]) ;; *) fail "stopped; dist/ is unchanged" ;; esac
+fi
 
 go vet ./...
 go test ./...
 
-mkdir dist
+mkdir -p dist
+# Removed first, so that a failed build can't leave old and new files side by side.
+rm -f dist/orv-linux-*.tar.gz dist/SHA256SUMS
 for arch in amd64 arm64; do
 	work=$(mktemp -d)
 	CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags='-s -w' -o "$work/orv" ./cmd/orv
