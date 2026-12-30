@@ -57,9 +57,9 @@ at '3 days ago 12:34' tester close 4 --note 'Amounts were rounded too early. A t
 at '3 days ago 16:00' Sam new 'Convert between grams and cups' --label feature --milestone v1.0
 at '3 days ago 16:01' Sam new 'Import a recipe from a web page' --label feature --milestone v1.0
 at '3 days ago 16:02' tester new 'The timer stops when the screen turns off' --label bug --milestone v1.0
-at '3 days ago 16:04' Sam new 'Shopping list from several recipes' --label feature --milestone v1.0
-at '3 days ago 16:05' Sam new 'Cook mode with large text' --label design --milestone v1.0
-at '3 days ago 16:06' Sam new 'Share a recipe as a link' --label feature --milestone v1.1
+at '3 days ago 16:04' Sam new 'Shopping list from several recipes' --label feature --milestone v1.0 --after 5 --after 6
+at '3 days ago 16:05' Sam new 'Cook mode with large text' --label design --milestone v1.0 --after 2
+at '3 days ago 16:06' Sam new 'Share a recipe as a link' --label feature --milestone v1.1 --after 3
 at '3 days ago 16:07' Sam new 'Print a recipe on one page' --label design --milestone v1.1 --after 10
 at 'yesterday 09:10' tester start 7
 at 'yesterday 09:12' developer start 6
@@ -81,33 +81,23 @@ firefox_shot() {
 	timeout 30 firefox --headless --no-remote --profile "$tmp/$1.profile" --window-size="${2/x/,}" \
 		--screenshot "$tmp/$1.png" "file://$tmp/$1.html" >/dev/null 2>&1
 }
-# shoot NAME THEME PATH takes a page 1080 wide at twice the size, so that it stays sharp.
+# shoot NAME PATH WIDTHxHEIGHT takes a page at twice the size, so that it stays sharp.
 shoot() {
-	curl -fsS -b "orv-theme=$2" "$address$3" | sed "/live.js/d; 0,/type=\"radio\"/s//& checked/
+	curl -fsS "$address$2" | sed "/live.js/d; 0,/type=\"radio\"/s//& checked/
 		s#<head>#&<base href=\"$address\"><style>html { zoom: 2 } .sidebar { height: 50vh !important }</style>#" >"$tmp/$1.html"
-	firefox_shot "$1" 2160x1660
+	firefox_shot "$1" "$3"
 }
-# save NAME FILTER INPUTS... writes a picture with 256 colours, which keeps it small.
+# save NAME FILTER writes a picture with 256 colours, which keeps it small.
 save() {
-	local name=$1 filter=$2 inputs=()
-	shift 2
-	for input; do inputs+=(-i "$tmp/$input.png"); done
-	ffmpeg -v error -y "${inputs[@]}" -frames:v 1 \
-		-filter_complex "$filter,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none" "$images/$name.png"
+	ffmpeg -v error -y -i "$tmp/$1.png" -frames:v 1 \
+		-filter_complex "$2,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none" "$images/$1.png"
 }
-# Two at a time, as each Firefox needs a few hundred MB.
-shoot overview Ink / & a=$!; shoot board Ink /board & b=$!; wait $a; wait $b
-shoot question Ink /questions/q-3 & a=$!; shoot issue Ink /issues/orv-3 & b=$!; wait $a; wait $b
-shoot ember Ember / & a=$!; shoot tide Tide / & b=$!; wait $a; wait $b
-shoot light Light /
+# At the same time; each Firefox needs a few hundred MB.
+shoot overview / 2160x1660 & a=$!; shoot question /questions/q-3 2160x1660 & b=$!; shoot graph '/graph?show=&show=closed&show=settled&show=unlinked&show=done' 2690x1800 & c=$!
+wait $a; wait $b; wait $c
 
-save overview 'crop=2160:1448:0:0' overview
-save board 'crop=1648:1072:480:310' board
-save question 'crop=1428:1545:480:30' question
-save issue 'crop=1648:1250:480:30' issue
-# One page in four themes: the sidebar, the middle in two parts, and the right side.
-save themes '[0]crop=448:1164:0:0[a];[1]crop=1078:656:448:0[b];[2]crop=1078:508:448:656[c];[3]crop=634:1164:1526:0[d];[b][c]vstack[m];[a][m][d]hstack=3' \
-	overview ember tide light
+save question 'crop=1428:1545:480:30'
+save graph 'crop=2112:1392:512:326'
 
 # The picture GitHub shows for shared links; it's uploaded by hand in the repository's settings.
 cat >"$tmp/social.html" <<HTML
@@ -124,6 +114,6 @@ body > img { position: absolute; left: 610px; top: 72px; width: 900px; border: 1
 <img src="overview.png">
 HTML
 firefox_shot social 1280x640
-save social null social
+save social null
 [ -z "${KEEP:-}" ] || cp "$tmp"/*.png "$KEEP"
 ls -l "$images"

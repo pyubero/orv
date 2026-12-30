@@ -4,7 +4,7 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
-![orv's overview page for a project called recipe-box: two questions wait for the owner at the top, above the issues in progress and those ready to start, with milestones beside them](docs/images/overview.png)
+![orv: local-first supervision for projects built by AI agents. Beside it, the dashboard of a project called recipe-box, where two questions wait for the owner above the issues in progress](docs/images/social.png)
 
 *A sample project. Two agents can't go on until you decide, so their questions come first.*
 
@@ -14,17 +14,15 @@ Agents do the work. orv keeps track of the issues, records what happened, and br
 
 Git records what changed in the code; orv records what's left to do, who's on it, and what you decided.
 
-**1. Agents pick up issues.** Each one claims the next issue that is ready, so two of them don't start the same one. An issue that waits for another one, or for your answer, shows as blocked.
+**1. Agents pick up issues.** Each one claims the next issue that is ready, so two of them don't start the same one. An issue that waits for another one, or for your answer, shows as blocked: in the graph, a red arrow leads to it from whatever holds it up.
 
-<img src="docs/images/board.png" width="824" alt="The board, with columns for open, in progress and closed issues. Two of the three issues in progress are blocked by a question">
+<img src="docs/images/graph.png" width="824" alt="The graph of a project's issues and questions. Red arrows lead from two unanswered questions to the issues they block, and from those to an issue that waits for both. Finished work is faded">
 
 **2. They ask when a decision is yours.** A question comes with its background, the options and the agent's own pick. Answer in the browser or the terminal, and an agent that is waiting carries on by itself.
 
 <img src="docs/images/question.png" width="620" alt="A question about which units a recipe should start with, with three options. The first one, metric, is recommended and selected">
 
 **3. Everything stays on record.** An issue keeps its questions, your answers, the commits that mention it, and who did what and when.
-
-<img src="docs/images/issue.png" width="824" alt="A closed issue with its description, the developer's question, the owner's answer and two commits found in Git">
 
 orv works with any agent that can run a shell command. It isn't an agent, doesn't run agents, and doesn't need an AI model.
 
@@ -39,10 +37,6 @@ orv works with any agent that can run a shell command. It isn't an agent, doesn'
 - **Made for scripts too:** commands that show something can print JSON, and reports are Markdown.
 
 **[See all features](https://github.com/pyubero/orv/blob/master/docs/FEATURES.md)**
-
-The dashboard comes in four themes, and remembers the one you pick:
-
-<img src="docs/images/themes.png" width="824" alt="One page in four themes: Ink, nearly black, on the left; Ember, warm brown, and Tide, dark with teal, in the middle; and Light on the right">
 
 ## Why not GitHub Issues or a TODO file?
 

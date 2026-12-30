@@ -1,8 +1,7 @@
 ## Now
-- Working on: orv-13, the README with pictures of a sample project and `docs/FEATURES.md`. Its first version is on GitHub; the newer commits on `master`, with the overview's new layout (orv-14) and the Graph page (orv-15), wait for the user to push
-- Next step: cut the README to three pictures (social, graph, question) in `README.md` and `docs/pictures.sh`, and show the user before committing
-- After the push: check that the pictures and links work on the GitHub page, then close orv-13
-- For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview (it was taken again on 2026-12-30), and add topics
+- Working on: orv-13, the README with pictures of a sample project and `docs/FEATURES.md`. It is on GitHub up to 5cfdd20, with the overview's new layout (orv-14); the Graph page (orv-15) and the README with three pictures instead of five wait for the user to push
+- Next step: after the push, check that the pictures and links work on the GitHub page, then close orv-13
+- For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview (taken again on 2026-12-30, now with Graph in the left panel), and add topics
 - Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
 - Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
