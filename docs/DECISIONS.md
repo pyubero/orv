@@ -95,3 +95,4 @@
 2026-12-30 — no level loosens approvals, new dependencies, costs, scope or taking over issues, and the owner's own instructions win over it — being proactive is about finishing work, not about deciding more
 2026-12-30 — the level is an entry in the log, `project.edited` — exports carry it and the history shows who changed it; accepted limit: v0.1.1 and older can't open a project once its level was changed, though one chosen in `orv init` is fine
 2026-12-30 — no Claude Code hook that keeps a session going until its issues are closed — orv would have to edit the user's `settings.json`; come back to it if the instructions aren't enough
+2026-12-30 — in the dashboard, the level is a small menu beside the "Overview" heading, with the same option cards as the answer form — it is rarely changed, so it takes no room from the questions, and each level is explained before one is picked

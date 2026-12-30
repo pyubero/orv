@@ -297,6 +297,10 @@ func routes() http.Handler {
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
 	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /milestones/{action}", "milestones", milestonesPage, milestoneFromForm)
+	act("POST /proactive", "overview", overviewPage, func(who string, r *http.Request) (string, error) {
+		_, err := setProactive(who, formValue(r.PostForm, "level"))
+		return "/", err
+	})
 	// The address of a refused form, if it is reloaded.
 	mux.HandleFunc("GET /issues/{id}/{action}", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/issues/"+url.PathEscape(r.PathValue("id")), http.StatusSeeOther)
@@ -305,6 +309,7 @@ func routes() http.Handler {
 		http.Redirect(w, r, "/questions/"+url.PathEscape(r.PathValue("id")), http.StatusSeeOther)
 	})
 	mux.Handle("GET /milestones/{action}", http.RedirectHandler("/milestones", http.StatusSeeOther))
+	mux.Handle("GET /proactive", http.RedirectHandler("/", http.StatusSeeOther))
 	handle("GET /questions", "questions", questionsPage)
 	handle("GET /questions/{id}", "question", questionPage)
 	handle("GET /milestones", "milestones", milestonesPage)
@@ -420,6 +425,8 @@ func fieldChanges(e Event) (what string, details []string) {
 }
 
 func (p page) Themes() []string { return themes }
+
+func (p page) Levels() []level { return levels }
 
 func (p page) Waiting() int { return len(p.State.unanswered()) }
 

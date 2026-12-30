@@ -20,7 +20,7 @@ at() {
 	time=$(date -u -d "@$(date -d "$1" +%s)" +%Y-%m-%dT%H:%M:%SZ)
 	[ ! -e .orv/log.jsonl ] || before=$(wc -l <.orv/log.jsonl)
 	shift 2
-	ORV_AGENT=$who orv "$@" >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
+	ORV_AGENT=$who orv "$@" </dev/null >"$tmp/said" 2>&1 || { cat "$tmp/said" >&2; exit 1; }
 	sed -i "$((before + 1)),\$s/\"time\":\"[^\"]*\"/\"time\":\"$time\"/" .orv/log.jsonl
 }
 commit() {

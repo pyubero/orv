@@ -242,6 +242,26 @@ func TestWithdrawForm(t *testing.T) {
 	}
 }
 
+func TestProactiveForm(t *testing.T) {
+	p := newProject(t)
+	address := p.serve()
+	shows := func(level string) {
+		t.Helper()
+		_, _, body := fetch(t, "GET", address+"/", "")
+		if !strings.Contains(body, "Proactiveness of agents: "+level+"<") || strings.Count(body, " checked>") != 1 || !strings.Contains(body, `value="`+level+`" checked>`) {
+			t.Errorf("the overview doesn't show %s:\n%s", level, body)
+		}
+	}
+	shows("medium")
+	p.saves(address, "/proactive", "/", form("level", "high"))
+	shows("high")
+	if out := p.ok("a", "log"); !strings.Contains(out, ownerName()+"  set the proactiveness of agents to high\n") {
+		t.Errorf("log: %s", out)
+	}
+	p.rejects(address, "/proactive", "unknown level", form("level", "max"))
+	p.rejects(address, "/proactive", "unknown level", form())
+}
+
 func TestOtherWebsitesCantSubmit(t *testing.T) {
 	p := newProject(t)
 	address := p.serve()

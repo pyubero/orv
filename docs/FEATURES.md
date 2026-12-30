@@ -6,7 +6,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 
 - `orv init` sets orv up in a folder, with or without Git.
 - `orv integrate` tells agents about orv: a note and three skills for Claude Code, or a note in `AGENTS.md` for other agents. It only adds, and never changes what is there.
-- `orv proactive` shows or sets how much agents do without being asked: low, medium or high. `orv init` asks for it too.
+- `orv proactive` shows or sets how much agents do without being asked: low, medium or high. `orv init` asks for it too, and the dashboard's overview can change it.
 - `orv version` shows which version you have.
 - One program with nothing else to install, for Linux on regular PCs and ARM. The ARM build hasn't been run yet.
 

@@ -279,6 +279,9 @@ button:hover, .button:hover { border-color: var(--accent); }
 .primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .primary:hover { filter: brightness(1.1); }
 .heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+.level { position: relative; margin-top: 0.4rem; }
+.level summary { color: var(--quiet); }
+.level form { position: absolute; right: 0; z-index: 1; width: min(24rem, 100vw - 2rem); margin-top: 0.5rem; }
 .pager { display: flex; gap: 1.5rem; margin-top: 1rem; }
 
 .hidden, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -16,8 +16,10 @@ var agentFiles embed.FS
 
 const noteMark = "<!-- orv:start -->"
 
+type level struct{ Name, Means string }
+
 // levels say how much agents do without being asked, from least to most.
-var levels = []struct{ Name, Means string }{
+var levels = []level{
 	{"low", "agents do the issues you ask for, then stop"},
 	{"medium", "agents then go on with the other issues that are ready"},
 	{"high", "agents also settle small unclear points themselves, and work on while a question waits"},

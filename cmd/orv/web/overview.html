@@ -1,4 +1,12 @@
-{{define "main"}}<h1>Overview</h1>
+{{define "main"}}<div class="heading"><h1>Overview</h1>
+<details class="level"><summary>Proactiveness of agents: {{.State.Proactive}}</summary>
+<form class="panel" method="post" action="/proactive">
+<fieldset><legend>How proactive should agents be?</legend>
+{{range .Levels}}<label class="choice"><input type="radio" name="level" value="{{.Name}}"{{if eq .Name $.State.Proactive}} checked{{end}}>
+<span>{{.Name}}<span class="meta">{{.Means}}</span></span></label>
+{{end}}</fieldset>
+{{template "save" (.With "Save")}}
+</form></details></div>
 {{with .Data}}
 <ul class="panel stats">
 <li><a href="/issues?status=closed"><strong>{{.Closed}} of {{len $.State.Issues}}</strong> issues closed</a></li>
