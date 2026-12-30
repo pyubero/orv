@@ -1,9 +1,10 @@
 ## Now
-- Working on: orv-17, the v0.1.1 release, with the Graph page and the fix for the answer form. It is built from the tag `v0.1.1`, and only publishing is left, which is the user's to do. The README's new opening, which compares orv to Git, came after the tag and stays out of v0.1.1 (user's choice), so don't move the tag or rebuild `dist/`
-- Next step (user), in this order: `git push origin master v0.1.1` (on 2026-12-30 GitHub had `master` up to c507b1a, but not the tag), then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one
+- Working on: orv-18, a level of proactiveness (low, medium, high) that the owner chooses, and orv-19, a dashboard that opens by itself. Both are for the release after v0.1.1. Done: the setting, in `orv init` and `orv proactive`; no instructions follow it yet
+- Next step: show the level on the dashboard's overview, with a menu and a button to change it (`web/overview.html`, `forms.go`; `setProactive` in `actions.go` does the saving). Then orv-19: `orv view --background` and `--stop`, one server per project. Then `orv guide` with one text per level and a reminder in `orv close`, the note and skills, the README, and a trial with real Claude Code sessions (agreed by the user)
+- For the user, to finish orv-17 (v0.1.1): `git push origin v0.1.1` and nothing more, because GitHub already has `master` up to 959b503 and later commits describe commands that v0.1.1 lacks. Then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release. Don't move the tag or rebuild `dist/`
 - After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
-- For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview (taken again on 2026-12-30, now with Graph in the left panel), and add topics
-- Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
+- For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
+- Undecided: whether the browser opens only when the dashboard's server starts (recommended) or in every session; a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
 - Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones

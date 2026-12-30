@@ -46,6 +46,7 @@ const usage = `Usage:
 
   orv guide         Show agents how to work with orv
   orv integrate     Tell agents about orv in CLAUDE.md or AGENTS.md
+  orv proactive     Show or set how much agents do without being asked
   orv version       Show which version this is
 
 Add -h to a command to see its flags. Commands that show something accept --json. Agents should set ORV_AGENT to their name.`
@@ -58,7 +59,7 @@ var commands = map[string]func([]string) error{
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
 	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
 	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
-	"version": cmdVersion, "guide": cmdGuide, "integrate": cmdIntegrate,
+	"version": cmdVersion, "guide": cmdGuide, "integrate": cmdIntegrate, "proactive": cmdProactive,
 }
 
 func main() {
@@ -139,12 +140,13 @@ func cmdInit(args []string) error {
 	if err != nil {
 		return err
 	}
-	name := filepath.Base(dir)
+	name, level := filepath.Base(dir), ""
+	in, asking := bufio.NewReader(os.Stdin), isTerminal(os.Stdin)
 	if len(args) == 1 {
 		name = args[0]
-	} else if isTerminal(os.Stdin) {
+	} else if asking {
 		fmt.Printf("Project name [%s]: ", name)
-		answer, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		answer, err := in.ReadString('\n')
 		if err != nil {
 			return fmt.Errorf("no project name read: %w", err)
 		}
@@ -155,11 +157,16 @@ func cmdInit(args []string) error {
 	if name, err = oneLine("project name", name); err != nil {
 		return err
 	}
+	if asking {
+		if level, err = askLevel(in); err != nil {
+			return err
+		}
+	}
 	who, err := oneLine("name in ORV_AGENT", actor())
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(nameData{Name: name})
+	data, err := json.Marshal(projectData{Name: name, Proactive: level})
 	if err != nil {
 		return err
 	}

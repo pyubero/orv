@@ -76,9 +76,15 @@ type nameData struct {
 	Tag  string `json:"tag,omitempty"`
 }
 
+type projectData struct {
+	Name      string `json:"name,omitempty"`
+	Proactive string `json:"proactive,omitempty"`
+}
+
 // State is the project as it stands after all events in the log.
 type State struct {
 	Name       string
+	Proactive  string   // one of levels
 	Issues     []*Issue // in number order: Issues[0] is orv-1
 	Milestones []*Milestone
 	Questions  []*Question // in number order
@@ -119,14 +125,16 @@ func (st *State) apply(e Event) error {
 	st.Events = append(st.Events, e)
 	kind, action, _ := strings.Cut(e.Type, ".")
 	switch kind {
-	case "project", "milestone":
-		var d nameData
+	case "project":
+		var d projectData
 		if err := json.Unmarshal(e.Data, &d); err != nil {
 			return err
 		}
-		if e.Type == "project.created" {
-			st.Name = d.Name
-			return nil
+		return st.applyProject(e.Type, action, d)
+	case "milestone":
+		var d nameData
+		if err := json.Unmarshal(e.Data, &d); err != nil {
+			return err
 		}
 		return st.applyMilestone(e.Type, action, d)
 	case "issue":
@@ -143,6 +151,24 @@ func (st *State) apply(e Event) error {
 
 func unknownEvent(kind string) error {
 	return fmt.Errorf("unknown entry %q; it may come from a newer version of orv", kind)
+}
+
+func (st *State) applyProject(kind, action string, d projectData) error {
+	switch action {
+	case "created":
+		st.Name = d.Name
+		if d.Proactive == "" { // set up without a terminal, or before there were levels
+			d.Proactive = defaultLevel
+		}
+	case "edited":
+	default:
+		return unknownEvent(kind)
+	}
+	if !isLevel(d.Proactive) {
+		return fmt.Errorf("unknown level %q; use low, medium or high", d.Proactive)
+	}
+	st.Proactive = d.Proactive
+	return nil
 }
 
 func (st *State) applyMilestone(kind, action string, d nameData) error {

@@ -122,6 +122,15 @@ func withdrawQuestion(who string, id QID, text string) (st *State, before []ID, 
 	return st, before, err
 }
 
+func setProactive(who, level string) (*State, error) {
+	return change(who, "project.edited", func(st *State, _ string) (any, error) {
+		if st.Proactive == level {
+			return nil, errNoChange
+		}
+		return projectData{Proactive: level}, nil
+	})
+}
+
 // changeMilestone takes created, closed or reopened as its action.
 func changeMilestone(who, action, name, tag string) error {
 	name, err := oneLine("milestone", name)

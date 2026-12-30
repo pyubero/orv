@@ -853,7 +853,19 @@ func headline(e Event) (what, note string) {
 		json.Unmarshal(e.Data, &w) // already read once by rebuild
 		return "withdrew " + w.ID.String(), w.Note
 	}
-	if kind != "issue" {
+	switch kind {
+	case "project":
+		var d projectData
+		json.Unmarshal(e.Data, &d) // already read once by rebuild
+		if action == "edited" {
+			return "set the proactiveness of agents to " + d.Proactive, ""
+		}
+		what += "project " + d.Name
+		if d.Proactive != "" {
+			what += ", with " + d.Proactive + " proactiveness"
+		}
+		return what, ""
+	case "milestone":
 		var d nameData
 		json.Unmarshal(e.Data, &d) // already read once by rebuild
 		return what + kind + " " + d.Name, ""

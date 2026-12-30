@@ -248,6 +248,7 @@ orv import          Load a project from a file
 
 orv guide           Show agents how to work with orv
 orv integrate       Tell agents about orv in CLAUDE.md or AGENTS.md
+orv proactive       Show or set how much agents do without being asked
 orv version         Show which version this is
 ```
 

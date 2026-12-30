@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -93,5 +94,47 @@ func TestAgentTextsMatchCommands(t *testing.T) {
 	})
 	if err != nil || count < 20 {
 		t.Errorf("only %d commands found in the texts (%v)", count, err)
+	}
+}
+
+func TestProactive(t *testing.T) {
+	p := newProject(t)
+	level := func(p project) string {
+		return regexp.MustCompile(`(?m)^\* (\w+)`).FindStringSubmatch(p.ok("o", "proactive"))[1]
+	}
+	if got := level(p); got != "medium" { // as in a log from before there were levels
+		t.Errorf("without a choice: %s", got)
+	}
+	p.ok("o", "proactive", "high")
+	if out := p.ok("o", "log"); level(p) != "high" || !strings.Contains(out, "o  set the proactiveness of agents to high\n") {
+		t.Errorf("after a change: %s", out)
+	}
+	p.want("{\n  \"name\": \"Demo\",\n  \"proactive\": \"high\"\n}\n", "o", "proactive", "--json")
+	p.refused(`unknown level "max"; use low, medium or high`, "o", "proactive", "max")
+	p.refused("usage", "o", "proactive", "low", "high")
+
+	entries := strings.Count(p.ok("o", "log"), "\n")
+	p.ok("o", "proactive", "high")
+	if got := strings.Count(p.ok("o", "log"), "\n"); got != entries {
+		t.Error("setting the same level again was logged")
+	}
+
+	file := filepath.Join(t.TempDir(), "export")
+	p.ok("o", "export", file)
+	other := project{t, t.TempDir()}
+	other.ok("o", "import", file)
+	if got := level(other); got != "high" {
+		t.Errorf("after import: %s", got)
+	}
+}
+
+func TestAskLevel(t *testing.T) {
+	for typed, want := range map[string]string{
+		"\n": "medium", " High \n": "high", "max\n\x1b[A\nlow\nhigh\n": "low", "": "", "max\n": "",
+	} {
+		got, err := askLevel(bufio.NewReader(strings.NewReader(typed)))
+		if got != want || (err == nil) != (want != "") {
+			t.Errorf("typed %q: got %q, %v", typed, got, err)
+		}
 	}
 }

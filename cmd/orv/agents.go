@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"embed"
 	"errors"
 	"fmt"
@@ -14,6 +15,85 @@ import (
 var agentFiles embed.FS
 
 const noteMark = "<!-- orv:start -->"
+
+// levels say how much agents do without being asked, from least to most.
+var levels = []struct{ Name, Means string }{
+	{"low", "agents do the issues you ask for, then stop"},
+	{"medium", "agents then go on with the other issues that are ready"},
+	{"high", "agents also settle small unclear points themselves, and work on while a question waits"},
+}
+
+const defaultLevel = "medium"
+
+func isLevel(name string) bool {
+	for _, l := range levels {
+		if l.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+func sayLevels(current string) {
+	for _, l := range levels {
+		mark := " "
+		if l.Name == current {
+			mark = "*"
+		}
+		say("%s %-6s  %s\n", mark, l.Name, l.Means)
+	}
+}
+
+// askLevel asks until it gets a level. Just pressing Enter picks the default.
+func askLevel(in *bufio.Reader) (string, error) {
+	say("\nHow proactive should agents be? You can change it later with `orv proactive`.\n")
+	sayLevels(defaultLevel)
+	for {
+		fmt.Printf("Level [%s]: ", defaultLevel)
+		answer, err := in.ReadString('\n')
+		if err != nil {
+			return "", fmt.Errorf("no level read: %w", err)
+		}
+		answer = strings.ToLower(strings.TrimSpace(answer))
+		if answer == "" {
+			return defaultLevel, nil
+		}
+		if isLevel(answer) {
+			return answer, nil
+		}
+		say("Type low, medium or high.\n")
+	}
+}
+
+func cmdProactive(args []string) error {
+	const synopsis = "proactive [--json]\n       orv proactive low|medium|high"
+	fs := newFlags("proactive")
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		asJSON := jsonFlag(fs)
+		if _, err := parse(fs, args, synopsis, 0); err != nil {
+			return err
+		}
+		st, err := load()
+		if err != nil {
+			return err
+		}
+		if *asJSON {
+			return sayJSON(projectData{Name: st.Name, Proactive: st.Proactive})
+		}
+		sayLevels(st.Proactive)
+		return nil
+	}
+	pos, err := parse(fs, args, synopsis, 1)
+	if err != nil {
+		return err
+	}
+	st, err := setProactive(actor(), pos[0])
+	if err != nil {
+		return err
+	}
+	sayLevels(st.Proactive)
+	return nil
+}
 
 func agentText(name string) string {
 	data, err := agentFiles.ReadFile("agent/" + name)
