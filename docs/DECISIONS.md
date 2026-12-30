@@ -80,3 +80,4 @@
 2026-12-30 — the README opens with pictures of an invented project, taken by `docs/pictures.sh` — people see what orv does before they read about it, and anyone can take the pictures again when the dashboard changes; accepted limit: the README inside a download shows only their descriptions
 2026-12-30 — `docs/FEATURES.md` lists every feature in one line, and the README only the highlights (user's choice) — `TestCommandListsAgree` fails if a command is missing; a feature that isn't a command has to be added by hand
 2026-12-30 — no badges, quotes or user numbers in the README — there is nothing true to show yet
+2026-12-30 — `release.sh` builds from any commit, tagged or not (user's choice) — so `dist/` can be built at any time; without a tag the version is the one Go makes from the commit, like v0.1.1-0.20261230001520-f5fdd8855db8, and the script still checks that the build matches it
