@@ -1,6 +1,7 @@
 ## Now
-- Working on: nothing; every issue up to orv-16 is closed. The fix for the dashboard's answer form (orv-16) waits for the user to push
-- Next step: the user decides on a v0.1.1, as the published v0.1.0 has the bug that orv-16 fixes; `release.sh` builds it
+- Working on: orv-17, the v0.1.1 release, with the Graph page and the fix for the answer form. It is built from the tag `v0.1.1`, and only publishing is left, which is the user's to do
+- Next step (user), in this order: `git push origin master v0.1.1`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one
+- After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview (taken again on 2026-12-30, now with Graph in the left panel), and add topics
 - Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
 - Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
