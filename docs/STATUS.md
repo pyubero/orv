@@ -1,11 +1,11 @@
 ## Now
-- Working on: orv-18, a level of proactiveness (low, medium, high) that the owner chooses, and orv-19, a dashboard that opens by itself. Both are for the release after v0.1.1. Done: the setting, in `orv init`, `orv proactive` and the dashboard's overview; no instructions follow it yet
-- Next step: orv-19, in `cmdView` in `web.go`: `orv view --background` and `--stop`, one server per project. Then `orv guide` with one text per level and a reminder in `orv close`, the note and skills, the README and its pictures (`docs/pictures.sh`), and a trial with real Claude Code sessions (agreed by the user)
+- Working on: nothing. orv-18 (levels of proactiveness) and orv-19 (a dashboard that opens by itself) are finished and committed, but not pushed or released. The installed orv is still v0.1.1
+- Next step: once v0.1.1 is published, decide with the user on a release with both, for example v0.2.0. Its notes must say that v0.1.1 and older can't open a project once its level was changed
 - For the user, to finish orv-17 (v0.1.1): `git push origin v0.1.1` and nothing more, because GitHub already has `master` up to 959b503 and later commits describe commands that v0.1.1 lacks. Then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release. Don't move the tag or rebuild `dist/`
 - After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
-- Undecided: whether the browser opens only when the dashboard's server starts (recommended) or in every session; a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
-- Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
+- Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
+- Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the background dashboard was tried with a stand-in for the browser, not a real one; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
@@ -22,3 +22,4 @@
 2026-12-30 — 0.1 is published, and the README's install steps work from the real links — v0.1.0
 2026-12-30 — the dashboard draws issues, questions and milestones as a graph, with what still blocks an issue in red — 39357a4
 2026-12-30 — the README shows orv in three pictures, and `docs/FEATURES.md` lists every feature — 64ec325
+2026-12-30 — agents close their issues and go on as far as a level the owner chooses, and open the dashboard by themselves; tried with six real Claude Code sessions — 384dedf
