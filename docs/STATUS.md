@@ -1,6 +1,6 @@
 ## Now
-- Working on: orv-17, the v0.1.1 release, with the Graph page and the fix for the answer form. It is built from the tag `v0.1.1`, and only publishing is left, which is the user's to do
-- Next step (user), in this order: `git push origin master v0.1.1`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one
+- Working on: orv-17, the v0.1.1 release, with the Graph page and the fix for the answer form. It is built from the tag `v0.1.1`, and only publishing is left, which is the user's to do. The README's new opening, which compares orv to Git, came after the tag and stays out of v0.1.1 (user's choice), so don't move the tag or rebuild `dist/`
+- Next step (user), in this order: `git push origin master v0.1.1` (on 2026-12-30 GitHub had `master` up to c507b1a, but not the tag), then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one
 - After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview (taken again on 2026-12-30, now with Graph in the left panel), and add topics
 - Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README

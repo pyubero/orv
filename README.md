@@ -4,6 +4,8 @@
 
 Agents do the work. orv keeps track of the issues, records what happened, and brings you the questions that need a person. You decide.
 
+If you know Git, orv will feel familiar: run `orv init` in a project, and it keeps that project's issues, decisions and history in a `.orv/` folder, much as Git uses `.git/`. It's also a great companion to Git: Git records what changed in the code; orv records what's left to do, who's on it, and what you decided.
+
 ![orv: local-first supervision for projects built by AI agents. Beside it, the dashboard of a project called recipe-box, where two questions wait for the owner above the issues in progress](docs/images/social.png)
 
 *A sample project. Two agents can't go on until you decide, so their questions come first.*
@@ -11,8 +13,6 @@ Agents do the work. orv keeps track of the issues, records what happened, and br
 > **Status: early.** orv works and is used to build itself, but few people have tried it. It runs on Linux. The ARM build hasn't been run yet, only built.
 
 ## How it works
-
-Git records what changed in the code; orv records what's left to do, who's on it, and what you decided.
 
 **1. Agents pick up issues.** Each one claims the next issue that is ready, so two of them don't start the same one. An issue that waits for another one, or for your answer, shows as blocked: in the graph, a red arrow leads to it from whatever holds it up.
 
