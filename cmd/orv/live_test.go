@@ -217,4 +217,17 @@ func TestOpenPageUpdates(t *testing.T) {
 	clear()
 	p.ok("a", "note", "1", "sixth change")
 	eventually(t, "the theme of another tab", func() bool { return b.shows("sixth change") && b.eval(theme) == `"LightLight"` })
+
+	// The graph stays where it was scrolled to.
+	for id := range 7 {
+		p.ok("o", "new", "Later work", "--after", fmt.Sprint(id+1))
+	}
+	b.call("WebDriver:Navigate", map[string]any{"url": server.URL + "/graph"})
+	const scrolled = "document.querySelector('.graph').scrollLeft"
+	b.eval(scrolled + " = 321")
+	p.ok("o", "new", "Drawn later")
+	eventually(t, "the new card", func() bool { return b.shows("Drawn later") })
+	if got := b.eval(scrolled); got != "321" {
+		t.Errorf("after an update the graph is scrolled to %s, want 321", got)
+	}
 }

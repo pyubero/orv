@@ -29,7 +29,7 @@ var webFiles embed.FS
 
 var pages = func() map[string]*template.Template {
 	out := map[string]*template.Template{}
-	for _, name := range []string{"overview", "issues", "board", "issue", "questions", "question", "edit", "milestones", "activity", "error"} {
+	for _, name := range []string{"overview", "issues", "board", "graph", "issue", "questions", "question", "edit", "milestones", "activity", "error"} {
 		out[name] = template.Must(template.ParseFS(webFiles, "web/layout.html", "web/"+name+".html"))
 	}
 	return out
@@ -279,6 +279,7 @@ func routes() http.Handler {
 	handle("GET /{$}", "overview", overviewPage)
 	handle("GET /issues", "issues", issuesPage)
 	handle("GET /board", "board", boardPage)
+	handle("GET /graph", "graph", graphPage)
 	handle("GET /issues/{id}", "issue", issuePage)
 	handle("GET /issues/new", "edit", newIssuePage)
 	handle("GET /issues/{id}/edit", "edit", editPage)

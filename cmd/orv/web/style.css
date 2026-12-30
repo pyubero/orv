@@ -203,6 +203,34 @@ ul, ol { padding: 0; list-style: none; }
 .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .card .tags:not(:empty) { margin-top: 0.4rem; }
 
+.content:has(.graph) { max-width: none; }
+.graph { margin-top: 1rem; overflow-x: auto; scrollbar-color: var(--field) var(--side); }
+.graph svg { display: block; min-width: 100%; }
+.band { fill: var(--side); rx: 0.6rem; }
+.arrow { fill: none; stroke: var(--field); stroke-width: 1.5; }
+.arrow.part { stroke-dasharray: 7 4; }
+.arrow.about { stroke-dasharray: 2 4; }
+.arrow.blocks { stroke: var(--blocked); stroke-width: 3; }
+.head { fill: var(--field); }
+.head.blocks { fill: var(--blocked); }
+.milestone { padding-top: 0.75rem; }
+.node { display: flex; flex-direction: column; gap: 0.2rem; height: 100%; padding: 0.55rem 0.7rem; overflow: hidden; border: 1px solid; border-left-width: 4px; border-radius: 0.5rem; font-size: 0.875rem; line-height: 1.35; text-decoration: none; }
+.node:hover .name { text-decoration: underline; }
+.node:focus-visible { outline-offset: -3px; }
+.node .top { display: flex; align-items: center; gap: 0.25rem; }
+.node .id { margin-right: auto; }
+.node .badge { padding-inline: 0.4rem; font-size: 0.7rem; }
+.node .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--text); }
+.node .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; }
+.node.closed { border-color: var(--line); background: none; }
+.node.closed .name { color: var(--quiet); }
+.node.asking { background: var(--accent-tint); color: var(--accent); }
+.node[href^="/questions"] { border-left-width: 1px; border-radius: 1.4rem; padding-inline: 1rem; }
+.key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1rem; color: var(--quiet); font-size: 0.85rem; }
+.key svg { margin-right: 0.25rem; vertical-align: middle; }
+.filter .tick { display: flex; align-items: center; gap: 0.4rem; height: 2.25rem; }
+.tick input { accent-color: var(--accent); }
+
 .milestones li { padding: 0.7rem 0; border-top: 1px solid var(--line); }
 .milestones .title { margin-right: 0.5rem; }
 .milestones li { position: relative; }
@@ -260,6 +288,8 @@ button:hover, .button:hover { border-color: var(--accent); }
 [data-theme="Ink"] :is(.panel, .card, .choice, .notice, .problem, .badge, .label, .skip, button, .button, input:not([type]), textarea, select, nav a) { border-radius: 2px; }
 [data-theme="Ink"] .badge { border: 1px solid; }
 [data-theme="Ink"] :is(.recommended, .choice :checked + span .badge) { background: var(--accent); color: var(--on-accent); }
+[data-theme="Ink"] .node[href^="/issues"] { border-radius: 2px; }
+[data-theme="Ink"] .band { rx: 2px; }
 [data-theme="Ink"] .column { padding-inline: 0; background: none; }
 [data-theme="Ink"] progress { height: 3px; border-radius: 0; }
 [data-theme="Ember"] h1 { font-family: ui-serif, Georgia, serif; font-size: 1.65rem; font-weight: 600; }

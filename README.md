@@ -209,7 +209,7 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page. The overview puts your open questions first, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. A graph draws every issue, question and milestone, with thick red arrows from whatever still blocks an issue; tick boxes hide what you don't need. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
 
 The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 

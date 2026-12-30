@@ -31,10 +31,12 @@ async function refresh(version) {
   }
   const focused = document.activeElement.getAttribute("href");
   const open = [...document.querySelectorAll("main details")].map((details) => details.open);
+  const scrolled = main.querySelector(".graph")?.scrollLeft;
   document.title = fresh.title;
   document.querySelector("nav").replaceWith(fresh.querySelector("nav"));
   document.documentElement.dataset.theme = document.getElementById("theme").value = fresh.documentElement.dataset.theme;
   main.replaceWith(fresh.querySelector("main"));
+  document.querySelector(".graph")?.scrollTo(scrolled, 0);
   document.querySelectorAll("main details").forEach((details, i) => { details.open ||= open[i] ?? false; });
   if (focused) document.querySelector(`a[href="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   notice.hidden = true;

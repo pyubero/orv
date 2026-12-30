@@ -108,7 +108,7 @@ func fetch(t *testing.T, method, url, host string) (int, http.Header, string) {
 
 var allPages = []string{
 	"/", "/issues", "/issues?status=all", "/issues/orv-1", "/issues/orv-2", "/questions",
-	"/questions/q-1", "/questions/q-2", "/questions/q-3", "/milestones", "/activity", "/issues/new", "/issues/orv-1/edit", "/board",
+	"/questions/q-1", "/questions/q-2", "/questions/q-3", "/milestones", "/activity", "/issues/new", "/issues/orv-1/edit", "/board", "/graph",
 }
 
 func TestPages(t *testing.T) {
@@ -123,6 +123,7 @@ func TestPages(t *testing.T) {
 		"/":                     {"1 question needs you", "Which database", "<strong>0 of 2</strong> issues closed", "v0.1", `<span class="quiet">orv -</span> Demo</a>`},
 		"/issues":               {"Store accounts", "blocked by q-1", "blocked by orv-1"},
 		"/board":                {"Open <span class=\"count\">2</span>", "blocked by q-1", "None"},
+		"/graph":                {"Store accounts", "blocked by q-1", "Answered", "0 of 1 closed", "No milestone"},
 		"/issues?label=backend": {"Store accounts"},
 		"/issues?status=closed": {"No issues match"},
 		"/issues/orv-1":         {`Blocks <a href="/issues/orv-2">orv-2</a>, not orv-77`, "Which database", "History"},
@@ -304,6 +305,9 @@ func TestThemeColours(t *testing.T) {
 		for _, behind := range []string{"page", "side", "panel", "accent-tint"} {
 			pairs = append(pairs, [2]string{text, behind})
 		}
+	}
+	for _, tint := range []string{"ready-tint", "active-tint", "blocked-tint"} { // cards in the graph
+		pairs = append(pairs, [2]string{"text", tint}, [2]string{"quiet", tint})
 	}
 	for _, used := range regexp.MustCompile(`var\(--([\w-]+)\)`).FindAllStringSubmatch(string(css), -1) {
 		for _, theme := range themes {

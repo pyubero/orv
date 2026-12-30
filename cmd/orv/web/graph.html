@@ -1,0 +1,27 @@
+{{define "main"}}<h1>Graph</h1>
+{{with .Data}}<form class="filter" action="/graph" autocomplete="off">
+<input type="hidden" name="show" value="">
+{{range .Parts}}<label class="tick"><input type="checkbox" name="show" value="{{.Name}}"{{if call $.Data.Shows .Name}} checked{{end}}> {{.Label}}</label>
+{{end}}<button>Show</button>
+</form>
+{{if or $.State.Issues $.State.Questions $.State.Milestones}}<ul class="key">
+<li><svg width="44" height="10" aria-hidden="true"><defs>
+<marker id="head" viewBox="0 0 9 8" markerWidth="9" markerHeight="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path class="head" d="M0 0 9 4 0 8z"/></marker>
+<marker id="block" viewBox="0 0 9 12" markerWidth="9" markerHeight="12" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path class="head blocks" d="M0 0 9 6 0 12z"/></marker>
+</defs><path class="arrow blocks" marker-end="url(#block)" d="M0 5H35"/></svg> Blocks</li>
+<li><svg width="44" height="10" aria-hidden="true"><path class="arrow" marker-end="url(#head)" d="M0 5H35"/></svg> Finished, blocks no longer</li>
+<li><svg width="44" height="10" aria-hidden="true"><path class="arrow part" marker-end="url(#head)" d="M0 5H35"/></svg> Dashed: is part of</li>
+<li><svg width="44" height="10" aria-hidden="true"><path class="arrow about" marker-end="url(#head)" d="M0 5H35"/></svg> Dotted: question that doesn't block</li>
+</ul>
+<div class="graph" role="region" aria-label="Graph" tabindex="0">
+<svg width="{{.Width}}" height="{{.Height}}">
+{{range .Bands}}<rect class="band" y="{{.Y}}" width="100%" height="{{.Height}}"/>
+{{end}}<g aria-hidden="true">
+{{range .Arrows}}<path class="arrow {{.Kind}}{{if .Blocks}} blocks{{end}}" marker-end="url(#{{if .Blocks}}block{{else}}head{{end}})" d="{{.Path}}"/>
+{{end}}</g>
+{{range .Bands}}{{if gt (len $.Data.Bands) 1}}<foreignObject x="16" y="{{.Y}}" width="456" height="60"><div class="milestone">{{with .Milestone}}{{template "milestone" ($.With .)}}{{else}}<p class="quiet">No milestone</p>{{end}}</div></foreignObject>
+{{end}}{{range .Cards}}<foreignObject x="{{.X}}" y="{{.Y}}" width="{{.Width}}" height="{{.Height}}"><a class="node {{.Style}}" href="{{.Href}}" title="{{.Title}}{{range .Details}} · {{.}}{{end}}"><span class="top"><span class="id">{{.Name}}</span> {{template "badges" .Badges}}</span>
+<span class="name">{{.Title}}</span>{{range .Details}} <span class="meta">{{.}}</span>{{end}}</a></foreignObject>
+{{end}}{{end}}</svg>
+</div>{{else}}<p class="quiet">Nothing to show yet.</p>{{end}}
+{{end}}{{end}}

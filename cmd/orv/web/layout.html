@@ -17,6 +17,7 @@
 <a href="/"{{if eq .Section "overview"}} aria-current="page"{{end}}>Overview</a>
 <a href="/questions"{{if eq .Section "questions"}} aria-current="page"{{end}}>Questions{{with .Waiting}} <span class="count">{{.}}<span class="hidden"> waiting</span></span>{{end}}</a>
 <a href="/board"{{if eq .Section "board"}} aria-current="page"{{end}}>Board</a>
+<a href="/graph"{{if eq .Section "graph"}} aria-current="page"{{end}}>Graph</a>
 <a href="/issues"{{if eq .Section "issues"}} aria-current="page"{{end}}>Issues</a>
 <a href="/milestones"{{if eq .Section "milestones"}} aria-current="page"{{end}}>Milestones</a>
 <a href="/activity"{{if eq .Section "activity"}} aria-current="page"{{end}}>Activity</a>
