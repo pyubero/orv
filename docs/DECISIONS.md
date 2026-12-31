@@ -114,3 +114,4 @@
 2026-12-31 — v0.1.1 is never published (user's choice) — v0.2.0 includes all of it; its tag stays on this computer only
 2026-12-31 — the ARM build is released without having been run, and testing it isn't pending work any more (user's choice) — the README and `docs/FEATURES.md` keep saying that it hasn't been run
 2026-12-31 — `CHANGELOG.md` says what changed in each version (user's choice) — `release.sh` refuses to build a tagged version that has no section in it, so it can't fall behind
+2026-12-31 — the published v0.2.0 stays as it is (user's choice) — accepted limits: the program in its files calls itself v0.2.1-0.20261231134255-927a4ba7624f, as they were built from an untagged commit, and the release page has no notes; `go install` gives v0.2.0, and `CHANGELOG.md` has the changes

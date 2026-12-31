@@ -1,8 +1,7 @@
 ## Now
-- Working on: orv-21, the v0.2.0 release, with the levels, the background dashboard and `orv config`. It is built from the tag `v0.2.0`, whose message holds the release notes, and only publishing is left
-- Next step (user, as this computer has no GitHub login), in this order: `git push origin master v0.2.0`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one. Don't move the tag or rebuild `dist/`
-- After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-21
-- v0.1.1 is skipped: it stays an unpublished tag on this computer, so push tags by name and never with `--tags`
+- Working on: nothing. v0.2.0 is published, with the levels, the background dashboard and `orv config`; every issue is closed
+- Next step: none chosen; ask the user. Ideas are under "Undecided" below and "Maybe later" in `ROADMAP.md`
+- Tags: GitHub's `v0.2.0` is on 927a4ba, and the one on this computer on 34afb77, with the same code. Don't move or push either. `v0.1.1` is an unpublished tag on this computer, so push tags by name and never with `--tags`
 - The user's computer runs 0350e45, the same code as v0.2.0, in `~/.local/bin` and `~/tools/orv`; the note and skills in `~/Projects/zzwift/web`, the only other project with orv, match it
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
 - Undecided: a GitHub workflow that runs the tests; a short animation for the README
@@ -25,3 +24,4 @@
 2026-12-30 — the README shows orv in three pictures, and `docs/FEATURES.md` lists every feature — 64ec325
 2026-12-30 — agents close their issues and go on as far as a level the owner chooses, and open the dashboard by themselves; tried with six real Claude Code sessions — 384dedf
 2026-12-31 — `orv config` shows and changes a project's name, level and whether agents open the dashboard, and `orv init` asks the same — 583de6f
+2026-12-31 — v0.2.0 is published, and the README's install steps and `go install` work from the real links — v0.2.0
