@@ -111,5 +111,6 @@
 2026-12-31 — with the dashboard turned off, agents tell the user in the chat when a question is waiting — nothing else would show it; accepted limit: no desktop notices unless the owner runs `orv view`
 2026-12-31 — no theme in `orv config` — it belongs to each browser, not to the project
 2026-12-31 — v0.2.0 holds the levels, the background dashboard and `orv config` (user's choice) — its notes also list the changes of v0.1.1, which was tagged but not published, so people come to it from v0.1.0
+2026-12-31 — v0.1.1 is never published (user's choice) — v0.2.0 includes all of it; its tag stays on this computer only
 2026-12-31 — the ARM build is released without having been run, and testing it isn't pending work any more (user's choice) — the README and `docs/FEATURES.md` keep saying that it hasn't been run
 2026-12-31 — `CHANGELOG.md` says what changed in each version (user's choice) — `release.sh` refuses to build a tagged version that has no section in it, so it can't fall behind

@@ -1,8 +1,8 @@
 ## Now
 - Working on: orv-21, the v0.2.0 release, with the levels, the background dashboard and `orv config`. It is built from the tag `v0.2.0`, whose message holds the release notes, and only publishing is left
-- Next step, in this order: `git push origin master v0.2.0`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one. Don't move the tag or rebuild `dist/`
+- Next step (user, as this computer has no GitHub login), in this order: `git push origin master v0.2.0`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one. Don't move the tag or rebuild `dist/`
 - After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-21
-- For the user to decide: whether v0.1.1 (orv-17) is still published. It is only a tag on this computer, its files are in `dist/v0.1.1/`, and the notes of v0.2.0 list its changes. If it is, publish it before v0.2.0, so that v0.2.0 stays the latest
+- v0.1.1 is skipped: it stays an unpublished tag on this computer, so push tags by name and never with `--tags`
 - The user's computer runs 0350e45, the same code as v0.2.0, in `~/.local/bin` and `~/tools/orv`; the note and skills in `~/Projects/zzwift/web`, the only other project with orv, match it
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
 - Undecided: a GitHub workflow that runs the tests; a short animation for the README
