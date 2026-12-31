@@ -1,11 +1,11 @@
 ## Now
-- Working on: v0.3.0, planned in `ROADMAP.md` under "Version 0.3", with nothing built yet. v0.2.0 is published and every issue is closed
-- Next step: once the user agrees, create a v0.3 milestone in orv with an issue for each of the three steps, and start with step 1, "Go ahead, review later"; its command still needs a name
+- Working on: v0.3.0. Its three steps are built, tested and committed, but not pushed or released; `CHANGELOG.md` has its section
+- Next step: the user tries it, then releases: put the date in the v0.3.0 heading of `CHANGELOG.md`, commit, `orv milestone close v0.3 --tag v0.3.0`, and follow the top of `release.sh`
 - Tags: GitHub's `v0.2.0` is on 927a4ba, and the one on this computer on 34afb77, with the same code. Don't move or push either. `v0.1.1` is an unpublished tag on this computer, so push tags by name and never with `--tags`
-- The user's computer runs 0350e45, the same code as v0.2.0, in `~/.local/bin` and `~/tools/orv`; the note and skills in `~/Projects/zzwift/web`, the only other project with orv, match it
+- The user's computer still runs 0350e45, the same code as v0.2.0, so this project's own orv can't use `orv assume` or `orv rule` yet; it is in `~/.local/bin` and `~/tools/orv`; the note and skills in `~/Projects/zzwift/web`, the only other project with orv, match it
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
 - Undecided: a GitHub workflow that runs the tests; a short animation for the README
-- Blocked / unverified: the dashboard setting was tried with one Claude Code session each for on and off, both with Sonnet at medium; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the background dashboard was tried with a stand-in for the browser, not a real one; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
+- Blocked / unverified: `orv assume` was tried with one Claude Code session per level, and a rule with one, all with Sonnet at medium; no real agent has heard of a new rule while at work; the dashboard setting was tried with one Claude Code session each for on and off, both with Sonnet at medium; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the background dashboard was tried with a stand-in for the browser, not a real one; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
@@ -25,3 +25,6 @@
 2026-12-30 — agents close their issues and go on as far as a level the owner chooses, and open the dashboard by themselves; tried with six real Claude Code sessions — 384dedf
 2026-12-31 — `orv config` shows and changes a project's name, level and whether agents open the dashboard, and `orv init` asks the same — 583de6f
 2026-12-31 — v0.2.0 is published, and the README's install steps and `go install` work from the real links — v0.2.0
+2026-12-31 — agents at medium and high go ahead on choices that are easy to undo, and the owner keeps or changes them later; tried with three real Claude Code sessions — 531acaa
+2026-12-31 — changing an answer lists the finished issues and commits that may have relied on it, and one step creates an issue for checking them — eac95e2
+2026-12-31 — an answer can become a rule that `orv guide` shows to every agent; a real session followed one without asking — 43e9dcd
