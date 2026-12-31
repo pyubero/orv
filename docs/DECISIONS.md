@@ -110,3 +110,5 @@
 2026-12-31 — changing a setting doesn't run `orv integrate` again — the note only sends agents to `orv guide`, which reads the settings each time, and `orv integrate` never changes what is there; `orv config` does say so if the note is missing
 2026-12-31 — with the dashboard turned off, agents tell the user in the chat when a question is waiting — nothing else would show it; accepted limit: no desktop notices unless the owner runs `orv view`
 2026-12-31 — no theme in `orv config` — it belongs to each browser, not to the project
+2026-12-31 — v0.2.0 holds the levels, the background dashboard and `orv config` (user's choice) — its notes also list the changes of v0.1.1, which was tagged but not published, so people come to it from v0.1.0
+2026-12-31 — the ARM build is released without having been run, and testing it isn't pending work any more (user's choice) — the README and `docs/FEATURES.md` keep saying that it hasn't been run

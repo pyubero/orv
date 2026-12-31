@@ -1,11 +1,12 @@
 ## Now
-- Working on: nothing. orv-18 (levels), orv-19 (background dashboard) and orv-20 (`orv config`) are finished and committed, but not pushed or released. The user's computer runs them: 0350e45 is installed in `~/.local/bin` and `~/tools/orv` (v0.1.1 is kept there as `orv.v0.1.1`), and the note and skills in `~/Projects/zzwift/web`, the only other project with orv, are updated
-- Next step: once v0.1.1 is published, decide with the user on a release with all three, for example v0.2.0. Its notes must say that v0.1.1 and older can't open a project once its name, level or dashboard setting was changed
-- For the user, to finish orv-17 (v0.1.1): `git push origin v0.1.1` and nothing more, because GitHub already has `master` up to 959b503 and later commits describe commands that v0.1.1 lacks. Then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release. Don't move the tag or rebuild `dist/`
-- After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
+- Working on: orv-21, the v0.2.0 release, with the levels, the background dashboard and `orv config`. It is built from the tag `v0.2.0`, whose message holds the release notes, and only publishing is left
+- Next step, in this order: `git push origin master v0.2.0`, then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release because the README's links point to the latest full one. Don't move the tag or rebuild `dist/`
+- After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-21
+- For the user to decide: whether v0.1.1 (orv-17) is still published. It is only a tag on this computer, its files are in `dist/v0.1.1/`, and the notes of v0.2.0 list its changes. If it is, publish it before v0.2.0, so that v0.2.0 stays the latest
+- The user's computer runs 0350e45, the same code as v0.2.0, in `~/.local/bin` and `~/tools/orv`; the note and skills in `~/Projects/zzwift/web`, the only other project with orv, match it
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
-- Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
-- Blocked / unverified: the dashboard setting was tried with one Claude Code session each for on and off, both with Sonnet at medium; the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the background dashboard was tried with a stand-in for the browser, not a real one; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
+- Undecided: a GitHub workflow that runs the tests; a short animation for the README
+- Blocked / unverified: the dashboard setting was tried with one Claude Code session each for on and off, both with Sonnet at medium; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the background dashboard was tried with a stand-in for the browser, not a real one; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
