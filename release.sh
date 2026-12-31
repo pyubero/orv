@@ -1,13 +1,17 @@
 #!/bin/sh
 # Builds the files of a release into dist/, from any commit. It publishes nothing.
-# Steps for a release: commit, tag (git tag v0.1.0), run this, push the tag, upload dist/*.
+# Steps for a release: add the version to CHANGELOG.md, commit, tag (git tag v0.1.0), run this, push the tag, upload dist/*.
 set -eu
 cd "$(dirname "$0")"
 
 fail() { echo "release: $1" >&2; exit 1; }
 
 [ -z "$(git status --porcelain)" ] || fail "there are uncommitted changes"
-version=$(git describe --exact-match --tags --match 'v*' 2>/dev/null) || version=$(git rev-parse --short=12 HEAD)
+if version=$(git describe --exact-match --tags --match 'v*' 2>/dev/null); then
+	grep -q "^## $version " CHANGELOG.md || fail "CHANGELOG.md has no section for $version"
+else
+	version=$(git rev-parse --short=12 HEAD)
+fi
 if [ -e dist ]; then
 	printf 'dist/ is already there. Overwrite its files? [y/N] '
 	read -r answer || answer=

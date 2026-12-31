@@ -36,7 +36,7 @@ orv works with any agent that can run a shell command. It isn't an agent, doesn'
 - **On your machine only:** one program and one plain text file. No account, no cloud, no telemetry.
 - **Made for scripts too:** commands that show something can print JSON, and reports are Markdown.
 
-**[See all features](https://github.com/pyubero/orv/blob/master/docs/FEATURES.md)**
+**[See all features](https://github.com/pyubero/orv/blob/master/docs/FEATURES.md)**, or [what changed in each version](https://github.com/pyubero/orv/blob/master/CHANGELOG.md).
 
 ## Why not GitHub Issues or a TODO file?
 
