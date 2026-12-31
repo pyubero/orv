@@ -92,12 +92,11 @@ For choices that are easy to undo, an agent doesn't have to stop.
 - The agent records what it chose, what else was possible and why, on its issue, and carries on
 - The overview lists the choices you haven't looked at yet, each with **Keep** and **Change**; both work from the terminal too
 - An agent still at work on the issue hears about a change the way it hears about a changed answer
-- The project's level says when agents may do this. Until now, agents at high left such choices in ordinary notes, where they are easy to miss
+- Agents at medium and high do this; at low they still ask. Until now only agents at high did, and they left such choices in ordinary notes, where they are easy to miss
+- Working on another issue while a question waits stays for high only
 - At every level, approvals, new dependencies, costs and scope still wait for you
 
-**To decide first:** whether agents at medium do this too, or only at high.
-
-**Done when:** a real agent makes such a choice, finishes its issue without waiting, and the choice waits on the overview; and after you change it, the new choice shows on the issue.
+**Done when:** a real agent at medium makes such a choice, finishes its issue without waiting, and the choice waits on the overview; and after you change it, the new choice shows on the issue.
 
 ### 2. Change your mind safely
 

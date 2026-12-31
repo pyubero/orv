@@ -1,6 +1,6 @@
 ## Now
 - Working on: v0.3.0, planned in `ROADMAP.md` under "Version 0.3", with nothing built yet. v0.2.0 is published and every issue is closed
-- Next step: ask the user whether agents at medium also go ahead on choices that are easy to undo, or only at high; then create a v0.3 milestone in orv with an issue for each step, and start with step 1
+- Next step: once the user agrees, create a v0.3 milestone in orv with an issue for each of the three steps, and start with step 1, "Go ahead, review later"; its command still needs a name
 - Tags: GitHub's `v0.2.0` is on 927a4ba, and the one on this computer on 34afb77, with the same code. Don't move or push either. `v0.1.1` is an unpublished tag on this computer, so push tags by name and never with `--tags`
 - The user's computer runs 0350e45, the same code as v0.2.0, in `~/.local/bin` and `~/tools/orv`; the note and skills in `~/Projects/zzwift/web`, the only other project with orv, match it
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
