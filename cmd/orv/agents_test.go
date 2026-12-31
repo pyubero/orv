@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -137,6 +138,73 @@ func TestAskLevel(t *testing.T) {
 			t.Errorf("typed %q: got %q, %v", typed, got, err)
 		}
 	}
+}
+
+// set adds an entry that changes settings, as `orv config` does.
+func (p project) set(data string) {
+	p.t.Helper()
+	err := updateLog(filepath.Join(p.dir, stateDir, logName), func([]Event) (Event, error) {
+		return Event{Actor: "o", Type: "project.edited", Data: json.RawMessage(data)}, nil
+	})
+	if err != nil {
+		p.t.Fatal(err)
+	}
+}
+
+func TestSettingsChangeAlone(t *testing.T) {
+	p := newProject(t)
+	check := func(p project, name, level string, autoView bool) {
+		t.Helper()
+		st, err := rebuild(mustRead(t, filepath.Join(p.dir, stateDir, logName)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.Name != name || st.Proactive != level || st.AutoView != autoView {
+			t.Errorf("got %q, %s, %v; want %q, %s, %v", st.Name, st.Proactive, st.AutoView, name, level, autoView)
+		}
+	}
+	check(p, "Demo", "medium", true)
+	p.set(`{"name":"New"}`)
+	check(p, "New", "medium", true)
+	p.set(`{"auto_view":false}`)
+	check(p, "New", "medium", false)
+	p.ok("o", "proactive", "low")
+	check(p, "New", "low", false)
+	p.set(`{"name":"Newer","proactive":"high","auto_view":true}`)
+	check(p, "Newer", "high", true)
+	out := p.ok("o", "log")
+	for _, want := range []string{
+		"o  renamed the project to New\n",
+		"o  told agents not to open the dashboard\n",
+		"o  set the proactiveness of agents to low\n",
+		"o  renamed the project to Newer; set the proactiveness of agents to high; told agents to open the dashboard\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the log lacks %q:\n%s", want, out)
+		}
+	}
+
+	p.set(`{"auto_view":false}`)
+	file := filepath.Join(t.TempDir(), "export")
+	p.ok("o", "export", file)
+	other := project{t, t.TempDir()}
+	other.ok("o", "import", file)
+	check(other, "Newer", "high", false)
+}
+
+func TestGuideFollowsDashboardSetting(t *testing.T) {
+	p := newProject(t)
+	has := func(yes, no string) {
+		t.Helper()
+		out := p.ok("a", "guide")
+		if !strings.Contains(out, "## The dashboard\n\n"+agentText("dashboard/"+yes+".md")+"\n## ") ||
+			strings.Contains(out, agentText("dashboard/"+no+".md")) || strings.Contains(out, "{{") {
+			t.Errorf("the guide should have the text for %s:\n%s", yes, out[:min(len(out), 1200)])
+		}
+	}
+	has("auto", "manual")
+	p.set(`{"auto_view":false}`)
+	has("manual", "auto")
 }
 
 func TestGuideFollowsLevel(t *testing.T) {

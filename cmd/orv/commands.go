@@ -871,14 +871,25 @@ func headline(e Event) (what, note string) {
 	case "project":
 		var d projectData
 		json.Unmarshal(e.Data, &d) // already read once by rebuild
+		var parts []string
 		if action == "edited" {
-			return "set the proactiveness of agents to " + d.Proactive, ""
+			if d.Name != "" {
+				parts = append(parts, "renamed the project to "+d.Name)
+			}
+			if d.Proactive != "" {
+				parts = append(parts, "set the proactiveness of agents to "+d.Proactive)
+			}
+		} else {
+			what += "project " + d.Name
+			if d.Proactive != "" {
+				what += ", with " + d.Proactive + " proactiveness"
+			}
+			parts = append(parts, what)
 		}
-		what += "project " + d.Name
-		if d.Proactive != "" {
-			what += ", with " + d.Proactive + " proactiveness"
+		if d.AutoView != nil {
+			parts = append(parts, "told agents "+map[bool]string{true: "to open", false: "not to open"}[*d.AutoView]+" the dashboard")
 		}
-		return what, ""
+		return strings.Join(parts, "; "), ""
 	case "milestone":
 		var d nameData
 		json.Unmarshal(e.Data, &d) // already read once by rebuild

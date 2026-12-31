@@ -5,7 +5,7 @@ description: Work on this project with orv, the local issue tracker. Use before 
 
 Run `orv guide` and follow it from start to finish. It matches the installed version of orv, so prefer it to anything you remember about orv.
 
-Its first step opens the dashboard for the user, and its last part says how far to go on by yourself in this project.
+It starts with whether to open the dashboard for the user, and its last part says how far to go on by yourself in this project.
 
 If the user named an issue, claim that one with `orv start` instead of `orv next --start`. If orv says another agent has it, tell the user and don't take it over unless they say so. If they asked for something that has no issue yet, create one with `orv new` and claim it.
 

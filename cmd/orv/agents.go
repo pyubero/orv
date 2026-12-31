@@ -41,6 +41,10 @@ func isLevel(name string) bool {
 	return false
 }
 
+func unknownLevel(name string) error {
+	return fmt.Errorf("unknown level %q; use low, medium or high", name)
+}
+
 func sayLevels(current string) {
 	for _, l := range levels {
 		mark := " "
@@ -114,13 +118,17 @@ func cmdGuide(args []string) error {
 	if _, err := parse(newFlags("guide"), args, "guide", 0); err != nil {
 		return err
 	}
-	current := defaultLevel
+	level, view := defaultLevel, "auto"
 	if st, err := load(); err == nil {
-		current = st.Proactive
+		level = st.Proactive
+		if !st.AutoView {
+			view = "manual"
+		}
 	} else if !errors.Is(err, errNoProject) {
 		return err
 	}
-	say("%s%s", agentText("guide.md"), agentText("levels/"+current+".md"))
+	guide := strings.Replace(agentText("guide.md"), "{{dashboard}}\n", agentText("dashboard/"+view+".md"), 1)
+	say("%s%s", guide, agentText("levels/"+level+".md"))
 	return nil
 }
 

@@ -123,12 +123,35 @@ func withdrawQuestion(who string, id QID, text string) (st *State, before []ID, 
 }
 
 func setProactive(who, level string) (*State, error) {
+	if !isLevel(level) {
+		return nil, unknownLevel(level)
+	}
+	return editProject(who, projectData{Proactive: level})
+}
+
+// editProject changes the settings that d has.
+func editProject(who string, d projectData) (*State, error) {
 	return change(who, "project.edited", func(st *State, _ string) (any, error) {
-		if st.Proactive == level {
+		d := d.changes(st)
+		if d == (projectData{}) {
 			return nil, errNoChange
 		}
-		return projectData{Proactive: level}, nil
+		return d, nil
 	})
+}
+
+// changes leaves out the settings that st has already.
+func (d projectData) changes(st *State) projectData {
+	if d.Name == st.Name {
+		d.Name = ""
+	}
+	if d.Proactive == st.Proactive {
+		d.Proactive = ""
+	}
+	if d.AutoView != nil && *d.AutoView == st.AutoView {
+		d.AutoView = nil
+	}
+	return d
 }
 
 // changeMilestone takes created, closed or reopened as its action.

@@ -79,12 +79,14 @@ type nameData struct {
 type projectData struct {
 	Name      string `json:"name,omitempty"`
 	Proactive string `json:"proactive,omitempty"`
+	AutoView  *bool  `json:"auto_view,omitempty"`
 }
 
 // State is the project as it stands after all events in the log.
 type State struct {
 	Name       string
 	Proactive  string   // one of levels
+	AutoView   bool     // whether agents open the dashboard by themselves
 	Issues     []*Issue // in number order: Issues[0] is orv-1
 	Milestones []*Milestone
 	Questions  []*Question // in number order
@@ -156,18 +158,24 @@ func unknownEvent(kind string) error {
 func (st *State) applyProject(kind, action string, d projectData) error {
 	switch action {
 	case "created":
-		st.Name = d.Name
-		if d.Proactive == "" { // set up without a terminal, or before there were levels
-			d.Proactive = defaultLevel
-		}
+		// For what wasn't asked: set up without a terminal, or by an older version.
+		st.Proactive, st.AutoView = defaultLevel, true
 	case "edited":
 	default:
 		return unknownEvent(kind)
 	}
-	if !isLevel(d.Proactive) {
-		return fmt.Errorf("unknown level %q; use low, medium or high", d.Proactive)
+	if d.Name != "" {
+		st.Name = d.Name
 	}
-	st.Proactive = d.Proactive
+	if d.Proactive != "" {
+		if !isLevel(d.Proactive) {
+			return unknownLevel(d.Proactive)
+		}
+		st.Proactive = d.Proactive
+	}
+	if d.AutoView != nil {
+		st.AutoView = *d.AutoView
+	}
 	return nil
 }
 

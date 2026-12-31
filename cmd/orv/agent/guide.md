@@ -4,7 +4,7 @@ orv tracks this project's issues and questions. The project owner supervises thr
 
 ## The dashboard
 
-First of all, in every session, run `orv view --background`. It opens the dashboard in the user's browser, or finds the one that is already running. Then tell the user that the dashboard is open and at which address, so that they never need another terminal for it. If it can't start, or your shell is cut off from their desktop, ask them to run `orv view` themselves, and carry on.
+{{dashboard}}
 
 ## Your name
 
