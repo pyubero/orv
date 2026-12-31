@@ -4,6 +4,7 @@
 {{range .Open}}{{template "asked" .}}
 {{end}}</section>
 {{else}}<section class="panel"><p class="quiet">Nothing needs you right now.</p></section>{{end}}
+{{with .Review}}{{template "review" .}}{{end}}
 {{with .Answered}}<section class="panel"><h2>Answered</h2>
 {{range .}}{{template "asked" .}}
 {{end}}</section>{{end}}

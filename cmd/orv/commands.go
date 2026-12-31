@@ -194,11 +194,12 @@ func cmdStatus(args []string) error {
 		return sayJSON(struct {
 			Name       string      `json:"name"`
 			Questions  []*Question `json:"questions"`
+			Review     []*Question `json:"to_review"`
 			Issues     int         `json:"issues"`
 			Closed     int         `json:"issues_closed"`
 			InProgress []issueView `json:"in_progress"`
 			Ready      []issueView `json:"ready"`
-		}{st.Name, list(waiting), len(st.Issues), len(by.Closed), st.views(by.Started), st.views(by.Ready)})
+		}{st.Name, list(waiting), list(st.unreviewed()), len(st.Issues), len(by.Closed), st.views(by.Started), st.views(by.Ready)})
 	}
 	if len(waiting) == 1 {
 		say("1 question needs you\n")
@@ -209,6 +210,13 @@ func cmdStatus(args []string) error {
 		say("  %s\n", q.line())
 	}
 	if len(waiting) > 0 {
+		say("\n")
+	}
+	if review := st.unreviewed(); len(review) > 0 {
+		say("Decided without you; `orv keep` or `orv answer` settles it\n")
+		for _, q := range review {
+			say("%s\n", indent(q.line()+"\n"+indent(q.answerLine())))
+		}
 		say("\n")
 	}
 	say("%s: %d of %d issues closed\n", st.Name, len(by.Closed), len(st.Issues))
@@ -851,9 +859,12 @@ func headline(e Event) (what, note string) {
 	kind, action, _ := strings.Cut(e.Type, ".")
 	what = action + " "
 	switch e.Type {
-	case "question.asked":
+	case "question.asked", "question.assumed":
 		var q Question
 		json.Unmarshal(e.Data, &q) // already read once by rebuild
+		if action == "assumed" {
+			q.Text += " " + q.Options[q.Recommend-1]
+		}
 		if q.Issue != 0 {
 			return fmt.Sprintf("%s%s on %s: %s", what, q.ID, q.Issue, q.Text), ""
 		}

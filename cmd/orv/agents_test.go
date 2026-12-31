@@ -221,7 +221,7 @@ func TestConfig(t *testing.T) {
 	}
 	p.ok("o", "integrate", "agents")
 	const shown = `Name:           Demo
-Proactiveness:  medium: agents then go on with the other issues that are ready
+Proactiveness:  medium: agents go on with the other issues that are ready, and settle choices that are easy to undo
 Dashboard:      agents open it when they start working
 `
 	p.want(shown, "o", "config")
@@ -243,8 +243,8 @@ Project name [Demo]:
 
 How proactive should agents be?
   low     agents do the issues you ask for, then stop
-* medium  agents then go on with the other issues that are ready
-  high    agents also settle small unclear points themselves, and work on while a question waits
+* medium  agents go on with the other issues that are ready, and settle choices that are easy to undo
+  high    agents also work on another issue while a question waits for you
 Level [medium]: max
 Note: unknown level "max"; use low, medium or high
 Level [medium]: high

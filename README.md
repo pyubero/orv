@@ -22,6 +22,8 @@ If you know Git, orv will feel familiar: run `orv init` in a project, and it kee
 
 <img src="docs/images/question.png" width="620" alt="A question about which units a recipe should start with, with three options. The first one, metric, is recommended and selected">
 
+For a small choice that is easy to undo, an agent doesn't stop: it goes ahead, and you keep or change what it chose when it suits you.
+
 **3. Everything stays on record.** An issue keeps its questions, your answers, the commits that mention it, and who did what and when.
 
 orv works with any agent that can run a shell command. It isn't an agent, doesn't run agents, and doesn't need an AI model.
@@ -30,6 +32,7 @@ orv works with any agent that can run a shell command. It isn't an agent, doesn'
 
 - **Questions first:** what needs you is at the top, and new questions also reach your desktop.
 - **Agents that wait and carry on:** your answer lets a waiting agent continue. If you change it later, the agent hears that the next time it reports.
+- **Small choices don't hold work up:** agents go ahead when a choice is easy to undo, and list it for you to review.
 - **No double work:** an issue belongs to whoever claimed it, also across Git worktrees.
 - **A full history:** every change is logged with who made it and when, and never rewritten.
 - **Commits beside the work:** orv finds them in Git by the issue they mention.
@@ -154,6 +157,19 @@ When an agent shouldn't decide alone, it asks. There are three kinds:
 
 A question can carry the options considered, the agent's recommendation and its reasons, and it says whether work can go on in the meantime. You can answer with an option's number, its name or your own words, and answer again if you change your mind: the latest answer counts, and earlier ones stay in the history. An agent already working on the issue hears about a changed answer, or a note from you, the next time it adds a note, asks something or closes the issue; orv can't interrupt it before that. If a number you type is one option's position and another's name, orv asks you to be clearer instead of guessing. orv always shows who answered, because agents can answer too. A question that no longer matters can be withdrawn, by you or any agent: it stops waiting for you and blocking its issue, and the history shows who withdrew it. You can still answer it afterwards, and then the answer counts. Together, the answers double as the project's decision log.
 
+### Choices made without you
+
+Not every choice is worth stopping for. When one is easy to undo, such as a default or a wording, an agent records what it chose, what else was possible and why, and goes on:
+
+```console
+$ orv assume "Which units should a recipe start with?" --issue orv-1 \
+    --option "Metric: grams and litres" --option "US: cups and ounces" \
+    --choose 1 --why "The sample recipes use grams"
+q-2  saved for the owner to review; go on
+```
+
+These choices never block anything and don't send a notice. They wait under "Decided without you", on the overview and in `orv`, until you settle them: `orv keep q-2` agrees, and `orv answer q-2 2` changes it. An agent that still works on the issue hears about it the next time it reports; if the issue is closed already, reopen it or create a new one. Agents do this at [medium and high](#how-proactive-agents-are) only, and never for approvals, new dependencies, costs or scope.
+
 ### History
 
 Every change is added to a log that orv never rewrites. The summary view and the detailed view both read from that log, so you can go from "3 of 8 issues closed" down to the individual events and commits.
@@ -175,9 +191,9 @@ Then give each agent a name and a task, for example: "You are the developer. Wor
 
 You decide how far agents go on by themselves. At every level, they give any work you ask for an issue, and close it as soon as it's done and checked.
 
-- **Low**: they do what you ask for, then stop and tell you what is ready.
-- **Medium**: they then go on with the other issues that are ready, until none is left. This is the default.
-- **High**: they also work on another issue while a question waits for you, and settle small unclear points themselves if a wrong guess is easy to undo. They note what they chose.
+- **Low**: they do what you ask for, ask you about every choice that is yours, then stop and tell you what is ready.
+- **Medium**: they settle choices that are easy to undo themselves, for you to [review later](#choices-made-without-you), and go on with the other issues that are ready, until none is left. This is the default.
+- **High**: they also work on another issue while a question waits for you.
 
 `orv init` asks for the level. Change it whenever you like, with `orv config`, `orv proactive high` or on the dashboard's overview; an agent already at work hears of it when it closes its issue. No level lets agents approve their own requests, add dependencies, spend money or widen the scope without asking, and what you tell an agent yourself always comes first. These are instructions that agents follow, not limits that orv enforces.
 
@@ -214,7 +230,7 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page. The overview puts your open questions first, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. A graph draws every issue, question and milestone, with thick red arrows from whatever still blocks an issue; tick boxes hide what you don't need. You can answer or withdraw questions there, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, then what agents decided without you, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. A graph draws every issue, question and milestone, with thick red arrows from whatever still blocks an issue; tick boxes hide what you don't need. You can answer or withdraw questions there, keep or change what agents decided, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
 
 The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 
@@ -252,6 +268,8 @@ orv reopen          Reopen a closed issue, or put a claimed one back
 orv milestone       Create, list, close and reopen milestones
 
 orv ask             Ask the project owner something
+orv assume          Go ahead with a choice that is easy to undo, for the owner to review
+orv keep            Keep what an agent chose without asking
 orv questions       List questions and answers
 orv answer          Answer a question
 orv withdraw        Withdraw a question that no longer matters

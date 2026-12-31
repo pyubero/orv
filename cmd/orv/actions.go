@@ -103,6 +103,23 @@ func answerQuestion(who string, id QID, text string, pick func(*Question) (Answe
 	return st, before, err
 }
 
+// keepAssumption answers an assumption with what its agent chose. seen is that
+// choice as the owner saw it, if known, because the page may be older.
+func keepAssumption(who string, id QID, seen string) (*State, error) {
+	st, _, err := answerQuestion(who, id, "", func(q *Question) (Answer, error) {
+		switch {
+		case !q.Unreviewed:
+			return Answer{}, fmt.Errorf("%s isn't waiting for a review", id)
+		case who == q.AskedBy:
+			return Answer{}, fmt.Errorf("%s is your own choice, so someone else has to review it", id)
+		case seen != "" && seen != tidy(q.Answer.Text):
+			return Answer{}, fmt.Errorf("%s changed in the meantime: it is %q now", id, q.Answer.Text)
+		}
+		return Answer{ID: id, Choice: q.Answer.Choice, Text: q.Answer.Text}, nil
+	})
+	return st, err
+}
+
 // withdrawQuestion also returns the issues that were ready before.
 func withdrawQuestion(who string, id QID, text string) (st *State, before []ID, err error) {
 	st, err = change(who, "question.withdrawn", func(st *State, _ string) (any, error) {

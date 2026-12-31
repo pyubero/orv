@@ -54,13 +54,23 @@
 {{define "asked"}}<article class="asked{{if .Open}} waiting{{end}}">
 <h3><a href="/questions/{{.ID}}">{{.Text}}</a></h3>
 <p class="meta">{{.ID}} · {{template "about" .}}</p>
-{{if .Answer}}{{template "answer" .}}{{end}}{{with .Withdrawn}}{{template "withdrawn" .}}{{end}}</article>{{end}}
+{{if .Answer}}{{template "answer" .}}{{end}}{{with .Withdrawn}}{{template "withdrawn" .}}{{end}}
+{{if .Unreviewed}}<p class="text">{{.Why}}</p>
+<p class="meta">Instead of: {{.Others}}</p>
+<form method="post" action="/questions/{{.ID}}/keep">
+<p class="save"><button name="keep" value="{{.Answer.Text}}" aria-label="Keep {{.ID}}">Keep</button> <a class="button" href="/questions/{{.ID}}" aria-label="Change {{.ID}}">Change</a></p>
+</form>{{end}}</article>{{end}}
 
-{{define "about"}}{{.AskedBy}} asks for {{if eq .Kind "question"}}an answer{{else if eq .Kind "approval"}}approval{{else}}a decision{{end}}{{if .Issue}} on <a href="/issues/{{.Issue}}">{{.Issue}}</a>{{end}}{{if and .Blocking .Open}}, which can't go on without it{{end}}{{end}}
+{{define "review"}}<section class="panel"><h2>Decided without you</h2>
+<p class="meta">Choices that are easy to undo. The agents went on, so look at them whenever it suits you.</p>
+{{range .}}{{template "asked" .}}
+{{end}}</section>{{end}}
+
+{{define "about"}}{{.AskedBy}} {{if eq .Kind "assumption"}}chose this{{else}}asks for {{if eq .Kind "question"}}an answer{{else if eq .Kind "approval"}}approval{{else}}a decision{{end}}{{end}}{{if .Issue}} on <a href="/issues/{{.Issue}}">{{.Issue}}</a>{{end}}{{if and .Blocking .Open}}, which can't go on without it{{end}}{{end}}
 
 {{define "answer"}}<div class="answer"><p>{{.Answer.Text}}</p>
 {{with .Answer.Note}}<p class="text">{{.}}</p>{{end}}
-<p class="meta">Answered by {{.Answer.By}}{{if eq .Answer.By .AskedBy}}, who also asked{{end}}</p></div>{{end}}
+{{if not .Unreviewed}}<p class="meta">Answered by {{.Answer.By}}{{if eq .Answer.By .AskedBy}}, who also asked{{end}}</p>{{end}}</div>{{end}}
 
 {{define "withdrawn"}}<div class="answer">{{with .Note}}<p class="text">{{.}}</p>{{end}}
 <p class="meta">Withdrawn by {{.By}}</p></div>{{end}}

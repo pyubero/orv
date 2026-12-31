@@ -20,6 +20,7 @@
 {{if .Questions}}<h2>{{if eq (len .Questions) 1}}1 question needs you{{else}}{{len .Questions}} questions need you{{end}}</h2>
 {{range .Questions}}{{template "asked" .}}
 {{end}}{{else}}<h2>Questions</h2><p class="quiet">Nothing needs you right now.</p>{{end}}</section>
+{{with .Review}}{{template "review" .}}{{end}}
 {{if not $.State.Issues}}<section class="panel"><h2>Issues</h2><p>No issues yet. <a href="/issues/new">Create the first one</a>.</p></section>{{end}}
 {{with .InProgress}}<section class="panel"><h2>In progress</h2>{{template "issues" .}}</section>{{end}}
 {{if .Ready}}<section class="panel"><h2>Ready to start</h2>{{template "issues" .Ready}}

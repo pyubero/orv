@@ -24,9 +24,9 @@ type level struct{ Name, Means, Next string }
 var levels = []level{
 	{"low", "agents do the issues you ask for, then stop",
 		"do only what the user asked for, then stop and tell them what is ready"},
-	{"medium", "agents then go on with the other issues that are ready",
+	{"medium", "agents go on with the other issues that are ready, and settle choices that are easy to undo",
 		"go on with `orv next --start`, without asking, until no issue is ready"},
-	{"high", "agents also settle small unclear points themselves, and work on while a question waits",
+	{"high", "agents also work on another issue while a question waits for you",
 		"go on with `orv next --start`, without asking, until no issue is ready, also while a question waits"},
 }
 

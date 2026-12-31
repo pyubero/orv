@@ -231,3 +231,88 @@ func TestWithdraw(t *testing.T) {
 		t.Errorf("the answer should replace the withdrawal: %+v", q)
 	}
 }
+
+func assumeUnits(p project, agent string) {
+	p.t.Helper()
+	p.want("q-1  saved for the owner to review; go on\n", agent, "assume", "Which units first?", "--issue", "orv-1",
+		"--option", "Metric: grams", "--option", "US: cups", "--choose", "1", "--why", "The samples use grams")
+}
+
+// An assumption never holds work up, and waits for someone else to look at it.
+func TestAssume(t *testing.T) {
+	p := newProject(t)
+	p.ok("owner", "new", "Show recipes")
+	p.ok("owner", "new", "Print recipes")
+	p.ok("dev", "start", "1")
+	assumeUnits(p, "dev")
+
+	const head = "q-1  Which units first?  (dev, assumption, on orv-1)\n"
+	const assumed = head + "  Assumed: Metric: grams  (by dev, not reviewed yet)\n"
+	p.want(assumed, "dev", "wait", "q-1", "--timeout", "1ms")
+	p.want("", "owner", "questions", "--open")
+	if out := p.ok("owner"); !strings.HasPrefix(out, "Decided without you; `orv keep` or `orv answer` settles it\n"+
+		"  q-1  Which units first?  (dev, assumption, on orv-1)\n    Assumed: Metric: grams  (by dev, not reviewed yet)\n\nDemo:") ||
+		!strings.Contains(out, "(in progress: dev)") {
+		t.Errorf("status: %s", out)
+	}
+	if out := p.ok("owner", "show", "q-1"); !strings.Contains(out, "To keep it: orv keep q-1\nTo change it: orv answer q-1 ") {
+		t.Errorf("show: %s", out)
+	}
+	if out := p.ok("owner", "report"); !strings.Contains(out, "## Decided without the owner") || strings.Contains(out, "Waiting for an answer") {
+		t.Errorf("report: %s", out)
+	}
+	if out := p.ok("owner", "log"); !strings.Contains(out, "dev  assumed q-1 on orv-1: Which units first? Metric: grams\n") {
+		t.Errorf("log: %s", out)
+	}
+
+	// Its own agent can think again, but not review it.
+	p.refused("your own choice", "dev", "keep", "q-1")
+	p.want(head+"  Assumed: US: cups  (by dev, not reviewed yet)\n", "dev", "answer", "q-1", "2")
+	p.want(head+"  Answer: US: cups  (by owner)\n", "owner", "keep", "q-1")
+	if out := p.ok("owner"); strings.Contains(out, "without you") {
+		t.Errorf("still to review: %s", out)
+	}
+	p.refused("isn't waiting for a review", "owner", "keep", "q-1")
+	p.want(head+"  Answer: Metric: grams  (by owner)\n", "owner", "answer", "q-1", "1")
+	if out := p.ok("dev", "note", "1", "Half done"); !strings.Contains(out, "answered q-1: Metric: grams") {
+		t.Errorf("the agent doesn't hear about the change: %s", out)
+	}
+	if out := p.ok("other", "show", "orv-1"); !strings.Contains(out, "Answer: Metric: grams  (by owner)") {
+		t.Errorf("the choice doesn't show on the issue: %s", out)
+	}
+}
+
+func TestAssumeRefusals(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Work")
+	all := []string{"assume", "Q", "--issue", "1", "--option", "A", "--option", "B", "--choose", "1", "--why", "W"}
+	p.refused("this is for agents", ownerName(), all...)
+	p.refused("--issue is needed", "a", "assume", "Q")
+	p.refused("two --option", "a", append(all[:4:4], "--option", "A")...)
+	p.refused("from 1 to 2", "a", all[:8]...)
+	p.refused("from 1 to 2", "a", append(all[:8:8], "--choose", "3")...)
+	p.refused("--why is needed", "a", all[:10]...)
+	p.refused("no issue orv-9", "a", append(all[:len(all):len(all)], "--issue", "9")...)
+	p.refused("no question q-1", "o", "keep", "q-1")
+	p.refused("unknown kind", "a", "ask", "Q", "--kind", "assumption")
+	p.ok("a", "ask", "Q")
+	p.refused("isn't waiting for a review", "o", "keep", "q-1")
+
+	if out := p.ok("a", all...); strings.Contains(out, "proactiveness") {
+		t.Errorf("at medium: %s", out)
+	}
+	p.ok("o", "proactive", "low")
+	if out := p.ok("a", all...); !strings.Contains(out, "use `orv ask` for the next choice") {
+		t.Errorf("at low: %s", out)
+	}
+	var status struct {
+		Questions []Question
+		Review    []Question `json:"to_review"`
+	}
+	if err := json.Unmarshal([]byte(p.ok("o", "--json")), &status); err != nil {
+		t.Fatal(err)
+	}
+	if len(status.Questions) != 1 || len(status.Review) != 2 || !status.Review[0].Unreviewed || status.Review[0].Answer.Choice != 1 {
+		t.Errorf("status: %+v", status)
+	}
+}

@@ -242,6 +242,36 @@ func TestWithdrawForm(t *testing.T) {
 	}
 }
 
+func TestReviewForms(t *testing.T) {
+	p := newProject(t)
+	p.ok("o", "new", "Show recipes")
+	assumeUnits(p, "dev")
+	address := p.serve()
+	for path, wants := range map[string][]string{
+		"/":              {"Nothing needs you right now", "Decided without you", "dev chose this", "Instead of: US: cups", "The samples use grams", `name="keep" value="Metric: grams"`},
+		"/questions":     {"Decided without you"},
+		"/questions/q-1": {"Decided without you", "Change it", "Send answer"},
+		"/issues/orv-1":  {"Instead of: US: cups"},
+		"/graph":         {"To review"},
+	} {
+		_, _, body := fetch(t, "GET", address+path, "")
+		for _, want := range wants {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %q:\n%s", path, want, body)
+			}
+		}
+	}
+	// The page is older than the agent's second thoughts.
+	p.ok("dev", "answer", "q-1", "2")
+	p.rejects(address, "/questions/q-1/keep", "changed in the meantime", form("keep", "Metric: grams"))
+	p.saves(address, "/questions/q-1/keep", "/", form("keep", "US: cups"))
+	p.want("q-1  Which units first?  (dev, assumption, on orv-1)\n  Answer: US: cups  (by "+ownerName()+")\n", "o", "questions")
+	p.rejects(address, "/questions/q-1/keep", "waiting for a review", form("keep", "US: cups"))
+	if _, _, body := fetch(t, "GET", address+"/", ""); strings.Contains(body, "Decided without you") {
+		t.Error("the overview still asks for a review")
+	}
+}
+
 func TestProactiveForm(t *testing.T) {
 	p := newProject(t)
 	address := p.serve()

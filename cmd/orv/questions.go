@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"os"
 	"slices"
@@ -31,21 +32,25 @@ const (
 	kindQuestion = "question"
 	kindDecision = "decision"
 	kindApproval = "approval"
+	// An assumption is a question that an agent answered itself with orv assume.
+	kindAssumption = "assumption"
 )
 
-// Question is both the data of a question.asked event and what --json shows.
+// Question is both the data of a question.asked or question.assumed event and
+// what --json shows.
 type Question struct {
-	ID        QID         `json:"id"`
-	Kind      string      `json:"kind"`
-	Text      string      `json:"text"`
-	Why       string      `json:"why,omitempty"`
-	Issue     ID          `json:"issue,omitempty"`
-	Blocking  bool        `json:"blocking"`
-	Options   []string    `json:"options"`
-	Recommend int         `json:"recommend,omitempty"` // counts from 1
-	AskedBy   string      `json:"asked_by,omitempty"`  // filled in from the event
-	Answer    *Answer     `json:"answer,omitempty"`    // the latest one
-	Withdrawn *Withdrawal `json:"withdrawn,omitempty"`
+	ID         QID         `json:"id"`
+	Kind       string      `json:"kind"`
+	Text       string      `json:"text"`
+	Why        string      `json:"why,omitempty"`
+	Issue      ID          `json:"issue,omitempty"`
+	Blocking   bool        `json:"blocking"`
+	Options    []string    `json:"options"`
+	Recommend  int         `json:"recommend,omitempty"`  // counts from 1; what an assumption goes ahead with
+	AskedBy    string      `json:"asked_by,omitempty"`   // filled in from the event
+	Answer     *Answer     `json:"answer,omitempty"`     // the latest one
+	Unreviewed bool        `json:"unreviewed,omitempty"` // an assumption that only its own agent has answered
+	Withdrawn  *Withdrawal `json:"withdrawn,omitempty"`
 }
 
 type Answer struct {
@@ -75,7 +80,7 @@ func (st *State) question(id QID) (*Question, error) {
 
 func (st *State) applyQuestion(e Event, action string) error {
 	switch action {
-	case "asked":
+	case "asked", "assumed":
 		var q Question
 		if err := json.Unmarshal(e.Data, &q); err != nil {
 			return err
@@ -88,7 +93,15 @@ func (st *State) applyQuestion(e Event, action string) error {
 				return err
 			}
 		}
-		q.AskedBy, q.Answer, q.Withdrawn = e.Actor, nil, nil
+		q.AskedBy, q.Answer, q.Withdrawn, q.Unreviewed = e.Actor, nil, nil, false
+		if action == "assumed" {
+			a, err := q.choose(q.Recommend)
+			if err != nil {
+				return err
+			}
+			a.By = e.Actor
+			q.Answer, q.Unreviewed = &a, true
+		}
 		st.Questions = append(st.Questions, &q)
 	case "answered":
 		var a Answer
@@ -101,6 +114,7 @@ func (st *State) applyQuestion(e Event, action string) error {
 		}
 		a.By = e.Actor
 		q.Answer, q.Withdrawn = &a, nil
+		q.Unreviewed = q.Unreviewed && e.Actor == q.AskedBy
 	case "withdrawn":
 		var w Withdrawal
 		if err := json.Unmarshal(e.Data, &w); err != nil {
@@ -118,24 +132,35 @@ func (st *State) applyQuestion(e Event, action string) error {
 	return nil
 }
 
-func (st *State) questionsOn(id ID) []*Question {
+func (st *State) questionsWhere(match func(*Question) bool) []*Question {
 	var found []*Question
 	for _, q := range st.Questions {
-		if q.Issue == id {
+		if match(q) {
 			found = append(found, q)
 		}
 	}
 	return found
 }
 
-func (st *State) unanswered() []*Question {
-	var found []*Question
-	for _, q := range st.Questions {
-		if q.Open() {
-			found = append(found, q)
+func (st *State) questionsOn(id ID) []*Question {
+	return st.questionsWhere(func(q *Question) bool { return q.Issue == id })
+}
+
+func (st *State) unanswered() []*Question { return st.questionsWhere((*Question).Open) }
+
+func (st *State) unreviewed() []*Question {
+	return st.questionsWhere(func(q *Question) bool { return q.Unreviewed })
+}
+
+// Others lists the options that weren't chosen.
+func (q *Question) Others() string {
+	var others []string
+	for i, option := range q.Options {
+		if i+1 != q.Answer.Choice {
+			others = append(others, option)
 		}
 	}
-	return found
+	return strings.Join(others, " · ")
 }
 
 // line shows a question in a list.
@@ -163,11 +188,13 @@ func (q *Question) answerLine() string {
 	if q.Answer == nil {
 		return "Not answered yet"
 	}
-	by := q.Answer.By
-	if by == q.AskedBy {
+	what, by := "Answer", q.Answer.By
+	if q.Unreviewed {
+		what, by = "Assumed", by+", not reviewed yet"
+	} else if by == q.AskedBy {
 		by += ", who also asked"
 	}
-	text := fmt.Sprintf("Answer: %s  (by %s)", q.Answer.Text, by)
+	text := fmt.Sprintf("%s: %s  (by %s)", what, q.Answer.Text, by)
 	if q.Answer.Note != "" {
 		text += "\nNote: " + q.Answer.Note
 	}
@@ -201,26 +228,26 @@ func (q *Question) sayFull() {
 		}
 	}
 	say("\n%s\n", q.answerLine())
-	if q.Answer == nil {
-		anyway := ""
+	if q.Answer == nil || q.Unreviewed {
+		to := "answer"
 		if q.Withdrawn != nil {
-			anyway = " it anyway"
+			to = "answer it anyway"
+		} else if q.Unreviewed {
+			say("To keep it: orv keep %s\n", q.ID)
+			to = "change it"
 		}
 		how := `"your answer"`
 		if len(q.Options) > 0 {
 			how = `<option number or "your own answer">`
 		}
-		say("To answer%s: orv answer %s %s\n", anyway, q.ID, how)
+		say("To %s: orv answer %s %s\n", to, q.ID, how)
 	}
 }
 
-func cmdAsk(args []string) error {
-	q := Question{Options: []string{}}
-	fs := newFlags("ask")
-	fs.StringVar(&q.Kind, "kind", kindQuestion, "`kind`: question, decision or approval")
-	fs.StringVar(&q.Why, "why", "", "the background, and `reasons` for the recommendation")
-	fs.BoolVar(&q.Blocking, "blocking", false, "work on the issue can't go on without an answer")
-	fs.IntVar(&q.Recommend, "recommend", 0, "the `number` of the option you would pick")
+// questionFlags adds the flags that ask and assume share.
+func questionFlags(fs *flag.FlagSet, q *Question) {
+	q.Options = []string{}
+	fs.StringVar(&q.Why, "why", "", "the background, and `reasons` for the option you prefer")
 	fs.Func("issue", "the `issue` this is about", func(s string) (err error) {
 		q.Issue, err = parseID(s)
 		return err
@@ -230,13 +257,41 @@ func cmdAsk(args []string) error {
 		q.Options = append(q.Options, s)
 		return err
 	})
-	asJSON := jsonFlag(fs)
-	pos, err := parse(fs, args, `ask "question" [flags]`, 1)
+}
+
+func parseQuestion(fs *flag.FlagSet, args []string, synopsis string, q *Question) error {
+	pos, err := parse(fs, args, synopsis, 1)
 	if err != nil {
 		return err
 	}
 	if q.Text, err = oneLine("question", pos[0]); err != nil {
 		return fmt.Errorf("%w; put background in --why", err)
+	}
+	return nil
+}
+
+// addQuestion numbers q, saves it and tells the agent what else is new on its issue.
+func addQuestion(kind string, q *Question) (*State, error) {
+	st, err := change(actor(), kind, func(st *State, _ string) (any, error) {
+		q.ID = QID(len(st.Questions) + 1)
+		return q, nil
+	})
+	if err == nil && q.Issue != 0 {
+		st.noteNews(actor(), q.Issue)
+	}
+	return st, err
+}
+
+func cmdAsk(args []string) error {
+	var q Question
+	fs := newFlags("ask")
+	questionFlags(fs, &q)
+	fs.StringVar(&q.Kind, "kind", kindQuestion, "`kind`: question, decision or approval")
+	fs.BoolVar(&q.Blocking, "blocking", false, "work on the issue can't go on without an answer")
+	fs.IntVar(&q.Recommend, "recommend", 0, "the `number` of the option you would pick")
+	asJSON := jsonFlag(fs)
+	if err := parseQuestion(fs, args, `ask "question" [flags]`, &q); err != nil {
+		return err
 	}
 	switch q.Kind {
 	case kindQuestion:
@@ -257,20 +312,51 @@ func cmdAsk(args []string) error {
 	if q.Blocking && q.Issue == 0 {
 		return errors.New("--blocking needs --issue, to say what is blocked")
 	}
-	st, err := change(actor(), "question.asked", func(st *State, _ string) (any, error) {
-		q.ID = QID(len(st.Questions) + 1)
-		return q, nil
-	})
+	st, err := addQuestion("question.asked", &q)
 	if err != nil {
 		return err
-	}
-	if q.Issue != 0 {
-		st.noteNews(actor(), q.Issue)
 	}
 	if *asJSON {
 		return sayJSON(st.Questions[q.ID-1])
 	}
 	say("%s  waiting for an answer\n", q.ID)
+	return nil
+}
+
+// cmdAssume records a choice that an agent made itself. The owner reads it
+// later, so it has to say what else was possible and why.
+func cmdAssume(args []string) error {
+	q := Question{Kind: kindAssumption}
+	fs := newFlags("assume")
+	questionFlags(fs, &q)
+	fs.IntVar(&q.Recommend, "choose", 0, "the `number` of the option you go ahead with")
+	asJSON := jsonFlag(fs)
+	if err := parseQuestion(fs, args, `assume "question" --issue <issue> --option "..." --option "..." --choose <number> --why "..."`, &q); err != nil {
+		return err
+	}
+	switch {
+	case actor() == ownerName():
+		return errors.New("this is for agents, which set ORV_AGENT to their name; you can write down your own choice with `orv note`")
+	case q.Issue == 0:
+		return errors.New("--issue is needed, to say which work this affects")
+	case len(q.Options) < 2:
+		return errors.New("at least two --option flags are needed, to show what else was possible")
+	case q.Recommend < 1 || q.Recommend > len(q.Options):
+		return fmt.Errorf("--choose is needed, with the number of the option you go ahead with, from 1 to %d", len(q.Options))
+	case strings.TrimSpace(q.Why) == "":
+		return errors.New("--why is needed, for the owner who reviews this later")
+	}
+	st, err := addQuestion("question.assumed", &q)
+	if err != nil {
+		return err
+	}
+	if st.Proactive == levels[0].Name {
+		note("this project's proactiveness is %s, so use `orv ask` for the next choice, and wait for the answer", st.Proactive)
+	}
+	if *asJSON {
+		return sayJSON(st.Questions[q.ID-1])
+	}
+	say("%s  saved for the owner to review; go on\n", q.ID)
 	return nil
 }
 
@@ -358,6 +444,23 @@ func cmdAnswer(args []string) error {
 	}
 	sayQuestions(st.Questions[id-1 : id])
 	st.sayNewlyReady(before)
+	return nil
+}
+
+func cmdKeep(args []string) error {
+	pos, err := parse(newFlags("keep"), args, "keep <question>", 1)
+	if err != nil {
+		return err
+	}
+	var id QID
+	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
+		return err
+	}
+	st, err := keepAssumption(actor(), id, "")
+	if err != nil {
+		return err
+	}
+	sayQuestions(st.Questions[id-1 : id])
 	return nil
 }
 

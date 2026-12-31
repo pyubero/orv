@@ -36,6 +36,8 @@ const usage = `Usage:
   orv milestone     Create, list, close and reopen milestones
 
   orv ask           Ask the project owner something
+  orv assume        Go ahead with a choice that is easy to undo, for the owner to review
+  orv keep          Keep what an agent chose without asking
   orv questions     List questions and answers
   orv answer        Answer a question
   orv withdraw      Withdraw a question that no longer matters
@@ -59,7 +61,7 @@ var commands = map[string]func([]string) error{
 	"init": cmdInit, "config": cmdConfig, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
-	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
+	"ask": cmdAsk, "assume": cmdAssume, "keep": cmdKeep, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
 	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
 	"version": cmdVersion, "guide": cmdGuide, "integrate": cmdIntegrate, "proactive": cmdProactive,
 }

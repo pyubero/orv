@@ -75,6 +75,13 @@ func (st *State) writeSummary(out *strings.Builder, now time.Time) {
 		}
 	}
 
+	if review := st.unreviewed(); len(review) > 0 {
+		fmt.Fprint(out, "\n## Decided without the owner\n\n")
+		for _, q := range review {
+			fmt.Fprintf(out, "- %s  \n  %s\n", md(q.line()), strings.ReplaceAll(md(q.answerLine()), "\n", "  \n  "))
+		}
+	}
+
 	// The last closing counts, and only if the issue is still closed.
 	closings := map[ID]Event{}
 	for _, e := range st.Events {

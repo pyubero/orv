@@ -35,13 +35,15 @@ One line for each feature that works today. The [README](../README.md) explains 
 - A blocking question holds its issue up until you answer.
 - `orv answer` answers with an option's number, its name or your own words, with a note if you like. Answer again to change your mind; the latest answer counts.
 - `orv wait` lets an agent wait for the answer and carry on by itself.
+- `orv assume` records a choice that is easy to undo, with what else was possible and why, so that an agent can go ahead and you can review it later. It is for agents at medium and high.
+- `orv keep` agrees with such a choice, and `orv answer` changes it. The agent hears about both.
 - `orv questions` lists questions and answers, which together are the project's decision log.
 - `orv withdraw` takes back a question that no longer matters.
 - orv records approvals, but it doesn't enforce them.
 
 ## See where things stand
 
-- `orv` on its own shows what needs you, what is in progress and what is ready.
+- `orv` on its own shows what needs you, what agents decided without you, what is in progress and what is ready.
 - `orv show` shows an issue with its questions, commits and history, or a question with its background and options.
 - `orv log` shows the full history. Nothing in it is ever rewritten.
 - `orv report` writes a Markdown summary, or every issue in detail.
@@ -53,7 +55,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv view --background` starts it without a terminal and opens the browser; if it is already running, it only gives the address. `orv view --stop` ends it.
 - The graph shows every issue, question and milestone, coloured by status. What has to finish first is on the left, and thick red arrows show what still blocks an issue.
 - Tick boxes hide closed issues, settled questions, issues without links, finished links or the grouping by milestone.
-- You can answer and withdraw questions there, create, edit, close and reopen issues, add notes, release an issue from an agent that stopped, and manage milestones.
+- You can answer and withdraw questions there, keep or change what agents decided without you, create, edit, close and reopen issues, add notes, release an issue from an agent that stopped, and manage milestones.
 - Open pages update by themselves, and never throw away what you are typing.
 - If something changed while you were editing it, orv tells you before anything is overwritten.
 - New questions show as a desktop notice and in the terminal that runs `orv view`.

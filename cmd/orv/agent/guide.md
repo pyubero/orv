@@ -34,7 +34,7 @@ Keep your name until your work is finished, also in a later session: that is how
 1. Run `orv` to see where things stand. If an issue is in progress under your name, run `orv show` on it, read any answers and carry on with it.
 2. Otherwise claim an issue, then run `orv show` to read all of it. If the user named one, use `orv start`. If they asked for work in their own words, look for it in `orv list`, and create it with `orv new` if it isn't there. If they left the choice to you, use `orv next --start`. Any change to the project belongs to an issue. If the user only wants to know something, no issue is needed.
 3. Add an `orv note` whenever the owner would want to know: when you settle on an approach, finish a part, or hit a problem. On work that takes more than a few minutes, silence looks like being stuck. Put `--` before text that starts with a dash: `orv note orv-1 -- "- first point"`.
-   `orv note`, `orv ask` and `orv close` also tell you what others added to your issue since your last entry. Read it before you go on: the owner may have changed the task or an answer, and the latest answer counts. If it changes work you just closed, use `orv reopen`, then `orv start`.
+   `orv note`, `orv ask`, `orv assume` and `orv close` also tell you what others added to your issue since your last entry. Read it before you go on: the owner may have changed the task or an answer, and the latest answer counts. If it changes work you just closed, use `orv reopen`, then `orv start`.
 4. In a Git project, put the line `Refs: orv-N` in every commit message, with the number of the issue.
 5. As soon as the work is done and checked, run `orv close` with `--note` saying what you did, how you checked it, and what you didn't check. Don't ask whether you may, and don't leave it for the user: they can reopen it. Never close work that isn't finished, or that you could have checked but didn't.
 6. What comes next depends on how proactive the owner wants agents to be. That is at the end of this guide.
@@ -56,6 +56,20 @@ Ask with `orv ask` when something is the owner's decision: what the product shou
 - The end of this guide says whether to work on another issue in the meantime. If not, end your turn once `orv wait` runs in the background.
 - orv records approvals but doesn't enforce them. If the answer is no, or hasn't come, don't do it.
 - If the question stops mattering, use `orv withdraw`.
+
+## Going ahead without asking
+
+The end of this guide says whether you may settle choices of the owner's yourself when they are easy to undo. If so, don't stop for them. Record the choice, so that the owner can keep or change it later, and go on:
+
+    orv assume "Which units should a recipe start with?" --issue orv-1 \
+      --option "Metric: grams and litres" --option "US: cups and ounces" \
+      --choose 1 --why "The sample recipes use grams. One default to change in settings.go"
+
+- Easy to undo means that a small edit changes it later and nothing is lost: wording, a default, a layout, a limit, or a small requirement that can be read in two ways.
+- Not easy to undo, so always ask: approvals, new dependencies, costs, scope, deleting something, the format of saved data, and anything that others outside the project see or rely on. If you aren't sure, ask.
+- Don't record ordinary implementation details. The owner reads each of these, so record only what they could want different.
+- Record it when you choose, not at the end, and say in `--why` what to change if the owner picks another option.
+- If the owner changes it, you hear of it like of a changed answer, and the new choice counts.
 
 ## Sharing the project with other agents
 
