@@ -257,6 +257,7 @@ func routes() http.Handler {
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
 	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /questions/{id}/keep", "question", questionPage, keepFromForm)
+	act("POST /questions/{id}/rule", "question", questionPage, ruleFromForm)
 	act("POST /questions/{id}/recheck", "question", questionPage, recheckFromForm)
 	act("POST /milestones/{action}", "milestones", milestonesPage, milestoneFromForm)
 	act("POST /proactive", "overview", overviewPage, func(who string, r *http.Request) (string, error) {
@@ -570,7 +571,7 @@ func issuePage(st *State, r *http.Request) (page, error) {
 func questionsPage(st *State, _ *http.Request) (page, error) {
 	var answered, withdrawn []*Question
 	for _, q := range st.Questions {
-		if q.Answer != nil && !q.Unreviewed {
+		if q.Answer != nil && !q.Unreviewed && !q.Rule {
 			answered = append(answered, q)
 		} else if q.Withdrawn != nil {
 			withdrawn = append(withdrawn, q)
@@ -578,7 +579,7 @@ func questionsPage(st *State, _ *http.Request) (page, error) {
 	}
 	slices.Reverse(answered)
 	slices.Reverse(withdrawn)
-	return page{Title: "Questions", Section: "questions", Data: struct{ Open, Review, Answered, Withdrawn []*Question }{st.unanswered(), st.unreviewed(), answered, withdrawn}}, nil
+	return page{Title: "Questions", Section: "questions", Data: struct{ Open, Review, Rules, Answered, Withdrawn []*Question }{st.unanswered(), st.unreviewed(), st.rules(), answered, withdrawn}}, nil
 }
 
 func questionPage(st *State, r *http.Request) (page, error) {

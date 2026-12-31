@@ -89,11 +89,18 @@ func setClosed(who string, id ID, text, kind, status string, check func(*Issue) 
 }
 
 // answerQuestion also returns the issues that were ready before.
-func answerQuestion(who string, id QID, text string, pick func(*Question) (Answer, error)) (st *State, before []ID, err error) {
-	st, err = change(who, "question.answered", func(st *State, _ string) (any, error) {
+// An answer to a rule changes the rule.
+func answerQuestion(who string, id QID, text string, rule bool, pick func(*Question) (Answer, error)) (st *State, before []ID, err error) {
+	kind := map[bool]string{true: "question.ruled", false: "question.answered"}[rule]
+	st, err = change(who, kind, func(st *State, _ string) (any, error) {
 		q, err := st.question(id)
 		if err != nil {
 			return nil, err
+		}
+		if rule || q.Rule {
+			if err := mayChangeRules(who); err != nil {
+				return nil, err
+			}
 		}
 		before = st.readyIDs()
 		a, err := pick(q)
@@ -108,7 +115,7 @@ func answerQuestion(who string, id QID, text string, pick func(*Question) (Answe
 // keepAssumption answers an assumption with what its agent chose. seen is that
 // choice as the owner saw it, if known, because the page may be older.
 func keepAssumption(who string, id QID, seen string) (*State, error) {
-	st, _, err := answerQuestion(who, id, "", func(q *Question) (Answer, error) {
+	st, _, err := answerQuestion(who, id, "", false, func(q *Question) (Answer, error) {
 		switch {
 		case !q.Unreviewed:
 			return Answer{}, fmt.Errorf("%s isn't waiting for a review", id)

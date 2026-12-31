@@ -113,8 +113,7 @@ For choices that are easy to undo, an agent doesn't have to stop.
 - `orv guide` shows the rules, so every agent that starts afterwards knows them, whatever its brand
 - Changing the answer changes the rule, and you can end a rule; the history shows both
 - Only you make rules. As with approvals, orv records them and doesn't enforce them
-
-**To decide first:** how agents that are already at work hear about a new rule.
+- Agents that are already at work are told about a new, changed or ended rule the next time they start an issue, write a note, ask something or close an issue
 
 **Done when:** you mark an answer as a rule, and a new agent session follows it on another issue without asking again.
 

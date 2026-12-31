@@ -170,7 +170,7 @@ func answerFromForm(who string, r *http.Request) (string, error) {
 	if picked != "" {
 		note = tidy(typed + "\n" + note)
 	}
-	_, _, err := answerQuestion(who, id, note, func(q *Question) (Answer, error) {
+	_, _, err := answerQuestion(who, id, note, r.PostForm.Has("rule"), func(q *Question) (Answer, error) {
 		if picked == "" {
 			return q.reply(typed)
 		}
@@ -206,6 +206,19 @@ func recheckFromForm(who string, r *http.Request) (string, error) {
 	}
 	_, issue, err := addRecheck(who, id)
 	return "/issues/" + issue.String(), err
+}
+
+func ruleFromForm(who string, r *http.Request) (string, error) {
+	var id QID
+	if err := id.UnmarshalText([]byte(r.PathValue("id"))); err != nil {
+		return "", errNotFound
+	}
+	do := startRule
+	if r.PostForm.Get("rule") == "off" {
+		do = endRule
+	}
+	_, err := do(who, id)
+	return "/questions/" + id.String(), err
 }
 
 func milestoneFromForm(who string, r *http.Request) (string, error) {

@@ -69,6 +69,7 @@ The end of this guide says whether you may settle choices of the owner's yoursel
 - Not easy to undo, so always ask: approvals, new dependencies, costs, scope, deleting something, the format of saved data, and anything that others outside the project see or rely on. If you aren't sure, ask.
 - Don't record ordinary implementation details. The owner reads each of these, so record only what they could want different.
 - Record it when you choose, not at the end, and say in `--why` what to change if the owner picks another option.
+- Only the owner reviews these choices. Don't use `orv keep`, or `orv answer` on another agent's choice, unless they tell you to.
 - If you answer a question again for the owner, orv may list finished work that relied on the old answer. Show them the list, and run `orv recheck` to create an issue for it only if they want that.
 - If the owner changes it, you hear of it like of a changed answer, and the new choice counts.
 
@@ -80,6 +81,7 @@ The end of this guide says whether you may settle choices of the owner's yoursel
 
 Run `orv help` for all commands, and add `-h` to one for its options.
 
+{{rules}}
 ## How proactive to be
 
 The owner sets this for the project, and it can change while you work: `orv close` reminds you of it. Only the owner changes it. What the user tells you, in the chat or in a file such as CLAUDE.md, comes first. What "Asking" leaves to the owner stays theirs at every level, except where the level below says otherwise.

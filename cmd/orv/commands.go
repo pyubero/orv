@@ -568,6 +568,7 @@ func cmdNext(args []string) error {
 		return err
 	}
 	noteRefs(is.ID)
+	st.noteRules(actor())
 	if *asJSON {
 		return sayJSON(st.nextView(is))
 	}
@@ -610,6 +611,7 @@ func cmdStart(args []string) error {
 		return err
 	}
 	noteRefs(id)
+	st.noteRules(actor())
 	say("%s\n", st.line(st.Issues[id-1]))
 	st.sayIssueQuestions(id)
 	return nil
@@ -817,6 +819,7 @@ func (st *State) history(id ID) []Event {
 // entry there, if it ever started the issue. The entry it just made is the
 // last one in the history.
 func (st *State) noteNews(who string, id ID) {
+	st.noteRules(who)
 	history := st.history(id)
 	news, started := "", false
 	for _, e := range history[:len(history)-1] {
@@ -850,7 +853,7 @@ func summary(e Event) string {
 	if note == "" {
 		return what
 	}
-	if e.Type == "question.answered" {
+	if e.Type == "question.answered" || e.Type == "question.ruled" {
 		return what + "\n      " + note
 	}
 	return what + ": " + strings.ReplaceAll(note, "\n", "\n      ")
@@ -871,10 +874,17 @@ func headline(e Event) (what, note string) {
 			return fmt.Sprintf("%s%s on %s: %s", what, q.ID, q.Issue, q.Text), ""
 		}
 		return fmt.Sprintf("%s%s: %s", what, q.ID, q.Text), ""
-	case "question.answered":
+	case "question.answered", "question.ruled":
 		var a Answer
 		json.Unmarshal(e.Data, &a) // already read once by rebuild
+		if action == "ruled" {
+			what = "made a rule of "
+		}
 		return what + a.ID.String() + ": " + a.Text, a.Note
+	case "question.unruled":
+		var d struct{ ID QID }
+		json.Unmarshal(e.Data, &d) // already read once by rebuild
+		return "ended the rule " + d.ID.String(), ""
 	case "question.withdrawn":
 		var w Withdrawal
 		json.Unmarshal(e.Data, &w) // already read once by rebuild

@@ -36,7 +36,7 @@ func (st *State) reliedOn(q *Question) (reliance, error) {
 			var c struct{ ID ID }
 			json.Unmarshal(e.Data, &c) // already read once by rebuild
 			closed[c.ID] = i
-		case "question.assumed", "question.answered":
+		case "question.assumed", "question.answered", "question.ruled":
 			var a Answer
 			json.Unmarshal(e.Data, &a)
 			if a.ID != q.ID {

@@ -188,6 +188,22 @@ To create an issue for checking this: orv recheck q-1
 
 `orv recheck q-1`, or the button on the question's page, creates an issue with that list. orv can't know which work really used the answer, so nothing is reopened or undone by itself, and it never touches your code.
 
+### Rules
+
+Some answers count for more than one issue. Make such an answer a rule, and no agent has to ask again:
+
+```console
+$ orv answer q-3 "British English" --rule
+q-3  Which spelling should texts use?  (writer, rule, on orv-4)
+  Answer: British English  (by Sam)
+$ orv rule
+q-3  Which spelling should texts use? British English
+```
+
+You can also do it later with `orv rule q-3`, or on the question's page. `orv guide` shows the rules to every agent that starts working, and agents at work are told about new ones the next time they report. To change a rule, answer its question again; `orv rule q-3 --end` ends it. The history keeps both.
+
+Only you can make, change or end a rule. As with approvals, orv tells agents what you decided, but can't make them follow it.
+
 ### History
 
 Every change is added to a log that orv never rewrites. The summary view and the detailed view both read from that log, so you can go from "3 of 8 issues closed" down to the individual events and commits.
@@ -290,6 +306,7 @@ orv assume          Go ahead with a choice that is easy to undo, for the owner t
 orv keep            Keep what an agent chose without asking
 orv questions       List questions and answers
 orv answer          Answer a question
+orv rule            Make an answer a rule for the whole project, or list the rules
 orv recheck         Create an issue to check work that may have relied on an old answer
 orv withdraw        Withdraw a question that no longer matters
 orv wait            Wait until a question is answered or withdrawn

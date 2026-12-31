@@ -50,6 +50,7 @@ type Question struct {
 	AskedBy    string      `json:"asked_by,omitempty"`   // filled in from the event
 	Answer     *Answer     `json:"answer,omitempty"`     // the latest one
 	Unreviewed bool        `json:"unreviewed,omitempty"` // an assumption that only its own agent has answered
+	Rule       bool        `json:"rule,omitempty"`       // the answer counts for the whole project
 	Withdrawn  *Withdrawal `json:"withdrawn,omitempty"`
 }
 
@@ -93,7 +94,7 @@ func (st *State) applyQuestion(e Event, action string) error {
 				return err
 			}
 		}
-		q.AskedBy, q.Answer, q.Withdrawn, q.Unreviewed = e.Actor, nil, nil, false
+		q.AskedBy, q.Answer, q.Withdrawn, q.Unreviewed, q.Rule = e.Actor, nil, nil, false, false
 		if action == "assumed" {
 			a, err := q.choose(q.Recommend)
 			if err != nil {
@@ -103,7 +104,7 @@ func (st *State) applyQuestion(e Event, action string) error {
 			q.Answer, q.Unreviewed = &a, true
 		}
 		st.Questions = append(st.Questions, &q)
-	case "answered":
+	case "answered", "ruled": // a rule holds its answer
 		var a Answer
 		if err := json.Unmarshal(e.Data, &a); err != nil {
 			return err
@@ -115,6 +116,17 @@ func (st *State) applyQuestion(e Event, action string) error {
 		a.By = e.Actor
 		q.Answer, q.Withdrawn = &a, nil
 		q.Unreviewed = q.Unreviewed && e.Actor == q.AskedBy
+		q.Rule = q.Rule || action == "ruled"
+	case "unruled":
+		var d struct{ ID QID }
+		if err := json.Unmarshal(e.Data, &d); err != nil {
+			return err
+		}
+		q, err := st.question(d.ID)
+		if err != nil {
+			return err
+		}
+		q.Rule = false
 	case "withdrawn":
 		var w Withdrawal
 		if err := json.Unmarshal(e.Data, &w); err != nil {
@@ -168,6 +180,9 @@ func (q *Question) line() string {
 	about := []string{q.AskedBy}
 	if q.Kind != kindQuestion {
 		about = append(about, q.Kind)
+	}
+	if q.Rule {
+		about = append(about, "rule")
 	}
 	if q.Blocking && q.Open() {
 		about = append(about, "blocks "+q.Issue.String())
@@ -430,7 +445,8 @@ func (q *Question) pick(typed string) (Answer, error) {
 func cmdAnswer(args []string) error {
 	fs := newFlags("answer")
 	text := fs.String("note", "", "`text` to add to the answer")
-	pos, err := parse(fs, args, `answer <question> <option number or "text"> [--note "text"]`, 2)
+	rule := fs.Bool("rule", false, "make the answer a rule for the whole project")
+	pos, err := parse(fs, args, `answer <question> <option number or "text"> [--note "text"] [--rule]`, 2)
 	if err != nil {
 		return err
 	}
@@ -438,7 +454,7 @@ func cmdAnswer(args []string) error {
 	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
 		return err
 	}
-	st, before, err := answerQuestion(actor(), id, *text, func(q *Question) (Answer, error) { return q.pick(pos[1]) })
+	st, before, err := answerQuestion(actor(), id, *text, *rule, func(q *Question) (Answer, error) { return q.pick(pos[1]) })
 	if err != nil {
 		return err
 	}

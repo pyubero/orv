@@ -5,6 +5,10 @@
 {{end}}</section>
 {{else}}<section class="panel"><p class="quiet">Nothing needs you right now.</p></section>{{end}}
 {{with .Review}}{{template "review" .}}{{end}}
+{{with .Rules}}<section class="panel"><h2>Rules</h2>
+<p class="meta">Answers that count for the whole project. Every agent reads them before it starts.</p>
+{{range .}}{{template "asked" .}}
+{{end}}</section>{{end}}
 {{with .Answered}}<section class="panel"><h2>Answered</h2>
 {{range .}}{{template "asked" .}}
 {{end}}</section>{{end}}

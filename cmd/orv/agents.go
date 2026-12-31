@@ -234,16 +234,22 @@ func cmdGuide(args []string) error {
 	if _, err := parse(newFlags("guide"), args, "guide", 0); err != nil {
 		return err
 	}
-	level, view := defaultLevel, "auto"
+	level, view, rules := defaultLevel, "auto", ""
 	if st, err := load(); err == nil {
 		level = st.Proactive
 		if !st.AutoView {
 			view = "manual"
 		}
+		for _, q := range st.rules() {
+			rules += "- " + strings.ReplaceAll(q.ruleLine(), "\n", "\n  ") + "\n"
+		}
+		if rules != "" {
+			rules = agentText("rules.md") + rules + "\n"
+		}
 	} else if !errors.Is(err, errNoProject) {
 		return err
 	}
-	guide := strings.Replace(agentText("guide.md"), "{{dashboard}}\n", agentText("dashboard/"+view+".md"), 1)
+	guide := strings.NewReplacer("{{dashboard}}\n", agentText("dashboard/"+view+".md"), "{{rules}}\n", rules).Replace(agentText("guide.md"))
 	say("%s%s", guide, agentText("levels/"+level+".md"))
 	return nil
 }

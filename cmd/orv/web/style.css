@@ -231,6 +231,7 @@ ul, ol { padding: 0; list-style: none; }
 .key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1rem; color: var(--quiet); font-size: 0.85rem; }
 .key svg { margin-right: 0.25rem; vertical-align: middle; }
 .filter .tick { display: flex; align-items: center; gap: 0.4rem; height: 2.25rem; }
+form[method] > .tick { display: block; font-weight: 400; }
 .tick input { accent-color: var(--accent); }
 
 .milestones li { padding: 0.7rem 0; border-top: 1px solid var(--line); }

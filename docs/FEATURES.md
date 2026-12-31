@@ -39,6 +39,8 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv keep` agrees with such a choice, and `orv answer` changes it. The agent hears about both.
 - When you change an answer or a choice, orv lists the finished issues that may have relied on the old one, with their commits: the question's own issue, and those that waited for it.
 - `orv recheck` creates an issue with that list, for checking the work again. Nothing is reopened or undone by itself.
+- `orv rule` makes an answer a rule for the whole project, ends one, or lists them all. `orv answer --rule` answers and makes the rule in one step.
+- `orv guide` shows the rules to every agent, and agents at work are told when one changes. Answering again changes the rule, and only you can make, change or end one.
 - `orv questions` lists questions and answers, which together are the project's decision log.
 - `orv withdraw` takes back a question that no longer matters.
 - orv records approvals, but it doesn't enforce them.

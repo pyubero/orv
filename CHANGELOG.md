@@ -2,6 +2,24 @@
 
 What changed for you in each version, newest first.
 
+## v0.3.0 — not released yet
+
+**New**
+
+- Agents don't stop for choices that are easy to undo. They go ahead and say what they chose, what else was possible and why, with `orv assume`. The choices wait under "Decided without you" on the overview and in `orv`, where you keep or change each one.
+- You can change your mind safely. When you change an answer or such a choice, orv lists the finished issues that may have relied on the old one, with their commits. `orv recheck`, or a button on the question's page, creates an issue for checking them. Nothing is reopened or undone by itself.
+- An answer can become a rule for the whole project, with `orv rule`, `orv answer --rule` or on the question's page. Every agent then follows it without asking again, and agents at work are told about it.
+
+**Changed**
+
+- Agents at medium settle choices that are easy to undo themselves; before, only agents at high did. Set the level to low if you want to be asked about every choice. Approvals, new dependencies, costs and scope wait for you at every level.
+- Agents at high record such choices for you to review, instead of leaving them in notes.
+
+**Updating**
+
+- You can't go back once a project has a choice made with `orv assume`, or a rule: v0.2.0 and older can't open it then.
+- The `orv-ask` skill mentions `orv assume` now. The README says how to replace the skills in a project that already has them; the old ones still work.
+
 ## v0.2.0 — 2026-12-31
 
 **New**
