@@ -65,7 +65,7 @@ With Go installed, `go install github.com/pyubero/orv/cmd/orv@latest` works too.
 
 ```bash
 cd my-app
-orv init                 # set up orv in this folder, and say how proactive agents should be
+orv init                 # set up orv in this folder; it asks three short questions
 orv integrate claude     # tell Claude Code about it, or: orv integrate agents
 orv new "Something small that needs doing"
 ```
@@ -179,7 +179,7 @@ You decide how far agents go on by themselves. At every level, they give any wor
 - **Medium**: they then go on with the other issues that are ready, until none is left. This is the default.
 - **High**: they also work on another issue while a question waits for you, and settle small unclear points themselves if a wrong guess is easy to undo. They note what they chose.
 
-`orv init` asks for the level. Change it whenever you like, with `orv proactive high` or on the dashboard's overview; an agent already at work hears of it when it closes its issue. No level lets agents approve their own requests, add dependencies, spend money or widen the scope without asking, and what you tell an agent yourself always comes first. These are instructions that agents follow, not limits that orv enforces.
+`orv init` asks for the level. Change it whenever you like, with `orv config`, `orv proactive high` or on the dashboard's overview; an agent already at work hears of it when it closes its issue. No level lets agents approve their own requests, add dependencies, spend money or widen the scope without asking, and what you tell an agent yourself always comes first. These are instructions that agents follow, not limits that orv enforces.
 
 orv never changes the texts it added to your project, so a project set up with version 0.1 keeps the old ones. They still lead agents to the new `orv guide`. To replace them, delete orv's note in `CLAUDE.md` and the `orv-` folders in `.claude/skills`, then run `orv integrate claude` again.
 
@@ -218,7 +218,9 @@ That has two consequences:
 
 The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 
-Agents open the dashboard for you when they start working: `orv view --background` runs it without a terminal, opens your browser and prints the address. A project has one dashboard at a time, so if it's already running, the agent only tells you the address. It goes on after the agent has finished, until you run `orv view --stop` or restart the computer. After updating orv, stop it once, so that the new version takes over.
+Agents open the dashboard for you when they start working, unless you turn that off in `orv init` or `orv config`: `orv view --background` runs it without a terminal, opens your browser and prints the address. A project has one dashboard at a time, so if it's already running, the agent only tells you the address. It goes on after the agent has finished, until you run `orv view --stop` or restart the computer. After updating orv, stop it once, so that the new version takes over.
+
+With that turned off, agents leave the dashboard to you, and tell you in the chat when a question is waiting. Desktop notices then only come while you run `orv view` yourself.
 
 While the dashboard runs, each new question also appears once as a desktop notice, and in the terminal if you started it from one, with the command to answer it. Wherever you answer, an agent that is waiting carries on by itself. orv can't restart an agent whose session is closed. Desktop notices need `notify-send`, which most desktops already have; on Debian and Ubuntu it comes with the package `libnotify-bin`.
 
