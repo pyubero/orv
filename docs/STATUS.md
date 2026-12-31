@@ -1,13 +1,12 @@
 ## Now
-- Working on: orv-20, `orv config`. Steps 1 to 4 of 5 are done: the command works, `orv init` asks the same three questions and refuses at once in a folder that already has orv, and tests run both in a pseudo-terminal
-- Next step: step 5, the docs. In the README, the setup example, "How proactive agents are" and "Dashboard" (agents open it unless that is turned off); `docs/DECISIONS.md`, where the 2026-12-30 entry that agents open the dashboard changes; then close orv-20
-- Also finished, but not pushed or released: orv-18 (levels) and orv-19 (background dashboard). The user's computer runs 344b83d, in `~/.local/bin` and `~/tools/orv` (v0.1.1 is kept there as `orv.v0.1.1`); it can't open a project once its name or `auto_view` was changed alone, so ask to install the new build after orv-20, and to update the note and skills in `~/Projects/zzwift/web`
-- Later: once v0.1.1 is published, decide with the user on a release with all three, for example v0.2.0. Its notes must say that v0.1.1 and older can't open a project once its level was changed
+- Working on: nothing. orv-18 (levels), orv-19 (background dashboard) and orv-20 (`orv config`) are finished and committed, but not pushed or released
+- Next step: ask the user to install the new build in `~/.local/bin` and `~/tools/orv`, keeping the old one there as `orv.344b83d`, and to update the note in `CLAUDE.md` and the `orv-work` skill in `~/Projects/zzwift/web`. Both places run 344b83d now, which has no `orv config` and can't open a project once its name or dashboard setting was changed alone
+- Later: once v0.1.1 is published, decide with the user on a release with all three, for example v0.2.0. Its notes must say that v0.1.1 and older can't open a project once its name, level or dashboard setting was changed
 - For the user, to finish orv-17 (v0.1.1): `git push origin v0.1.1` and nothing more, because GitHub already has `master` up to 959b503 and later commits describe commands that v0.1.1 lacks. Then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release. Don't move the tag or rebuild `dist/`
 - After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
 - Undecided: a GitHub workflow that runs the tests on a PC and on ARM; a short animation for the README
-- Blocked / unverified: the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the background dashboard was tried with a stand-in for the browser, not a real one; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
+- Blocked / unverified: the dashboard setting was tried with one Claude Code session each for on and off, both with Sonnet at medium; the ARM build has never been run; the dashboard was only looked at in Firefox, down to 500 pixels wide; answers were tried on Claude Code sessions kept open by a script, not in its own terminal window, and only with waits of seconds; the background dashboard was tried with a stand-in for the browser, not a real one; agents other than Claude Code, and the `orv-ask` and `orv-plan` skills, are untried; Chrome, screen readers, power loss and exporting to a real USB stick untested
 
 ## Milestones
 2026-12-29 — issues, milestones, claims, history and JSON output work from the terminal — 0e05ad3
@@ -25,3 +24,4 @@
 2026-12-30 — the dashboard draws issues, questions and milestones as a graph, with what still blocks an issue in red — 39357a4
 2026-12-30 — the README shows orv in three pictures, and `docs/FEATURES.md` lists every feature — 64ec325
 2026-12-30 — agents close their issues and go on as far as a level the owner chooses, and open the dashboard by themselves; tried with six real Claude Code sessions — 384dedf
+2026-12-31 — `orv config` shows and changes a project's name, level and whether agents open the dashboard, and `orv init` asks the same — 583de6f
