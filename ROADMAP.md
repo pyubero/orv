@@ -81,6 +81,44 @@ Left until just before release, so it describes commands that have stopped chang
 
 **Done when:** on a clean machine, a new user goes from installing orv to an agent closing its first issue using only the README.
 
+## Version 0.3
+
+Version 0.2 let you choose how far agents go on by themselves. Version 0.3 makes that safer: what matters waits for you, the rest goes ahead, and you can come back to any decision.
+
+### 1. Go ahead, review later
+
+For choices that are easy to undo, an agent doesn't have to stop.
+
+- The agent records what it chose, what else was possible and why, on its issue, and carries on
+- The overview lists the choices you haven't looked at yet, each with **Keep** and **Change**; both work from the terminal too
+- An agent still at work on the issue hears about a change the way it hears about a changed answer
+- The project's level says when agents may do this. Until now, agents at high left such choices in ordinary notes, where they are easy to miss
+- At every level, approvals, new dependencies, costs and scope still wait for you
+
+**To decide first:** whether agents at medium do this too, or only at high.
+
+**Done when:** a real agent makes such a choice, finishes its issue without waiting, and the choice waits on the overview; and after you change it, the new choice shows on the issue.
+
+### 2. Change your mind safely
+
+- When you change an answer, or a choice from step 1, orv lists the finished issues and commits that may have relied on it: later work on the same issue, and on the issues that waited for it
+- It says "may have", because orv knows the order and the links, not what the code really uses
+- It offers a follow-up issue with that list already filled in, and creates it only if you say so
+- Nothing is reopened by itself, and orv still never changes your code or Git
+
+**Done when:** changing an answer lists the finished issues that depended on it with their commits, leaves out unrelated ones, and one step creates the follow-up issue.
+
+### 3. Turn an answer into a rule
+
+- You can mark an answer as a rule for the whole project, when you give it or later
+- `orv guide` shows the rules, so every agent that starts afterwards knows them, whatever its brand
+- Changing the answer changes the rule, and you can end a rule; the history shows both
+- Only you make rules. As with approvals, orv records them and doesn't enforce them
+
+**To decide first:** how agents that are already at work hear about a new rule.
+
+**Done when:** you mark an answer as a rule, and a new agent session follows it on another issue without asking again.
+
 ## Maybe later
 
 Ideas, not commitments. Each needs a reason from real use.
