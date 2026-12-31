@@ -93,10 +93,10 @@ save() {
 		-filter_complex "$2,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none" "$images/$1.png"
 }
 # At the same time; each Firefox needs a few hundred MB.
-shoot overview / 2160x1660 & a=$!; shoot question /questions/q-3 2160x1660 & b=$!; shoot graph '/graph?show=&show=closed&show=settled&show=unlinked&show=done' 2690x1800 & c=$!
+shoot overview / 2160x1660 & a=$!; shoot question /questions/q-3 2160x1760 & b=$!; shoot graph '/graph?show=&show=closed&show=settled&show=unlinked&show=done' 2690x1800 & c=$!
 wait $a; wait $b; wait $c
 
-save question 'crop=1428:1571:480:30'
+save question 'crop=1428:1649:480:30'
 save graph 'crop=2112:1392:512:326'
 
 # The picture GitHub shows for shared links; it's uploaded by hand in the repository's settings.

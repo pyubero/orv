@@ -231,7 +231,7 @@ You decide how far agents go on by themselves. At every level, they give any wor
 
 `orv init` asks for the level. Change it whenever you like, with `orv config`, `orv proactive high` or on the dashboard's overview; an agent already at work hears of it when it closes its issue. No level lets agents approve their own requests, add dependencies, spend money or widen the scope without asking, and what you tell an agent yourself always comes first. These are instructions that agents follow, not limits that orv enforces.
 
-orv never changes the texts it added to your project, so a project set up with version 0.1 keeps the old ones. They still lead agents to the new `orv guide`. To replace them, delete orv's note in `CLAUDE.md` and the `orv-` folders in `.claude/skills`, then run `orv integrate claude` again.
+orv never changes the texts it added to your project, so a project set up with an older version keeps the old ones. They still lead agents to the new `orv guide`. To replace them, delete orv's note in `CLAUDE.md` and the `orv-` folders in `.claude/skills`, then run `orv integrate claude` again.
 
 ## Working with Git
 
