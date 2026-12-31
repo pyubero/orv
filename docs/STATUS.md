@@ -1,7 +1,6 @@
 ## Now
-- Working on: nothing. orv-18 (levels), orv-19 (background dashboard) and orv-20 (`orv config`) are finished and committed, but not pushed or released
-- Next step: ask the user to install the new build in `~/.local/bin` and `~/tools/orv`, keeping the old one there as `orv.344b83d`, and to update the note in `CLAUDE.md` and the `orv-work` skill in `~/Projects/zzwift/web`. Both places run 344b83d now, which has no `orv config` and can't open a project once its name or dashboard setting was changed alone
-- Later: once v0.1.1 is published, decide with the user on a release with all three, for example v0.2.0. Its notes must say that v0.1.1 and older can't open a project once its name, level or dashboard setting was changed
+- Working on: nothing. orv-18 (levels), orv-19 (background dashboard) and orv-20 (`orv config`) are finished and committed, but not pushed or released. The user's computer runs them: 0350e45 is installed in `~/.local/bin` and `~/tools/orv` (v0.1.1 is kept there as `orv.v0.1.1`), and the note and skills in `~/Projects/zzwift/web`, the only other project with orv, are updated
+- Next step: once v0.1.1 is published, decide with the user on a release with all three, for example v0.2.0. Its notes must say that v0.1.1 and older can't open a project once its name, level or dashboard setting was changed
 - For the user, to finish orv-17 (v0.1.1): `git push origin v0.1.1` and nothing more, because GitHub already has `master` up to 959b503 and later commits describe commands that v0.1.1 lacks. Then make a GitHub release from that tag with the three files in `dist/`, not marked as a pre-release. Don't move the tag or rebuild `dist/`
 - After that: follow the README from the real links, compare the checksums with `dist/`, try `go install`, and close orv-17
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics
