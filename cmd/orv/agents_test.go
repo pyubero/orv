@@ -3,12 +3,16 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 	"testing"
+	"unsafe"
 )
 
 func TestIntegrateKeepsWhatIsThere(t *testing.T) {
@@ -129,15 +133,171 @@ func TestProactive(t *testing.T) {
 	}
 }
 
-func TestAskLevel(t *testing.T) {
+func TestAskSettings(t *testing.T) {
+	now := projectData{Name: "App", Proactive: "high", AutoView: new(true)}
 	for typed, want := range map[string]string{
-		"\n": "medium", " High \n": "high", "max\n\x1b[A\nlow\nhigh\n": "low", "": "", "max\n": "",
+		"\n\n\n":                           "App high yes",
+		" New app \n Low \n N \n":          "New app low no",
+		"\x1b[A\nB\nmax\nlow\nmaybe\nno\n": "B low no",
+		"":                                 "",
+		"New\n":                            "",
+		"New\nlow\n":                       "",
+		"New\nlow\nn":                      "", // no Enter
 	} {
-		got, err := askLevel(bufio.NewReader(strings.NewReader(typed)))
-		if got != want || (err == nil) != (want != "") {
-			t.Errorf("typed %q: got %q, %v", typed, got, err)
+		d, err := askSettings(bufio.NewReader(strings.NewReader(typed)), now, true)
+		got := ""
+		if err == nil {
+			got = d.Name + " " + d.Proactive + " " + yesNo(*d.AutoView)
+		}
+		if got != want {
+			t.Errorf("typed %q: got %q, %v; want %q", typed, got, err, want)
 		}
 	}
+}
+
+// terminal runs orv in a terminal of its own. Each time orv asks something, it
+// types what answer returns and presses Enter; an empty answer still does.
+func (p project) terminal(answer func(n int) string, args ...string) (string, error) {
+	p.t.Helper()
+	fail := func(err error) {
+		p.t.Helper()
+		if err != nil {
+			p.t.Fatal(err)
+		}
+	}
+	ours, err := os.OpenFile("/dev/ptmx", os.O_RDWR|syscall.O_NOCTTY, 0)
+	fail(err)
+	defer ours.Close()
+	var number, locked int32
+	for request, value := range map[uintptr]*int32{syscall.TIOCGPTN: &number, syscall.TIOCSPTLCK: &locked} {
+		if _, _, errno := syscall.Syscall(syscall.SYS_IOCTL, ours.Fd(), request, uintptr(unsafe.Pointer(value))); errno != 0 {
+			p.t.Fatal(errno)
+		}
+	}
+	theirs, err := os.OpenFile(fmt.Sprintf("/dev/pts/%d", number), os.O_RDWR|syscall.O_NOCTTY, 0)
+	fail(err)
+	cmd := exec.Command(os.Args[0], args...)
+	cmd.Dir = p.dir
+	cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", "ORV_AGENT=o", noRaceSleep)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = theirs, theirs, theirs
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true} // so that Ctrl-C reaches it
+	fail(cmd.Start())
+	theirs.Close()
+	out, buf := "", make([]byte, 4096)
+	for asked := 0; ; {
+		n, err := ours.Read(buf)
+		if err != nil { // it has ended
+			break
+		}
+		out += string(buf[:n])
+		if strings.HasSuffix(out, "]: ") {
+			if asked == 10 {
+				cmd.Process.Kill()
+				p.t.Errorf("orv %q keeps asking", args)
+			}
+			_, err := ours.WriteString(answer(asked) + "\n")
+			fail(err)
+			asked++
+		}
+	}
+	return strings.ReplaceAll(out, "\r\n", "\n"), cmd.Wait()
+}
+
+func typing(answers ...string) func(int) string {
+	return func(n int) string {
+		if n < len(answers) {
+			return answers[n]
+		}
+		return ""
+	}
+}
+
+func TestConfig(t *testing.T) {
+	p := newProject(t)
+	log := func() string { return p.ok("o", "log") }
+	const integrate = "neither CLAUDE.md nor AGENTS.md"
+	if out := p.ok("o", "config"); !strings.Contains(out, integrate) || strings.Contains(out, "[Demo]") {
+		t.Errorf("without a terminal: %s", out)
+	}
+	p.ok("o", "integrate", "agents")
+	const shown = `Name:           Demo
+Proactiveness:  medium: agents then go on with the other issues that are ready
+Dashboard:      agents open it when they start working
+`
+	p.want(shown, "o", "config")
+	p.want("{\n  \"name\": \"Demo\",\n  \"proactive\": \"medium\",\n  \"auto_view\": true\n}\n", "o", "config", "--json")
+
+	before := log()
+	if out, err := p.terminal(typing(), "config"); err != nil || !strings.HasSuffix(out, "Nothing changed.\n") || log() != before {
+		t.Errorf("only Enter: %v\n%s", err, out)
+	}
+	for _, stop := range []string{"\x03", "\x04"} { // Ctrl-C and Ctrl-D
+		if out, err := p.terminal(typing("Other", "high", stop), "config"); err == nil || log() != before {
+			t.Errorf("stopped with %q: %v\n%s", stop, err, out)
+		}
+	}
+
+	const talk = shown + `
+Press Enter to keep a value, or Ctrl-C to leave without saving.
+Project name [Demo]: 
+
+How proactive should agents be?
+  low     agents do the issues you ask for, then stop
+* medium  agents then go on with the other issues that are ready
+  high    agents also settle small unclear points themselves, and work on while a question waits
+Level [medium]: max
+Note: unknown level "max"; use low, medium or high
+Level [medium]: high
+
+Should agents open the dashboard when they start working? [yes]: no
+Saved: proactiveness is now high; agents no longer open the dashboard
+`
+	if out, err := p.terminal(typing("", "max", "high", "no"), "config"); err != nil || out != talk {
+		t.Errorf("%v\n got %q\nwant %q", err, out, talk)
+	}
+	if got := strings.TrimPrefix(log(), before); strings.Count(got, "\n") != 1 || !strings.HasSuffix(got, "  o  set the proactiveness of agents to high; told agents not to open the dashboard\n") {
+		t.Errorf("log: %q", got)
+	}
+
+	// The level changes in the dashboard while the questions are open.
+	before = log()
+	out, err := p.terminal(func(n int) string {
+		if n == 1 {
+			p.ok("o", "proactive", "low")
+		}
+		return typing("New")(n)
+	}, "config")
+	if err != nil || !strings.HasSuffix(out, "Saved: the project is now called New\n") {
+		t.Errorf("%v\n%s", err, out)
+	}
+	p.want("{\n  \"name\": \"New\",\n  \"proactive\": \"low\",\n  \"auto_view\": false\n}\n", "o", "config", "--json")
+	project{t, t.TempDir()}.refused("run `orv init` first", "o", "config")
+}
+
+func TestInitInTerminal(t *testing.T) {
+	t.Parallel()
+	p := project{t, t.TempDir()}
+	if out, err := p.terminal(typing("My app", "\x04"), "init"); err == nil || !strings.Contains(out, "nothing was saved") {
+		t.Errorf("stopped halfway: %v\n%s", err, out)
+	}
+	if entries, _ := os.ReadDir(p.dir); len(entries) != 0 {
+		t.Errorf("stopping halfway left %v", entries)
+	}
+	if out, err := p.terminal(typing("My app", "low", "n"), "init"); err != nil || !strings.Contains(out, `Set up "My app"`) {
+		t.Errorf("%v\n%s", err, out)
+	}
+	p.want("{\n  \"name\": \"My app\",\n  \"proactive\": \"low\",\n  \"auto_view\": false\n}\n", "o", "config", "--json")
+	if out := p.ok("o", "log"); !strings.HasSuffix(out, "created project My app, with low proactiveness; told agents not to open the dashboard\n") {
+		t.Errorf("log: %s", out)
+	}
+	if out, err := p.terminal(typing(), "init"); err == nil || strings.Contains(out, "]: ") || !strings.Contains(out, "`orv config`") {
+		t.Errorf("a second init should refuse before asking: %v\n%s", err, out)
+	}
+	named := project{t, t.TempDir()}
+	if out, err := named.terminal(typing("high"), "init", "Named"); err != nil || strings.Contains(out, "Project name") {
+		t.Errorf("%v\n%s", err, out)
+	}
+	named.want("{\n  \"name\": \"Named\",\n  \"proactive\": \"high\",\n  \"auto_view\": true\n}\n", "o", "config", "--json")
 }
 
 // set adds an entry that changes settings, as `orv config` does.

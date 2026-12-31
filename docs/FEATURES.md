@@ -5,6 +5,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 ## Set up
 
 - `orv init` sets orv up in a folder, with or without Git.
+- `orv config` shows the project's settings, then asks about each: its name, how proactive agents are, and whether they open the dashboard by themselves. `orv init` asks the same.
 - `orv integrate` tells agents about orv: a note and three skills for Claude Code, or a note in `AGENTS.md` for other agents. It only adds, and never changes what is there.
 - `orv proactive` shows or sets how much agents do without being asked: low, medium or high. `orv init` asks for it too, and the dashboard's overview can change it.
 - `orv version` shows which version you have.

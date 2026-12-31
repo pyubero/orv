@@ -55,25 +55,141 @@ func sayLevels(current string) {
 	}
 }
 
-// askLevel asks until it gets a level. Just pressing Enter picks the default.
-func askLevel(in *bufio.Reader) (string, error) {
-	say("\nHow proactive should agents be? You can change it later with `orv proactive`.\n")
-	sayLevels(defaultLevel)
+// askSettings asks for each setting in d, and for the name only if askName is
+// set. Just pressing Enter keeps what d has.
+func askSettings(in *bufio.Reader, d projectData, askName bool) (projectData, error) {
+	var err error
+	if askName {
+		d.Name, err = ask(in, "Project name", d.Name, func(answer string) (string, error) {
+			return oneLine("project name", answer)
+		})
+		if err != nil {
+			return d, err
+		}
+	}
+	say("\nHow proactive should agents be?\n")
+	sayLevels(d.Proactive)
+	d.Proactive, err = ask(in, "Level", d.Proactive, func(answer string) (string, error) {
+		answer = strings.ToLower(answer)
+		if !isLevel(answer) {
+			return "", unknownLevel(answer)
+		}
+		return answer, nil
+	})
+	if err != nil {
+		return d, err
+	}
+	say("\n")
+	open, err := ask(in, "Should agents open the dashboard when they start working?", yesNo(*d.AutoView), func(answer string) (string, error) {
+		switch strings.ToLower(answer) {
+		case "y", "yes":
+			return yesNo(true), nil
+		case "n", "no":
+			return yesNo(false), nil
+		}
+		return "", errors.New("type yes or no")
+	})
+	d.AutoView = new(open == yesNo(true))
+	return d, err
+}
+
+func yesNo(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
+}
+
+// ask repeats a question until check accepts the answer.
+func ask(in *bufio.Reader, question, current string, check func(string) (string, error)) (string, error) {
 	for {
-		fmt.Printf("Level [%s]: ", defaultLevel)
+		say("%s [%s]: ", question, current)
 		answer, err := in.ReadString('\n')
 		if err != nil {
-			return "", fmt.Errorf("no level read: %w", err)
+			say("\n")
+			return "", fmt.Errorf("no answer, so nothing was saved: %w", err)
 		}
-		answer = strings.ToLower(strings.TrimSpace(answer))
-		if answer == "" {
-			return defaultLevel, nil
+		if answer = strings.TrimSpace(answer); answer == "" {
+			return current, nil
 		}
-		if isLevel(answer) {
+		if answer, err = check(answer); err == nil {
 			return answer, nil
 		}
-		say("Type low, medium or high.\n")
+		note("%v", err)
 	}
+}
+
+func cmdConfig(args []string) error {
+	fs := newFlags("config")
+	asJSON := jsonFlag(fs)
+	if _, err := parse(fs, args, "config [--json]", 0); err != nil {
+		return err
+	}
+	path, err := projectLog()
+	if err != nil {
+		return err
+	}
+	st, err := load()
+	if err != nil {
+		return err
+	}
+	now := projectData{Name: st.Name, Proactive: st.Proactive, AutoView: &st.AutoView}
+	if *asJSON {
+		return sayJSON(now)
+	}
+	say("Name:           %s\n", st.Name)
+	for _, l := range levels {
+		if l.Name == st.Proactive {
+			say("Proactiveness:  %s: %s\n", l.Name, l.Means)
+		}
+	}
+	if st.AutoView {
+		say("Dashboard:      agents open it when they start working\n")
+	} else {
+		say("Dashboard:      agents leave it to you; `orv view` opens it\n")
+	}
+	if !hasAgentNote(projectDir(path)) {
+		note("neither CLAUDE.md nor AGENTS.md has orv's note, so agents may not follow these settings; `orv integrate claude` or `orv integrate agents` adds it")
+	}
+	if !isTerminal(os.Stdin) {
+		return nil
+	}
+
+	say("\nPress Enter to keep a value, or Ctrl-C to leave without saving.\n")
+	d, err := askSettings(bufio.NewReader(os.Stdin), now, true)
+	if err != nil {
+		return err
+	}
+	// Only what was changed here, as the dashboard may have changed the rest meanwhile.
+	d = d.changes(st)
+	if d == (projectData{}) {
+		say("Nothing changed.\n")
+		return nil
+	}
+	if _, err := editProject(actor(), d); err != nil {
+		return err
+	}
+	var saved []string
+	if d.Name != "" {
+		saved = append(saved, "the project is now called "+d.Name)
+	}
+	if d.Proactive != "" {
+		saved = append(saved, "proactiveness is now "+d.Proactive)
+	}
+	if d.AutoView != nil {
+		saved = append(saved, "agents "+map[bool]string{true: "now", false: "no longer"}[*d.AutoView]+" open the dashboard")
+	}
+	say("Saved: %s\n", strings.Join(saved, "; "))
+	return nil
+}
+
+func hasAgentNote(dir string) bool {
+	for _, name := range []string{"CLAUDE.md", "AGENTS.md"} {
+		if text, err := os.ReadFile(filepath.Join(dir, name)); err == nil && strings.Contains(string(text), noteMark) {
+			return true
+		}
+	}
+	return false
 }
 
 func cmdProactive(args []string) error {

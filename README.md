@@ -235,6 +235,7 @@ Names in the log are also taken on trust. Agents identify themselves with `ORV_A
 ```
 orv                 What needs you, and where things stand
 orv init            Set up orv in this folder
+orv config          Show this project's settings, and change them
 orv view            Open the dashboard
 
 orv new             Create an issue

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 const usage = `Usage:
   orv               What needs you, and where things stand
   orv init          Set up orv in this folder
+  orv config        Show this project's settings, and change them
   orv view          Open the dashboard
 
   orv new           Create an issue
@@ -54,7 +56,7 @@ Add -h to a command to see its flags. Commands that show something accept --json
 const unknownAgent = "unknown-agent"
 
 var commands = map[string]func([]string) error{
-	"init": cmdInit, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
+	"init": cmdInit, "config": cmdConfig, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
 	"ask": cmdAsk, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
@@ -140,25 +142,24 @@ func cmdInit(args []string) error {
 	if err != nil {
 		return err
 	}
-	name, level := filepath.Base(dir), ""
-	in, asking := bufio.NewReader(os.Stdin), isTerminal(os.Stdin)
-	if len(args) == 1 {
-		name = args[0]
-	} else if asking {
-		fmt.Printf("Project name [%s]: ", name)
-		answer, err := in.ReadString('\n')
-		if err != nil {
-			return fmt.Errorf("no project name read: %w", err)
-		}
-		if answer = strings.TrimSpace(answer); answer != "" {
-			name = answer
-		}
-	}
-	if name, err = oneLine("project name", name); err != nil {
+	state := filepath.Join(dir, stateDir)
+	// createLog checks this too, but only after all the questions.
+	if _, err := readLog(filepath.Join(state, logName)); err == nil {
+		return fmt.Errorf("there is already an orv project in %s; `orv config` shows its settings and can change them", state)
+	} else if !errors.Is(err, errNoProject) && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if asking {
-		if level, err = askLevel(in); err != nil {
+	d := projectData{Name: filepath.Base(dir)}
+	if len(args) == 1 {
+		d.Name = args[0]
+	}
+	if d.Name, err = oneLine("project name", d.Name); err != nil {
+		return err
+	}
+	if isTerminal(os.Stdin) {
+		say("Press Enter to keep a value. You can change them later with `orv config`.\n")
+		d.Proactive, d.AutoView = defaultLevel, new(true)
+		if d, err = askSettings(bufio.NewReader(os.Stdin), d, len(args) == 0); err != nil {
 			return err
 		}
 	}
@@ -166,14 +167,14 @@ func cmdInit(args []string) error {
 	if err != nil {
 		return err
 	}
-	data, err := json.Marshal(projectData{Name: name, Proactive: level})
+	data, err := json.Marshal(d)
 	if err != nil {
 		return err
 	}
 	if err := createLog(dir, Event{Actor: who, Type: "project.created", Data: data}); err != nil {
 		return err
 	}
-	say("Set up %q in %s\n", name, filepath.Join(dir, stateDir))
+	say("Set up %q in %s\n", d.Name, state)
 	return nil
 }
 
