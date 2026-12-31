@@ -69,6 +69,7 @@ The end of this guide says whether you may settle choices of the owner's yoursel
 - Not easy to undo, so always ask: approvals, new dependencies, costs, scope, deleting something, the format of saved data, and anything that others outside the project see or rely on. If you aren't sure, ask.
 - Don't record ordinary implementation details. The owner reads each of these, so record only what they could want different.
 - Record it when you choose, not at the end, and say in `--why` what to change if the owner picks another option.
+- If you answer a question again for the owner, orv may list finished work that relied on the old answer. Show them the list, and run `orv recheck` to create an issue for it only if they want that.
 - If the owner changes it, you hear of it like of a changed answer, and the new choice counts.
 
 ## Sharing the project with other agents

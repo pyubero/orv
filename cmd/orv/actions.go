@@ -97,7 +97,9 @@ func answerQuestion(who string, id QID, text string, pick func(*Question) (Answe
 		}
 		before = st.readyIDs()
 		a, err := pick(q)
-		a.Note = text
+		if text != "" {
+			a.Note = text
+		}
 		return a, err
 	})
 	return st, before, err
@@ -115,7 +117,7 @@ func keepAssumption(who string, id QID, seen string) (*State, error) {
 		case seen != "" && seen != tidy(q.Answer.Text):
 			return Answer{}, fmt.Errorf("%s changed in the meantime: it is %q now", id, q.Answer.Text)
 		}
-		return Answer{ID: id, Choice: q.Answer.Choice, Text: q.Answer.Text}, nil
+		return *q.Answer, nil
 	})
 	return st, err
 }

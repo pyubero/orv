@@ -168,7 +168,25 @@ $ orv assume "Which units should a recipe start with?" --issue orv-1 \
 q-2  saved for the owner to review; go on
 ```
 
-These choices never block anything and don't send a notice. They wait under "Decided without you", on the overview and in `orv`, until you settle them: `orv keep q-2` agrees, and `orv answer q-2 2` changes it. An agent that still works on the issue hears about it the next time it reports; if the issue is closed already, reopen it or create a new one. Agents do this at [medium and high](#how-proactive-agents-are) only, and never for approvals, new dependencies, costs or scope.
+These choices never block anything and don't send a notice. They wait under "Decided without you", on the overview and in `orv`, until you settle them: `orv keep q-2` agrees, and `orv answer q-2 2` changes it. An agent that still works on the issue hears about it the next time it reports; if the issue is closed already, orv [offers an issue](#changing-your-mind) for checking it again. Agents do this at [medium and high](#how-proactive-agents-are) only, and never for approvals, new dependencies, costs or scope.
+
+### Changing your mind
+
+You can answer a question again, also when the work is done. orv then lists the finished issues that may have relied on the old answer, with their commits: the question's own issue, and every issue that waited for it.
+
+```console
+$ orv answer q-1 2
+q-1  Which format should saved recipes use?  (developer, decision, on orv-1)
+  Answer: SQLite: faster with many recipes  (by Sam)
+
+Finished before the answer changed from "JSON: easy to read", so it may not fit any more
+  orv-1  Save recipes on the device
+    7ead4a7946  Store each recipe as JSON
+  orv-2  Recipe page with photo and steps
+To create an issue for checking this: orv recheck q-1
+```
+
+`orv recheck q-1`, or the button on the question's page, creates an issue with that list. orv can't know which work really used the answer, so nothing is reopened or undone by itself, and it never touches your code.
 
 ### History
 
@@ -272,6 +290,7 @@ orv assume          Go ahead with a choice that is easy to undo, for the owner t
 orv keep            Keep what an agent chose without asking
 orv questions       List questions and answers
 orv answer          Answer a question
+orv recheck         Create an issue to check work that may have relied on an old answer
 orv withdraw        Withdraw a question that no longer matters
 orv wait            Wait until a question is answered or withdrawn
 

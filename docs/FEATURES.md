@@ -37,6 +37,8 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv wait` lets an agent wait for the answer and carry on by itself.
 - `orv assume` records a choice that is easy to undo, with what else was possible and why, so that an agent can go ahead and you can review it later. It is for agents at medium and high.
 - `orv keep` agrees with such a choice, and `orv answer` changes it. The agent hears about both.
+- When you change an answer or a choice, orv lists the finished issues that may have relied on the old one, with their commits: the question's own issue, and those that waited for it.
+- `orv recheck` creates an issue with that list, for checking the work again. Nothing is reopened or undone by itself.
 - `orv questions` lists questions and answers, which together are the project's decision log.
 - `orv withdraw` takes back a question that no longer matters.
 - orv records approvals, but it doesn't enforce them.

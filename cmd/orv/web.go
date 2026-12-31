@@ -257,6 +257,7 @@ func routes() http.Handler {
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
 	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /questions/{id}/keep", "question", questionPage, keepFromForm)
+	act("POST /questions/{id}/recheck", "question", questionPage, recheckFromForm)
 	act("POST /milestones/{action}", "milestones", milestonesPage, milestoneFromForm)
 	act("POST /proactive", "overview", overviewPage, func(who string, r *http.Request) (string, error) {
 		_, err := setProactive(who, formValue(r.PostForm, "level"))
@@ -589,7 +590,11 @@ func questionPage(st *State, r *http.Request) (page, error) {
 	if err != nil {
 		return page{}, errNotFound
 	}
-	return page{Title: q.Text, Section: "questions", Data: q}, nil
+	relied, err := st.reliedOn(q)
+	return page{Title: q.Text, Section: "questions", Data: struct {
+		*Question
+		Relied reliance
+	}{q, relied}}, err
 }
 
 func milestonesPage(st *State, _ *http.Request) (page, error) {

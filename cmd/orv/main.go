@@ -40,6 +40,7 @@ const usage = `Usage:
   orv keep          Keep what an agent chose without asking
   orv questions     List questions and answers
   orv answer        Answer a question
+  orv recheck       Create an issue to check work that may have relied on an old answer
   orv withdraw      Withdraw a question that no longer matters
   orv wait          Wait until a question is answered or withdrawn
 
@@ -61,7 +62,7 @@ var commands = map[string]func([]string) error{
 	"init": cmdInit, "config": cmdConfig, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
 	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
-	"ask": cmdAsk, "assume": cmdAssume, "keep": cmdKeep, "questions": cmdQuestions, "answer": cmdAnswer, "wait": cmdWait, "withdraw": cmdWithdraw,
+	"ask": cmdAsk, "assume": cmdAssume, "keep": cmdKeep, "questions": cmdQuestions, "answer": cmdAnswer, "recheck": cmdRecheck, "wait": cmdWait, "withdraw": cmdWithdraw,
 	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
 	"version": cmdVersion, "guide": cmdGuide, "integrate": cmdIntegrate, "proactive": cmdProactive,
 }

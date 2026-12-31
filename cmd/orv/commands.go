@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -138,7 +139,8 @@ func change(who, kind string, decide func(st *State, who string) (data any, err 
 		if err != nil {
 			return Event{}, err
 		}
-		e := Event{Actor: who, Type: kind, Data: raw}
+		// updateLog sets the time that is saved, a moment later.
+		e := Event{Time: time.Now().UTC(), Actor: who, Type: kind, Data: raw}
 		if err := st.apply(e); err != nil {
 			return Event{}, err
 		}
@@ -442,7 +444,7 @@ func showQuestion(name string, asJSON bool) error {
 		return sayJSON(q)
 	}
 	q.sayFull()
-	return nil
+	return st.sayReliedOn(q)
 }
 
 func cmdShow(args []string) error {

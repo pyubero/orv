@@ -444,7 +444,7 @@ func cmdAnswer(args []string) error {
 	}
 	sayQuestions(st.Questions[id-1 : id])
 	st.sayNewlyReady(before)
-	return nil
+	return st.sayReliedOn(st.Questions[id-1])
 }
 
 func cmdKeep(args []string) error {

@@ -161,7 +161,7 @@ h2 + .asked { padding-top: 0; border-top: 0; }
 .asked h3 a:hover, .waiting h3 a { color: var(--accent); }
 .asked h3 a:hover { text-decoration: underline; }
 .waiting h3 { font-weight: 600; }
-.meta + .asked { margin-top: 0.75rem; }
+:is(.meta + .asked, .meta + .rows, .rows + form) { margin-top: 0.75rem; }
 .asked :is(form, .answer + .text) { margin-top: 0.6rem; }
 .card { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--panel); }
 .card + .card { margin-top: 0.6rem; }

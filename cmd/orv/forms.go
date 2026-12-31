@@ -199,6 +199,15 @@ func keepFromForm(who string, r *http.Request) (string, error) {
 	return "/", err
 }
 
+func recheckFromForm(who string, r *http.Request) (string, error) {
+	var id QID
+	if err := id.UnmarshalText([]byte(r.PathValue("id"))); err != nil {
+		return "", errNotFound
+	}
+	_, issue, err := addRecheck(who, id)
+	return "/issues/" + issue.String(), err
+}
+
 func milestoneFromForm(who string, r *http.Request) (string, error) {
 	action := r.PathValue("action")
 	if !slices.Contains([]string{"created", "closed", "reopened"}, action) {
