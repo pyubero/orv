@@ -50,7 +50,7 @@ func (p project) view() (address, dir string) {
 	}
 	cmd := exec.Command(os.Args[0], "view", "--port", "0", "--no-open")
 	cmd.Dir = p.dir
-	cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", noRaceSleep, "PATH="+dir+":"+os.Getenv("PATH"))
+	cmd.Env = append(os.Environ(), "ORV_TEST_MAIN=1", noRaceSleep, "PATH="+dir+":"+os.Getenv("PATH"), "DISPLAY=:0")
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		p.t.Fatal(err)

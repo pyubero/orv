@@ -144,3 +144,6 @@
 2027-01-01 — releasing is a second button next to "Send answer", and `--release` in the terminal, instead of a tick box — it takes one step and can't be overlooked, and nothing is released unless it was meant
 2027-01-01 — orv says that nobody waits only for a blocking question without an answer, on an issue in progress — after any other question, the agent is probably at work
 2027-01-01 — "Send and release" is refused, without saving the answer, if an agent waits by then or somebody else has the issue — the page can be older than that
+2027-01-01 — a question keeps its files as paths from the project's folder, and orv checks them twice: when the agent asks and again when you open one, each time after following links — a file can be swapped in between; accepted limit: not in the instant between the second check and the program opening it
+2027-01-01 — files in the project's extra worktrees count as inside the project — agents often work in one, and their mockups are there
+2027-01-01 — opening a file answers with an empty reply (204), so the browser stays on the page — a half-written answer isn't lost; Firefox ends the page's live connection then, so the page connects again after every form

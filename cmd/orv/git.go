@@ -50,6 +50,19 @@ func mainCheckout(dir string) (checkout string, extra bool) {
 	return filepath.Dir(common), true
 }
 
+// extraWorktrees lists the folders of a repository's worktrees, without its main
+// checkout or bare repository, which Git names first.
+func extraWorktrees(dir string) []string {
+	out, _ := git(dir, "worktree", "list", "--porcelain") // none outside Git
+	var found []string
+	for line := range strings.Lines(out) {
+		if path, ok := strings.CutPrefix(strings.TrimSpace(line), "worktree "); ok {
+			found = append(found, path)
+		}
+	}
+	return found[min(1, len(found)):]
+}
+
 // commonGitDir returns the folder that all worktrees of a repository share, or
 // nothing when dir isn't in Git.
 func commonGitDir(dir string) string {

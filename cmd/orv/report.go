@@ -194,6 +194,9 @@ func writeQuestions(out *strings.Builder, heading string, questions []*Question)
 		if q.Why != "" {
 			fmt.Fprintf(out, "\n%s", quote(q.Why))
 		}
+		if len(q.Files) > 0 {
+			fmt.Fprintf(out, "\nFiles: %s\n", md(strings.Join(q.Files, ", ")))
+		}
 		if len(q.Options) > 0 {
 			fmt.Fprintln(out)
 		}

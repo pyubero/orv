@@ -237,6 +237,10 @@ func routes() http.Handler {
 				show(w, r, name, build, err)
 				return
 			}
+			if next == "" {
+				w.WriteHeader(http.StatusNoContent) // the browser stays on the page as it is
+				return
+			}
 			http.Redirect(w, r, next, http.StatusSeeOther)
 		})
 	}
@@ -261,6 +265,7 @@ func routes() http.Handler {
 	act("POST /issues/{id}/hold", "issue", issuePage, holdFromForm)
 	act("POST /issues/{id}/accept", "issue", issuePage, acceptFromForm)
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
+	act("POST /questions/{id}/open", "question", questionPage, openFromForm)
 	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /questions/{id}/keep", "question", questionPage, keepFromForm)
 	act("POST /questions/{id}/rule", "question", questionPage, ruleFromForm)
@@ -398,6 +403,8 @@ func (p page) Themes() []string { return themes }
 func (p page) Levels() []level { return levels }
 
 func (p page) Waiting() int { return len(p.State.unanswered()) }
+
+func (p page) Opens(file string) bool { return opens(file) }
 
 // Position numbers options from 1, as `orv answer` does.
 func (p page) Position(index int) int { return index + 1 }

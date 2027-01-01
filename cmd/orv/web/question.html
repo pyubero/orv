@@ -3,6 +3,10 @@
 <h1>{{.Text}}</h1>
 <p class="meta">{{template "about" .}}</p>
 {{with .Why}}<section class="panel"><h2>Background</h2><div class="text">{{$.Link .}}</div></section>{{end}}
+{{with .Files}}<section class="panel"><h2>{{if eq (len .) 1}}File{{else}}Files{{end}} to look at</h2>
+<form method="post" action="/questions/{{$.Data.ID}}/open">
+{{range .}}<p class="save">{{if $.Opens .}}<button name="file" value="{{.}}" aria-label="Open {{.}}">Open</button> <code>{{.}}</code>{{else}}<code>{{.}}</code> <span class="meta">orv doesn't open this kind of file</span>{{end}}</p>
+{{end}}</form></section>{{end}}
 {{if and .Options (not .Open) (not .Unreviewed)}}<section class="panel"><h2>Options</h2><ol class="options">
 {{range $i, $option := .Options}}<li>{{$option}}{{if eq ($.Position $i) $.Data.Recommend}} <span class="badge recommended">Recommended</span>{{end}}</li>
 {{end}}</ol></section>{{end}}

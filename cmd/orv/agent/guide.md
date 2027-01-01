@@ -53,6 +53,7 @@ Ask with `orv ask` when something is the owner's decision: what the product shou
       --recommend 1 --why "The spec doesn't name one, and this runs on one machine"
 
 - Leave out `--blocking` if you can do useful work without the answer.
+- If the owner has to look at something first, such as a mockup or a document, name each file with `--file`. They can open it from the question, so don't explain where it is.
 - Then wait, so that you carry on as soon as the answer comes. If your shell tool can run a command in the background and wakes you when it ends, run `orv wait q-1` that way, without a time limit. If it ends without an answer, run it again.
 - If it can't, run `orv wait q-1 --timeout 9m`, with your shell tool's own time limit set higher than that. If there is no answer yet, wait again.
 - The owner sees whether anyone waits for an answer. If nobody does, they may release your issue, so that another agent takes it.

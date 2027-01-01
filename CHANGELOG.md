@@ -10,11 +10,17 @@ What changed for you in each version, newest first.
 - You can see which finished work you haven't looked at yet. Issues that agents close are listed on the overview and in `orv`, with what the agent said it did, checked and didn't check. **Looks good** or `orv keep` accepts one, and **Send back** or `orv reopen` returns it with your note. Nothing waits for your review.
 - Answers that an agent recorded for you, for example from the chat, are listed until you confirm or change them.
 - Your answers don't get lost when an agent's session has ended. If a question holds up an issue and no agent waits for your answer, orv says so. `orv answer --release`, or **Send and release** on the question's page, answers and lets the next agent take the issue.
+- You can open what you're asked to approve. Agents name the files with `orv ask --file`, and the question's page opens them with a click. That works for web pages, images, PDFs, plain text and Markdown inside the project; for anything else you see the path.
+
+**Fixed**
+
+- An open question page updates by itself again. In v0.3.0 it only said that the project had changed.
 
 **Updating**
 
 - You can't go back once a project has had an issue on hold, or you have accepted finished work: v0.3.0 and older can't open it then.
 - Work finished and answers recorded before this version aren't listed for review.
+- The `orv-ask` skill mentions `--file` now. The README says how to replace the skills in a project that already has them; `orv guide` tells agents about it in any case.
 
 ## v0.3.0 — 2026-12-31
 

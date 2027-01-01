@@ -28,7 +28,7 @@
 <div class="content">
 <p class="notice" id="notice" role="status" hidden>This project has changed. <a href="">Show the changes</a> (anything typed here will be lost)</p>
 <main id="main" data-version="{{.Version}}" data-changes="/changes{{if .Commits}}?commits{{end}}">
-{{with .Problem}}<p class="problem" role="alert">Not saved: {{.}}</p>
+{{with .Problem}}<p class="problem" role="alert">Not {{if $.Form.Has "file"}}opened{{else}}saved{{end}}: {{.}}</p>
 {{end}}{{template "main" .}}
 </main>
 </div>

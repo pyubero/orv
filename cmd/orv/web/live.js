@@ -7,7 +7,7 @@ function busy() {
   if (String(getSelection())) return true;
   if (document.activeElement.closest("main form")) return true;
   return [...document.querySelectorAll("main form")].some((form) => [...form.elements].some((field) => {
-    if (field.type === "radio") return field.checked !== field.defaultChecked;
+    if (["radio", "checkbox"].includes(field.type)) return field.checked !== field.defaultChecked;
     if (field.tagName === "SELECT") return false; // filters; nothing is lost
     return "defaultValue" in field && field.value !== field.defaultValue;
   }));
@@ -56,4 +56,6 @@ document.getElementById("theme").addEventListener("change", (event) => {
 });
 
 document.addEventListener("visibilitychange", listen);
+// Opening a file leaves the page as it is, but Firefox silently ends its connection.
+document.addEventListener("submit", () => setTimeout(listen, 1000));
 listen();

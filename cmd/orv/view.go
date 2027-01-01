@@ -70,7 +70,7 @@ func cmdView(args []string) error {
 			return nil
 		}
 		say("It was already running; `orv view --stop` ends it.\n")
-		if !openBrowser(running.address) {
+		if !xdgOpen(running.address) {
 			note("couldn't open a browser; open the address yourself")
 		}
 		return nil
@@ -112,7 +112,7 @@ func serve(listener net.Listener, lock *os.File, path string, seen int, open, ba
 	if _, err := lock.WriteAt(fmt.Appendf(nil, "%d %s\n", os.Getpid(), address), 0); err != nil {
 		return err
 	}
-	if open && !openBrowser(address) {
+	if open && !xdgOpen(address) {
 		note("couldn't open a browser; open the address yourself")
 	}
 	go announce(path, seen, background)
@@ -197,8 +197,9 @@ func stopView(path string) error {
 	return fmt.Errorf("the dashboard at %s doesn't stop; its process is %d", running.address, running.pid)
 }
 
-func openBrowser(address string) bool {
-	opener := exec.Command("xdg-open", address)
+// xdgOpen shows an address in the browser, or a file in the program for its kind.
+func xdgOpen(what string) bool {
+	opener := exec.Command("xdg-open", what)
 	if opener.Start() != nil {
 		return false
 	}

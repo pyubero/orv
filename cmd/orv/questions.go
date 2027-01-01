@@ -45,6 +45,7 @@ type Question struct {
 	Why         string      `json:"why,omitempty"`
 	Issue       ID          `json:"issue,omitempty"`
 	Blocking    bool        `json:"blocking"`
+	Files       []string    `json:"files,omitempty"` // what to look at, as paths from the project's folder
 	Options     []string    `json:"options"`
 	Recommend   int         `json:"recommend,omitempty"`   // counts from 1; what an assumption goes ahead with
 	AskedBy     string      `json:"asked_by,omitempty"`    // filled in from the event
@@ -243,6 +244,9 @@ func (q *Question) sayFull() {
 	if q.Why != "" {
 		say("\n%s\n", q.Why)
 	}
+	if len(q.Files) > 0 {
+		say("\nFiles\n%s\n", indent(strings.Join(q.Files, "\n")))
+	}
 	if len(q.Options) > 0 {
 		say("\nOptions\n")
 		for i, option := range q.Options {
@@ -278,6 +282,10 @@ func questionFlags(fs *flag.FlagSet, q *Question) {
 		q.Issue, err = parseID(s)
 		return err
 	})
+	fs.Func("file", "a `path` in the project that the owner should look at; can be repeated", func(s string) error {
+		q.Files = append(q.Files, s)
+		return nil
+	})
 	fs.Func("option", "a possible `answer`; can be repeated", func(s string) error {
 		s, err := oneLine("option", s)
 		q.Options = append(q.Options, s)
@@ -293,7 +301,8 @@ func parseQuestion(fs *flag.FlagSet, args []string, synopsis string, q *Question
 	if q.Text, err = oneLine("question", pos[0]); err != nil {
 		return fmt.Errorf("%w; put background in --why", err)
 	}
-	return nil
+	q.Files, err = nameFiles(q.Files)
+	return err
 }
 
 // addQuestion numbers q, saves it and tells the agent what else is new on its issue.

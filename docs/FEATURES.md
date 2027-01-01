@@ -33,6 +33,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 ## Ask and decide
 
 - `orv ask` asks the owner a question, a decision between options, or an approval, with the background and a recommendation.
+- A question can name files to look at, such as a mockup or a document. Its page opens them with a click, if they are web pages, images, PDFs, plain text or Markdown inside the project, and shows the path of any other.
 - A blocking question holds its issue up until you answer.
 - `orv answer` answers with an option's number, its name or your own words, with a note if you like. Answer again to change your mind; the latest answer counts.
 - `orv wait` lets an agent wait for the answer and carry on by itself.
