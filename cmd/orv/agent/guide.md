@@ -55,10 +55,11 @@ Ask with `orv ask` when something is the owner's decision: what the product shou
 - Leave out `--blocking` if you can do useful work without the answer.
 - Then wait, so that you carry on as soon as the answer comes. If your shell tool can run a command in the background and wakes you when it ends, run `orv wait q-1` that way, without a time limit. If it ends without an answer, run it again.
 - If it can't, run `orv wait q-1 --timeout 9m`, with your shell tool's own time limit set higher than that. If there is no answer yet, wait again.
+- The owner sees whether anyone waits for an answer. If nobody does, they may release your issue, so that another agent takes it.
 - The end of this guide says whether to work on another issue in the meantime. If not, end your turn once `orv wait` runs in the background.
 - orv records approvals but doesn't enforce them. If the answer is no, or hasn't come, don't do it.
 - If the question stops mattering, use `orv withdraw`.
-- If the user answers it in the chat, record their answer with `orv answer`, and say in `--note` that it came from the chat. They confirm it later.
+- If the user answers it in the chat, record their answer with `orv answer`, and say in `--note` that it came from the chat. They confirm it later. If orv then says that no agent was waiting for the answer, tell the user, and release that issue only if they say so.
 
 ## Going ahead without asking
 

@@ -602,11 +602,16 @@ func questionPage(st *State, r *http.Request) (page, error) {
 	if err != nil {
 		return page{}, errNotFound
 	}
+	gone, err := st.absent(q, ownerName())
+	if err != nil {
+		return page{}, err
+	}
 	relied, err := st.reliedOn(q)
 	return page{Title: q.Text, Section: "questions", Data: struct {
 		*Question
 		Relied reliance
-	}{q, relied}}, err
+		Gone   *absence
+	}{q, relied, gone}}, err
 }
 
 func milestonesPage(st *State, _ *http.Request) (page, error) {

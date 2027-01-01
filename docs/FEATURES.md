@@ -36,6 +36,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 - A blocking question holds its issue up until you answer.
 - `orv answer` answers with an option's number, its name or your own words, with a note if you like. Answer again to change your mind; the latest answer counts.
 - `orv wait` lets an agent wait for the answer and carry on by itself.
+- When you answer a blocking question and no agent waits for it any more, orv says so. `orv answer --release`, or **Send and release** on the question's page, also lets the next agent take the issue.
 - `orv assume` records a choice that is easy to undo, with what else was possible and why, so that an agent can go ahead and you can review it later. It is for agents at medium and high.
 - `orv keep` agrees with such a choice, and `orv answer` changes it. The agent hears about both.
 - Answers that an agent recorded for you, such as a yes you gave in the chat, are listed until you confirm them with `orv keep` or change them.

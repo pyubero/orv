@@ -59,5 +59,7 @@
 <label>{{if .Options}}Note, or your own answer if you picked none{{else}}Answer{{end}} <textarea name="answer" rows="3">
 {{or ($.Field "answer" "") ($.Field "note" "")}}</textarea></label>
 {{if not .Rule}}<label class="tick"><input type="checkbox" name="rule"{{if $.Field "rule" ""}} checked{{end}}> Make this a rule for every agent, on all issues</label>{{end}}
-{{template "save" ($.With "Send answer")}}
-</form>{{end}}{{end}}
+{{with .Gone}}<p class="meta">No agent was waiting for this answer when the page opened. {{.Holder}} has <a href="/issues/{{.Issue}}">{{.Issue}}</a> and last wrote something {{$.Time .Last}}. If that session has ended, release the issue as well: the next agent then takes it and finds your answer there.</p>
+<p class="save"><button class="primary">Send answer</button> <button name="release" value="{{.Holder}}">Send and release {{.Issue}}</button> <span class="meta">Saved as {{$.Who}}</span></p>
+{{else}}{{template "save" ($.With "Send answer")}}
+{{end}}</form>{{end}}{{end}}

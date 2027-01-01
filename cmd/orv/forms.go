@@ -182,14 +182,24 @@ func answerFromForm(who string, r *http.Request) (string, error) {
 	if picked != "" {
 		note = tidy(typed + "\n" + note)
 	}
-	_, _, err := answerQuestion(who, id, note, r.PostForm.Has("rule"), func(q *Question) (Answer, error) {
-		if picked == "" {
-			return q.reply(typed)
+	answer := func() error {
+		_, _, err := answerQuestion(who, id, note, r.PostForm.Has("rule"), func(q *Question) (Answer, error) {
+			if picked == "" {
+				return q.reply(typed)
+			}
+			n, _ := strconv.Atoi(picked) // the page only sends numbers, and choose refuses 0
+			return q.choose(n)
+		})
+		return err
+	}
+	if holder := r.PostForm.Get("release"); holder != "" {
+		gone, err := answerAndRelease(who, id, holder, answer)
+		if err != nil {
+			return "", err
 		}
-		n, _ := strconv.Atoi(picked) // the page only sends numbers, and choose refuses 0
-		return q.choose(n)
-	})
-	return "/questions/" + id.String(), err
+		return "/issues/" + gone.Issue.String(), nil
+	}
+	return "/questions/" + id.String(), answer()
 }
 
 func withdrawFromForm(who string, r *http.Request) (string, error) {

@@ -131,6 +131,8 @@ q-1  Which database should we use?  (developer, decision, on orv-1)
 
 `orv wait` returns your answer and the agent carries on. If its session has already ended, the next agent to start or open `orv-1` sees the answer there. `orv show q-1` has the full background and options.
 
+If no agent is waiting any more when you answer, orv says so and tells you who has the issue. `orv answer q-1 1 --release` answers and lets the next agent take the issue, in one step.
+
 ## Concepts
 
 ### Issues
@@ -301,7 +303,7 @@ Agents open the dashboard for you when they start working, unless you turn that 
 
 With that turned off, agents leave the dashboard to you, and tell you in the chat when a question is waiting. Desktop notices then only come while you run `orv view` yourself.
 
-While the dashboard runs, each new question also appears once as a desktop notice, and in the terminal if you started it from one, with the command to answer it. Wherever you answer, an agent that is waiting carries on by itself. orv can't restart an agent whose session is closed. Desktop notices need `notify-send`, which most desktops already have; on Debian and Ubuntu it comes with the package `libnotify-bin`.
+While the dashboard runs, each new question also appears once as a desktop notice, and in the terminal if you started it from one, with the command to answer it. Wherever you answer, an agent that is waiting carries on by itself. orv can't restart an agent whose session is closed, but the question's page then offers **Send and release**, so that the next agent you start takes the issue and finds your answer there. Desktop notices need `notify-send`, which most desktops already have; on Debian and Ubuntu it comes with the package `libnotify-bin`.
 
 It only listens on your own machine, at `http://127.0.0.1:6780` or on another free port if that one is taken. It has no password, so other people logged in to the same computer could open it, and make changes, while it runs. Changes made there are saved under your Git name.
 

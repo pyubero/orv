@@ -457,7 +457,8 @@ func cmdAnswer(args []string) error {
 	fs := newFlags("answer")
 	text := fs.String("note", "", "`text` to add to the answer")
 	rule := fs.Bool("rule", false, "make the answer a rule for the whole project")
-	pos, err := parse(fs, args, `answer <question> <option number or "text"> [--note "text"] [--rule]`, 2)
+	release := fs.Bool("release", false, "let another agent take the issue that waits for this, if its own agent is gone")
+	pos, err := parse(fs, args, `answer <question> <option number or "text"> [--note "text"] [--rule] [--release]`, 2)
 	if err != nil {
 		return err
 	}
@@ -465,16 +466,42 @@ func cmdAnswer(args []string) error {
 	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
 		return err
 	}
-	st, before, err := answerQuestion(actor(), id, *text, *rule, func(q *Question) (Answer, error) {
-		a, err := q.pick(pos[1])
-		a.Review = actor() != ownerName()
-		return a, err
-	})
+	var st *State
+	var before []ID
+	answer := func() (err error) {
+		st, before, err = answerQuestion(actor(), id, *text, *rule, func(q *Question) (Answer, error) {
+			a, err := q.pick(pos[1])
+			a.Review = actor() != ownerName()
+			return a, err
+		})
+		return err
+	}
+	var gone *absence
+	if *release {
+		gone, err = answerAndRelease(actor(), id, "", answer)
+	} else {
+		// Before the answer, which ends the waiting.
+		if st, err = load(); err != nil {
+			return err
+		}
+		if q, missing := st.question(id); missing == nil {
+			if gone, err = st.absent(q, actor()); err != nil {
+				return err
+			}
+		}
+		err = answer()
+	}
 	if err != nil {
 		return err
 	}
 	sayQuestions(st.Questions[id-1 : id])
 	st.sayNewlyReady(before)
+	if *release {
+		say("Released %s from %s, so that the next agent can take it\n", gone.Issue, gone.Holder)
+	} else if gone != nil {
+		note("no agent was waiting for this answer. %s has %s, and last wrote something on %s. If that session has ended, let the next agent take the issue: orv reopen %s",
+			gone.Holder, gone.Issue, gone.Last.Local().Format(timeFormat), gone.Issue)
+	}
 	return st.sayReliedOn(st.Questions[id-1])
 }
 
@@ -542,6 +569,11 @@ func cmdWait(args []string) error {
 	path, err := projectLog()
 	if err != nil {
 		return err
+	}
+	if mark, err := markWaiting(path, id); err != nil {
+		note("others can't see that you are waiting: %v", err)
+	} else {
+		defer mark.Close()
 	}
 	started := time.Now()
 	var seen os.FileInfo
