@@ -126,3 +126,4 @@
 2026-12-31 — only the owner makes, changes and ends rules, and orv refuses it to a command with an agent's name — a rule steers every later agent; an agent that leaves its name out could get around this, as with approvals
 2026-12-31 — making a rule is its own kind of log entry, which holds the answer — v0.2.0 opened a project with a mark added to an ordinary answer and showed no rule; this way it refuses the project instead
 2026-12-31 — agents at work hear about rules when they start, note, ask, assume or close, on any issue — those are the moments they already read news about their issue, and nothing has to run in the background
+2027-01-01 — v0.4 holds four things: issues can be put on hold, finished work waits on a list until the owner has looked at it, an answer that no agent waits for offers to release its issue, and a question's files open from the dashboard (user's choice) — the owner stays in control as agents go further by themselves

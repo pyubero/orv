@@ -1,6 +1,6 @@
 ## Now
-- Working on: nothing. v0.3.0 is published and every issue is closed
-- Next step: choose with the user what comes after v0.3; `ROADMAP.md` has ideas under "Maybe later", none of them decided
+- Working on: v0.4, planned in `ROADMAP.md` under "Version 0.4", with nothing built yet. v0.3.0 is published and every issue is closed
+- Next step: ask the user the three "To decide first" points of that plan; then create a v0.4 milestone in orv with an issue for each step, and start with step 1
 - Tags: push them by name and never with `--tags`. `v0.1.1` is an unpublished tag on this computer. GitHub's `v0.2.0` is on 927a4ba, and the one here on 34afb77, with the same code; don't move or push either. `v0.3.0` is on ce88fe7 in both places
 - The user's computer runs the published v0.3.0, in `~/.local/bin` and `~/tools/orv`, where `orv.0350e45` is the version before it. In `~/Projects/zzwift/web`, the only other project with orv, the `orv-ask` skill is still the older one, which works
 - For the user, in the repository's settings on GitHub: upload `docs/images/social.png` as the social preview, and add topics

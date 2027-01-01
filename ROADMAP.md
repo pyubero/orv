@@ -117,6 +117,56 @@ For choices that are easy to undo, an agent doesn't have to stop.
 
 **Done when:** you mark an answer as a rule, and a new agent session follows it on another issue without asking again.
 
+## Version 0.4
+
+Version 0.3 let agents go further without you. Version 0.4 keeps you in control of that: agents leave alone what you put off, you can see what you haven't looked at yet, and your answers reach someone. Each step comes from using orv on real projects.
+
+### 1. Put an issue on hold
+
+"Not now" is written in an issue's text today, and `orv next` can't read it.
+
+- You put an issue on hold, or mark it as yours to do, with a reason
+- `orv next` skips it, and the terminal, the board and the graph show that it is on hold and why
+- Issues that wait for it stay blocked
+- You lift the hold when you're ready, and the history shows both
+
+**To decide first:** whether an agent may put an issue on hold or lift it, for example when you say so in the chat.
+
+**Done when:** an agent told to take the next issue skips one that is on hold, and gets it after you lift the hold.
+
+### 2. Look at finished work
+
+Agents can finish work faster than you can check it.
+
+- The overview lists the issues that agents closed and you haven't looked at yet, with what they said they did, checked and didn't check
+- Each has **Looks good** and **Send back**, which reopens it with your note; both work from the terminal too
+- Answers and approvals that an agent recorded for you, such as a yes you gave in the chat, are listed as well, to confirm or change
+- The list never holds up other work
+
+**To decide first:** whether issues closed before this version are listed too.
+
+**Done when:** an issue closed by an agent stays on the list until you look at it, and one you send back is ready again with your note on it.
+
+### 3. Make sure an answer restarts the work
+
+An agent's session can end before you answer. Its issue then stays claimed, and `orv next` skips it.
+
+- When you answer and no agent is waiting with `orv wait`, orv says so
+- It offers to release the issue, so that the next agent takes it and finds your answer there
+- Nothing is released by itself, and orv still doesn't start agents
+
+**Done when:** an agent asks and its session ends, you answer and release the issue in one step, and a new agent with another name gets it from `orv next` and carries on.
+
+### 4. Open what you're asked to approve
+
+- An agent can name the files a question is about, such as a mockup or a document
+- The question lists them, and the dashboard opens one with a click; the terminal shows the path
+- Only files inside the project, and they open in your computer's own programs: the dashboard never serves them, so a page written by an agent can't act as you
+
+**To decide first:** which kinds of file may be opened, because agents write them and opening some kinds runs a program.
+
+**Done when:** you approve a mockup without looking for its file, and a file outside the project is refused.
+
 ## Maybe later
 
 Ideas, not commitments. Each needs a reason from real use.
