@@ -117,9 +117,9 @@ For choices that are easy to undo, an agent doesn't have to stop.
 
 **Done when:** you mark an answer as a rule, and a new agent session follows it on another issue without asking again.
 
-## Version 0.4
+## Version 0.3.1
 
-Version 0.3 let agents go further without you. Version 0.4 keeps you in control of that: agents leave alone what you put off, you can see what you haven't looked at yet, and your answers reach someone. Each step comes from using orv on real projects.
+Version 0.3 let agents go further without you. Version 0.3.1 keeps you in control of that: agents leave alone what you put off, you can see what you haven't looked at yet, and your answers reach someone. Each step comes from using orv on real projects.
 
 ### 1. Put an issue on hold
 
@@ -128,9 +128,8 @@ Version 0.3 let agents go further without you. Version 0.4 keeps you in control 
 - You put an issue on hold, or mark it as yours to do, with a reason
 - `orv next` skips it, and the terminal, the board and the graph show that it is on hold and why
 - Issues that wait for it stay blocked
-- You lift the hold when you're ready, and the history shows both
-
-**To decide first:** whether an agent may put an issue on hold or lift it, for example when you say so in the chat.
+- You lift the hold when you're ready
+- Agents may do both when you say so, for example in the chat, and the history shows who did it
 
 **Done when:** an agent told to take the next issue skips one that is on hold, and gets it after you lift the hold.
 
@@ -141,9 +140,7 @@ Agents can finish work faster than you can check it.
 - The overview lists the issues that agents closed and you haven't looked at yet, with what they said they did, checked and didn't check
 - Each has **Looks good** and **Send back**, which reopens it with your note; both work from the terminal too
 - Answers and approvals that an agent recorded for you, such as a yes you gave in the chat, are listed as well, to confirm or change
-- The list never holds up other work
-
-**To decide first:** whether issues closed before this version are listed too.
+- The list never holds up other work, and leaves out what was finished before this version
 
 **Done when:** an issue closed by an agent stays on the list until you look at it, and one you send back is ready again with your note on it.
 
@@ -162,8 +159,7 @@ An agent's session can end before you answer. Its issue then stays claimed, and 
 - An agent can name the files a question is about, such as a mockup or a document
 - The question lists them, and the dashboard opens one with a click; the terminal shows the path
 - Only files inside the project, and they open in your computer's own programs: the dashboard never serves them, so a page written by an agent can't act as you
-
-**To decide first:** which kinds of file may be opened, because agents write them and opening some kinds runs a program.
+- Only web pages, images, PDFs, plain text and Markdown open, because agents write these files and opening some kinds runs a program. For anything else, the question shows the path
 
 **Done when:** you approve a mockup without looking for its file, and a file outside the project is refused.
 
