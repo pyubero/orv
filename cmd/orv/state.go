@@ -50,8 +50,9 @@ type Issue struct {
 	Parent    ID
 	After     []ID
 	Status    string
-	Owner     string // who claimed it; empty unless in progress
-	Hold      string // why it is on hold; empty unless it is
+	Owner     string   // who claimed it; empty unless in progress
+	Hold      string   // why it is on hold; empty unless it is
+	ToReview  *closing // by an agent, until the owner has looked at it
 }
 
 type Milestone struct {
@@ -70,6 +71,7 @@ type issueChange struct {
 	Parent    *ID       `json:"parent,omitempty"`
 	After     *[]ID     `json:"after,omitempty"`
 	Note      string    `json:"note,omitempty"`
+	Review    bool      `json:"review,omitempty"` // closed by an agent, so the owner should look at it
 }
 
 type nameData struct {
@@ -232,8 +234,13 @@ func (st *State) applyIssue(e Event, action string, c issueChange) error {
 	case "noted":
 	case "closed":
 		is.Status, is.Owner, is.Hold = statusClosed, "", ""
+		if c.Review { // older versions don't mark it, so what was finished with them isn't listed
+			is.ToReview = &closing{e.Actor, c.Note, e.Time}
+		}
+	case "accepted":
+		is.ToReview = nil
 	case "reopened":
-		is.Status, is.Owner = statusOpen, ""
+		is.Status, is.Owner, is.ToReview = statusOpen, "", nil
 	case "held":
 		is.Status, is.Owner, is.Hold = statusOpen, "", c.Note
 	case "unheld":

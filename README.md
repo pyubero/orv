@@ -178,6 +178,27 @@ q-2  saved for the owner to review; go on
 
 These choices never block anything and don't send a notice. They wait under "Decided without you", on the overview and in `orv`, until you settle them: `orv keep q-2` agrees, and `orv answer q-2 2` changes it. An agent that still works on the issue hears about it the next time it reports; if the issue is closed already, orv [offers an issue](#changing-your-mind) for checking it again. Agents do this at [medium and high](#how-proactive-agents-are) only, and never for approvals, new dependencies, costs or scope.
 
+### Reviewing finished work
+
+Agents close issues themselves, often faster than you can check them. What they finished is listed under "Finished, not reviewed yet" until you've looked at it, with what the agent said it did, checked and didn't check:
+
+```console
+$ orv
+Finished, not reviewed yet; `orv keep` accepts it, and `orv reopen` sends it back
+  orv-1  Store user accounts  (by developer)
+
+my-app: 1 of 2 issues closed
+
+$ orv reopen orv-1 --note "Passwords need to be hashed"
+orv-1  Store user accounts  [backend]
+```
+
+The overview has the same list, with **Looks good** and **Send back**. An issue you send back is ready for the next agent, with your note in its history. Nothing waits for your review: issues that depend on a finished one can start right away. `orv list --status to-review` lists them all.
+
+Answers work in a similar way. If you answer a question in the chat, the agent records it for you, and it shows under "Answered for you" until you confirm or change it. That way you notice if an agent misunderstood you, or approved something itself.
+
+Issues you close and questions you answer yourself aren't listed, and neither is anything from before v0.3.1.
+
 ### Changing your mind
 
 You can answer a question again, also when the work is done. orv then lists the finished issues that may have relied on the old answer, with their commits: the question's own issue, and every issue that waited for it.
@@ -272,7 +293,7 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page. The overview puts your open questions first, then what agents decided without you, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. A graph draws every issue, question and milestone, with thick red arrows from whatever still blocks an issue; tick boxes hide what you don't need. You can answer or withdraw questions there, keep or change what agents decided, create, edit and close issues, put them on hold, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, then what agents decided, answered and finished without you, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. A graph draws every issue, question and milestone, with thick red arrows from whatever still blocks an issue; tick boxes hide what you don't need. You can answer or withdraw questions there, keep or change what agents decided, accept finished work or send it back, create, edit and close issues, put them on hold, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
 
 The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 
@@ -312,7 +333,7 @@ orv milestone       Create, list, close and reopen milestones
 
 orv ask             Ask the project owner something
 orv assume          Go ahead with a choice that is easy to undo, for the owner to review
-orv keep            Keep what an agent chose without asking
+orv keep            Agree with what an agent finished, answered for you or chose itself
 orv questions       List questions and answers
 orv answer          Answer a question
 orv rule            Make an answer a rule for the whole project, or list the rules

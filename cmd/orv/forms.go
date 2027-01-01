@@ -207,7 +207,16 @@ func keepFromForm(who string, r *http.Request) (string, error) {
 	if err := id.UnmarshalText([]byte(r.PathValue("id"))); err != nil {
 		return "", errNotFound
 	}
-	_, err := keepAssumption(who, id, formValue(r.PostForm, "keep"))
+	_, err := keepAnswer(who, id, formValue(r.PostForm, "keep"))
+	return "/", err
+}
+
+// acceptFromForm goes back to the overview too.
+func acceptFromForm(who string, r *http.Request) (string, error) {
+	_, err := issueAction(func(who string, id ID, text string) error {
+		_, err := acceptIssue(who, id, text, r.PostForm.Get("seen"))
+		return err
+	})(who, r)
 	return "/", err
 }
 

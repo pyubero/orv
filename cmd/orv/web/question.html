@@ -14,6 +14,9 @@
 {{template "relied" .}}
 {{else if .Answer}}{{template "relied" .}}
 <section class="panel"><h2>{{if .Rule}}Rule{{else}}Answer{{end}}</h2>{{template "answer" .}}
+{{if .Unconfirmed}}<form method="post" action="/questions/{{.ID}}/keep">
+<p class="save"><button class="primary" name="keep" value="{{.Answer.Text}}">Confirm</button> <span class="meta">{{.Answer.By}} recorded this for you. Saved as {{$.Who}}</span></p>
+</form>{{end}}
 <form method="post" action="/questions/{{.ID}}/rule">
 <p class="save">{{if .Rule}}<button name="rule" value="off">End the rule</button> <span class="meta">Every agent follows it now. The answer stays.</span>
 {{else}}<button name="rule" value="on">Make it a rule</button> <span class="meta">Every agent then follows it, on all issues.</span>{{end}}</p>

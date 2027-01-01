@@ -204,7 +204,8 @@ func cmdStatus(args []string) error {
 			Closed     int         `json:"issues_closed"`
 			InProgress []issueView `json:"in_progress"`
 			Ready      []issueView `json:"ready"`
-		}{st.Name, list(waiting), list(st.unreviewed()), len(st.Issues), len(by.Closed), st.views(by.Started), st.views(by.Ready)})
+			Finished   []issueView `json:"issues_to_review"`
+		}{st.Name, list(waiting), list(st.questionsWhere((*Question).ToReview)), len(st.Issues), len(by.Closed), st.views(by.Started), st.views(by.Ready), st.views(st.toReview())})
 	}
 	if len(waiting) == 1 {
 		say("1 question needs you\n")
@@ -221,6 +222,23 @@ func cmdStatus(args []string) error {
 		say("Decided without you; `orv keep` or `orv answer` settles it\n")
 		for _, q := range review {
 			say("%s\n", indent(q.line()+"\n"+indent(q.answerLine())))
+		}
+		say("\n")
+	}
+	if recorded := st.unconfirmed(); len(recorded) > 0 {
+		say("Answered for you; `orv keep` confirms it, and `orv answer` changes it\n")
+		for _, q := range recorded {
+			say("%s\n", indent(q.line()+"\n"+indent(q.answerLine())))
+		}
+		say("\n")
+	}
+	if finished := st.toReview(); len(finished) > 0 {
+		say("Finished, not reviewed yet; `orv keep` accepts it, and `orv reopen` sends it back\n")
+		for _, is := range finished[:min(len(finished), 8)] {
+			say("  %s  %s  (by %s)\n", is.ID, is.Title, is.ToReview.By)
+		}
+		if len(finished) > 8 {
+			say("  All %d: orv list --status to-review\n", len(finished))
 		}
 		say("\n")
 	}
@@ -370,7 +388,7 @@ func cmdEdit(args []string) error {
 type issueFilter struct{ Status, Label, Milestone string }
 
 // issueStatuses are the values a filter accepts. An empty one means not closed.
-var issueStatuses = []string{statusOpen, statusInProgress, "ready", "blocked", "on-hold", statusClosed, "all"}
+var issueStatuses = []string{statusOpen, statusInProgress, "ready", "blocked", "on-hold", statusClosed, "to-review", "all"}
 
 func (st *State) filter(f issueFilter) ([]*Issue, error) {
 	if f.Status != "" && !slices.Contains(issueStatuses, f.Status) {
@@ -390,6 +408,8 @@ func (st *State) filter(f issueFilter) ([]*Issue, error) {
 			match = is.Status != statusClosed && len(st.blockedBy(is)) > 0
 		case "on-hold":
 			match = st.heldBy(is) != nil
+		case "to-review":
+			match = is.ToReview != nil
 		default:
 			match = is.Status == f.Status
 		}

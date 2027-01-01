@@ -83,7 +83,7 @@ func setClosed(who string, id ID, text, kind, status string, check func(*Issue) 
 			}
 		}
 		before = st.readyIDs()
-		return issueChange{ID: id, Note: text}, nil
+		return issueChange{ID: id, Note: text, Review: status == statusClosed && who != ownerName()}, nil
 	})
 	return st, before, err
 }
@@ -112,15 +112,15 @@ func answerQuestion(who string, id QID, text string, rule bool, pick func(*Quest
 	return st, before, err
 }
 
-// keepAssumption answers an assumption with what its agent chose. seen is that
-// choice as the owner saw it, if known, because the page may be older.
-func keepAssumption(who string, id QID, seen string) (*State, error) {
+// keepAnswer agrees with what an agent chose itself or answered for the owner.
+// seen is that answer as the owner saw it, if known, because the page may be older.
+func keepAnswer(who string, id QID, seen string) (*State, error) {
 	st, _, err := answerQuestion(who, id, "", false, func(q *Question) (Answer, error) {
 		switch {
-		case !q.Unreviewed:
+		case !q.ToReview():
 			return Answer{}, fmt.Errorf("%s isn't waiting for a review", id)
-		case who == q.AskedBy:
-			return Answer{}, fmt.Errorf("%s is your own choice, so someone else has to review it", id)
+		case who == q.Answer.By:
+			return Answer{}, fmt.Errorf("%s is your own choice or answer, so someone else has to review it", id)
 		case seen != "" && seen != tidy(q.Answer.Text):
 			return Answer{}, fmt.Errorf("%s changed in the meantime: it is %q now", id, q.Answer.Text)
 		}

@@ -81,7 +81,7 @@ func (st *State) graph(shows func(part string) bool) graph {
 	}
 	questions, issues := map[QID]*spot{}, map[ID]*spot{}
 	for _, q := range st.Questions {
-		if q.Open() || q.Unreviewed || shows("settled") {
+		if q.Open() || q.ToReview() || shows("settled") {
 			questions[q.ID] = add(st.milestoneOf(q), questionCard(q))
 		}
 	}
@@ -259,7 +259,7 @@ func questionCard(q *Question) card {
 		Width: questionWidth, Height: cardHeight,
 	}
 	switch {
-	case q.Unreviewed:
+	case q.ToReview():
 		c.Style, c.Badges = "ready", []badge{{"ready", "To review"}}
 	case q.Answer != nil:
 		c.Badges = []badge{{"closed", "Answered"}}

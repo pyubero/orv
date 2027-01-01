@@ -259,6 +259,7 @@ func routes() http.Handler {
 	}))
 	act("POST /issues/{id}/reopen", "issue", issuePage, reopenFromForm)
 	act("POST /issues/{id}/hold", "issue", issuePage, holdFromForm)
+	act("POST /issues/{id}/accept", "issue", issuePage, acceptFromForm)
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
 	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /questions/{id}/keep", "question", questionPage, keepFromForm)
@@ -452,15 +453,20 @@ func overviewPage(st *State, _ *http.Request) (page, error) {
 		return page{}, err
 	}
 	by := st.group(st.Issues)
+	finished := st.toReview()
 	data := struct {
 		Closed, Active, Startable, Blocked, Held int
-		Questions, Review                        []*Question
+		Questions, Review, Recorded              []*Question
+		Finished                                 []row
+		ToReview                                 int // with those that are left out
 		InProgress, Ready                        []row
 		Milestones                               []milestoneView
 		Events                                   []Event
 	}{
 		Closed: len(by.Closed), Active: len(by.Started), Startable: len(by.Ready), Blocked: len(blocked), Held: len(by.Held),
-		Questions: st.unanswered(), Review: st.unreviewed(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):]),
+		Questions: st.unanswered(), Review: st.unreviewed(), Recorded: st.unconfirmed(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):]),
+		Finished:   st.rows(finished[:min(len(finished), 3)]),
+		ToReview:   len(finished),
 		InProgress: without("active", st.rows(by.Started)),
 		Ready:      without("ready", st.rows(by.Ready[:min(len(by.Ready), 8)])),
 	}
@@ -576,7 +582,7 @@ func issuePage(st *State, r *http.Request) (page, error) {
 func questionsPage(st *State, _ *http.Request) (page, error) {
 	var answered, withdrawn []*Question
 	for _, q := range st.Questions {
-		if q.Answer != nil && !q.Unreviewed && !q.Rule {
+		if q.Answer != nil && !q.ToReview() && !q.Rule {
 			answered = append(answered, q)
 		} else if q.Withdrawn != nil {
 			withdrawn = append(withdrawn, q)
@@ -584,7 +590,7 @@ func questionsPage(st *State, _ *http.Request) (page, error) {
 	}
 	slices.Reverse(answered)
 	slices.Reverse(withdrawn)
-	return page{Title: "Questions", Section: "questions", Data: struct{ Open, Review, Rules, Answered, Withdrawn []*Question }{st.unanswered(), st.unreviewed(), st.rules(), answered, withdrawn}}, nil
+	return page{Title: "Questions", Section: "questions", Data: struct{ Open, Review, Recorded, Rules, Answered, Withdrawn []*Question }{st.unanswered(), st.unreviewed(), st.unconfirmed(), st.rules(), answered, withdrawn}}, nil
 }
 
 func questionPage(st *State, r *http.Request) (page, error) {

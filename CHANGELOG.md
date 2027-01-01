@@ -7,10 +7,13 @@ What changed for you in each version, newest first.
 **New**
 
 - You can put an issue on hold, with a reason, with `orv hold` or on the issue's page. Agents leave it alone until you end the hold: `orv next` skips it, and `orv start` refuses it. Use it for work that has to wait, or that you want to do yourself.
+- You can see which finished work you haven't looked at yet. Issues that agents close are listed on the overview and in `orv`, with what the agent said it did, checked and didn't check. **Looks good** or `orv keep` accepts one, and **Send back** or `orv reopen` returns it with your note. Nothing waits for your review.
+- Answers that an agent recorded for you, for example from the chat, are listed until you confirm or change them.
 
 **Updating**
 
-- You can't go back once a project has had an issue on hold: v0.3.0 and older can't open it then.
+- You can't go back once a project has had an issue on hold, or you have accepted finished work: v0.3.0 and older can't open it then.
+- Work finished and answers recorded before this version aren't listed for review.
 
 ## v0.3.0 — 2026-12-31
 

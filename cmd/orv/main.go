@@ -38,7 +38,7 @@ const usage = `Usage:
 
   orv ask           Ask the project owner something
   orv assume        Go ahead with a choice that is easy to undo, for the owner to review
-  orv keep          Keep what an agent chose without asking
+  orv keep          Agree with what an agent finished, answered for you or chose itself
   orv questions     List questions and answers
   orv answer        Answer a question
   orv rule          Make an answer a rule for the whole project, or list the rules

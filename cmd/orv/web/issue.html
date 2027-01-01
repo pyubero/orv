@@ -3,7 +3,7 @@
 <h1>{{.Issue.Title}}</h1></div> <a class="button" href="/issues/{{.Issue.ID}}/edit">Edit</a></div>
 <div class="split">
 <dl class="panel facts">
-<div><dt>Status</dt><dd>{{template "badges" .Issue.Badges}}{{with .Issue.Detail}}<p class="meta">{{$.Link .}}</p>{{end}}</dd></div>
+<div><dt>Status</dt><dd>{{template "badges" .Issue.Badges}}{{with .Issue.Detail}}<p class="meta">{{$.Link .}}</p>{{end}}{{with .Issue.ToReview}}<p class="meta">by {{.By}}, not reviewed yet</p>{{end}}</dd></div>
 {{with .Issue.Milestone}}<div><dt>Milestone</dt><dd><a href="{{$.Query "milestone" .}}">{{.}}</a></dd></div>{{end}}
 {{if .Issue.Labels}}<div><dt>Labels</dt><dd class="tags">{{range .Issue.Labels}}<a class="label" href="{{$.Query "label" .}}">{{.}}</a> {{end}}</dd></div>{{end}}
 {{range .Parent}}<div><dt>Part of</dt><dd><a href="/issues/{{.ID}}">{{.ID}}</a> {{.Title}}</dd></div>{{end}}
@@ -20,13 +20,14 @@
 <p class="meta">{{$.Time .Date}} · {{.Author}}</p></div></li>{{end}}</ul></section>{{end}}
 {{with .CommitError}}<p class="problem">Couldn't look for commits: {{.}}</p>{{end}}
 <section class="panel"><h2>History</h2>{{template "events" ($.With .History)}}</section>
-<section class="panel"><h2>{{if eq .Issue.Status "closed"}}Add a note or reopen{{else}}Add a note or close{{end}}</h2>
+<section class="panel" id="note"><h2>{{if .Issue.ToReview}}Review the finished work{{else if eq .Issue.Status "closed"}}Add a note or reopen{{else}}Add a note or close{{end}}</h2>
 <form method="post" action="/issues/{{.Issue.ID}}/note">
 <label>Note <textarea name="note" rows="3">
 {{$.Field "note" ""}}</textarea></label>
 <p class="save"><button class="primary">Add note</button>
 {{if ne .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/close">Close issue</button>{{end}}
-{{if eq .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/reopen">Reopen issue</button>{{end}}
+{{if eq .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/reopen">{{if .Issue.ToReview}}Send back{{else}}Reopen issue{{end}}</button>{{end}}
+{{with .Issue.ToReview}}<button formaction="/issues/{{$.Data.Issue.ID}}/accept" name="seen" value="{{.Seen}}">Looks good</button>{{end}}
 {{if eq .Issue.Status "in-progress"}}<button formaction="/issues/{{.Issue.ID}}/reopen" name="release" value="{{.Issue.Owner}}">Release from {{.Issue.Owner}}</button>{{end}}
 {{if .Issue.Hold}}<button formaction="/issues/{{.Issue.ID}}/hold" name="end" value="yes">End hold</button>
 {{else if ne .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/hold">Put on hold</button>{{end}}

@@ -20,6 +20,7 @@ type issueView struct {
 	Ready     bool     `json:"ready"`
 	BlockedBy []string `json:"blocked_by"`
 	OnHold    string   `json:"on_hold,omitempty"`
+	ToReview  bool     `json:"to_review,omitempty"`
 	Labels    []string `json:"labels"`
 	Milestone string   `json:"milestone,omitempty"`
 	Parent    ID       `json:"parent,omitempty"`
@@ -38,7 +39,7 @@ func (st *State) view(is *Issue) issueView {
 	v := issueView{
 		ID: is.ID, Title: is.Title, Text: is.Text, Status: is.Status, Owner: is.Owner,
 		Ready: st.ready(is), Labels: list(is.Labels), Milestone: is.Milestone,
-		Parent: is.Parent, After: list(is.After), BlockedBy: []string{},
+		Parent: is.Parent, After: list(is.After), BlockedBy: []string{}, ToReview: is.ToReview != nil,
 	}
 	if is.Status != statusClosed {
 		v.BlockedBy = list(st.blockedBy(is))

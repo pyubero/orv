@@ -60,6 +60,8 @@ func (st *State) item(is *Issue) string {
 	text := fmt.Sprintf("- **%s** %s", is.ID, md(is.Title))
 	if state := st.stateText(is); state != "" && is.Status != statusClosed {
 		text += " (" + md(state) + ")"
+	} else if is.ToReview != nil {
+		text += " (not reviewed yet)"
 	}
 	return text + "\n"
 }
@@ -78,6 +80,13 @@ func (st *State) writeSummary(out *strings.Builder, now time.Time) {
 	if review := st.unreviewed(); len(review) > 0 {
 		fmt.Fprint(out, "\n## Decided without the owner\n\n")
 		for _, q := range review {
+			fmt.Fprintf(out, "- %s  \n  %s\n", md(q.line()), strings.ReplaceAll(md(q.answerLine()), "\n", "  \n  "))
+		}
+	}
+
+	if recorded := st.unconfirmed(); len(recorded) > 0 {
+		fmt.Fprint(out, "\n## Answered for the owner, not confirmed yet\n\n")
+		for _, q := range recorded {
 			fmt.Fprintf(out, "- %s  \n  %s\n", md(q.line()), strings.ReplaceAll(md(q.answerLine()), "\n", "  \n  "))
 		}
 	}

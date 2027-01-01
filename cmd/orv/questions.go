@@ -39,19 +39,20 @@ const (
 // Question is both the data of a question.asked or question.assumed event and
 // what --json shows.
 type Question struct {
-	ID         QID         `json:"id"`
-	Kind       string      `json:"kind"`
-	Text       string      `json:"text"`
-	Why        string      `json:"why,omitempty"`
-	Issue      ID          `json:"issue,omitempty"`
-	Blocking   bool        `json:"blocking"`
-	Options    []string    `json:"options"`
-	Recommend  int         `json:"recommend,omitempty"`  // counts from 1; what an assumption goes ahead with
-	AskedBy    string      `json:"asked_by,omitempty"`   // filled in from the event
-	Answer     *Answer     `json:"answer,omitempty"`     // the latest one
-	Unreviewed bool        `json:"unreviewed,omitempty"` // an assumption that only its own agent has answered
-	Rule       bool        `json:"rule,omitempty"`       // the answer counts for the whole project
-	Withdrawn  *Withdrawal `json:"withdrawn,omitempty"`
+	ID          QID         `json:"id"`
+	Kind        string      `json:"kind"`
+	Text        string      `json:"text"`
+	Why         string      `json:"why,omitempty"`
+	Issue       ID          `json:"issue,omitempty"`
+	Blocking    bool        `json:"blocking"`
+	Options     []string    `json:"options"`
+	Recommend   int         `json:"recommend,omitempty"`   // counts from 1; what an assumption goes ahead with
+	AskedBy     string      `json:"asked_by,omitempty"`    // filled in from the event
+	Answer      *Answer     `json:"answer,omitempty"`      // the latest one
+	Unreviewed  bool        `json:"unreviewed,omitempty"`  // an assumption that only its own agent has answered
+	Unconfirmed bool        `json:"unconfirmed,omitempty"` // an agent recorded the answer, and the owner hasn't confirmed it
+	Rule        bool        `json:"rule,omitempty"`        // the answer counts for the whole project
+	Withdrawn   *Withdrawal `json:"withdrawn,omitempty"`
 }
 
 type Answer struct {
@@ -59,7 +60,8 @@ type Answer struct {
 	Choice int    `json:"choice,omitempty"` // the option picked, counting from 1
 	Text   string `json:"text"`
 	Note   string `json:"note,omitempty"`
-	By     string `json:"by,omitempty"` // filled in from the event
+	By     string `json:"by,omitempty"`     // filled in from the event
+	Review bool   `json:"review,omitempty"` // in the log only: an agent recorded it, so the owner should confirm it
 }
 
 // Withdrawal says that a question no longer matters.
@@ -71,6 +73,9 @@ type Withdrawal struct {
 
 // Open tells whether the question still waits for an answer.
 func (q *Question) Open() bool { return q.Answer == nil && q.Withdrawn == nil }
+
+// ToReview tells whether an agent answered it and the owner hasn't looked yet.
+func (q *Question) ToReview() bool { return q.Unreviewed || q.Unconfirmed }
 
 func (st *State) question(id QID) (*Question, error) {
 	if id < 1 || int(id) > len(st.Questions) {
@@ -94,7 +99,7 @@ func (st *State) applyQuestion(e Event, action string) error {
 				return err
 			}
 		}
-		q.AskedBy, q.Answer, q.Withdrawn, q.Unreviewed, q.Rule = e.Actor, nil, nil, false, false
+		q.AskedBy, q.Answer, q.Withdrawn, q.Unreviewed, q.Unconfirmed, q.Rule = e.Actor, nil, nil, false, false, false
 		if action == "assumed" {
 			a, err := q.choose(q.Recommend)
 			if err != nil {
@@ -116,6 +121,8 @@ func (st *State) applyQuestion(e Event, action string) error {
 		a.By = e.Actor
 		q.Answer, q.Withdrawn = &a, nil
 		q.Unreviewed = q.Unreviewed && e.Actor == q.AskedBy
+		q.Unconfirmed = a.Review && !q.Unreviewed
+		a.Review = false // or keeping the answer would repeat it
 		q.Rule = q.Rule || action == "ruled"
 	case "unruled":
 		var d struct{ ID QID }
@@ -162,6 +169,10 @@ func (st *State) unanswered() []*Question { return st.questionsWhere((*Question)
 
 func (st *State) unreviewed() []*Question {
 	return st.questionsWhere(func(q *Question) bool { return q.Unreviewed })
+}
+
+func (st *State) unconfirmed() []*Question {
+	return st.questionsWhere(func(q *Question) bool { return q.Unconfirmed })
 }
 
 // Others lists the options that weren't chosen.
@@ -243,11 +254,11 @@ func (q *Question) sayFull() {
 		}
 	}
 	say("\n%s\n", q.answerLine())
-	if q.Answer == nil || q.Unreviewed {
+	if q.Answer == nil || q.ToReview() {
 		to := "answer"
 		if q.Withdrawn != nil {
 			to = "answer it anyway"
-		} else if q.Unreviewed {
+		} else if q.ToReview() {
 			say("To keep it: orv keep %s\n", q.ID)
 			to = "change it"
 		}
@@ -454,7 +465,11 @@ func cmdAnswer(args []string) error {
 	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
 		return err
 	}
-	st, before, err := answerQuestion(actor(), id, *text, *rule, func(q *Question) (Answer, error) { return q.pick(pos[1]) })
+	st, before, err := answerQuestion(actor(), id, *text, *rule, func(q *Question) (Answer, error) {
+		a, err := q.pick(pos[1])
+		a.Review = actor() != ownerName()
+		return a, err
+	})
 	if err != nil {
 		return err
 	}
@@ -464,15 +479,27 @@ func cmdAnswer(args []string) error {
 }
 
 func cmdKeep(args []string) error {
-	pos, err := parse(newFlags("keep"), args, "keep <question>", 1)
+	pos, err := parse(newFlags("keep"), args, "keep <question or issue>", 1)
 	if err != nil {
 		return err
+	}
+	if strings.HasPrefix(pos[0], "orv-") {
+		id, err := parseID(pos[0])
+		if err != nil {
+			return err
+		}
+		st, err := acceptIssue(actor(), id, "", "")
+		if err != nil {
+			return err
+		}
+		say("%s\n", st.line(st.Issues[id-1]))
+		return nil
 	}
 	var id QID
 	if err := id.UnmarshalText([]byte(pos[0])); err != nil {
 		return err
 	}
-	st, err := keepAssumption(actor(), id, "")
+	st, err := keepAnswer(actor(), id, "")
 	if err != nil {
 		return err
 	}

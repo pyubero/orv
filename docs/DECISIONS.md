@@ -135,3 +135,8 @@
 2027-01-01 — `orv start` refuses an issue on hold, although it allows a blocked one — the owner said not now, so going on starts with ending the hold, which the history shows
 2027-01-01 — a hold also covers the sub-issues that nobody has started — their parent is blocked by them anyway, so a hold on it alone would change nothing; accepted limit: a sub-issue in progress goes on, and its agent isn't told
 2027-01-01 — a hold is its own kind of log entry — v0.3.0 and older refuse a project that has had one, instead of offering the issue to agents
+2027-01-01 — finished work and recorded answers are reviewed with the commands that were there, `orv keep`, `orv answer` and `orv reopen` — they mean the same for an agent's own choices, so there is nothing new to learn
+2027-01-01 — an entry for an issue closed or a question answered by anyone but the owner carries a mark, and only marked ones are listed — so what older versions wrote isn't, without a date to compare with
+2027-01-01 — every answer that an agent gives counts as recorded for the owner, also one that replaces the owner's own — orv can't tell a yes from the chat from one that an agent made up
+2027-01-01 — accepting needs someone other than the agent that closed the issue or gave the answer — same rule as for an agent's own choices; accepted limit: another agent could do it, and the history shows who did
+2027-01-01 — the overview shows the three newest finished issues in full and links to the rest, and `orv` lists up to eight titles without the reports — the last lines of a report often say what wasn't checked, so they aren't cut; agents read `orv` at the start of every session, so it stays short

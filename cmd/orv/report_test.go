@@ -34,7 +34,7 @@ func TestReport(t *testing.T) {
 	short := p.ok("o", "report")
 	contains(short, "1 of 3 issues closed",
 		"## Waiting for an answer\n\n- q-1  Which database should we use?  (backend, decision, blocks orv-1)\n- q-2  Which \\*colour\\*?",
-		"## Closed in the last 7 days\n\n- **orv-3** Schema\n  > In docs/schema.md  \n  > See there\n\n## In",
+		"## Closed in the last 7 days\n\n- **orv-3** Schema (not reviewed yet)\n  > In docs/schema.md  \n  > See there\n\n## In",
 		"## In progress\n\n- **orv-1** Store accounts (in progress: backend, blocked by q-1)\n",
 		"## Blocked\n\n- **orv-2** Login (blocked by orv-1)\n",
 		"- **v0.1**: 0 of 1 issues closed\n")

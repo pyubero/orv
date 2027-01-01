@@ -61,6 +61,7 @@ at '3 days ago 16:04' Sam new 'Shopping list from several recipes' --label featu
 at '3 days ago 16:05' Sam new 'Cook mode with large text' --label design --milestone v1.0 --after 2
 at '3 days ago 16:06' Sam new 'Share a recipe as a link' --label feature --milestone v1.1 --after 3
 at '3 days ago 16:07' Sam new 'Print a recipe on one page' --label design --milestone v1.1 --after 10
+for issue in 1 2 3 4; do at '3 days ago 17:00' Sam keep orv-$issue; done
 at 'yesterday 09:10' tester start 7
 at 'yesterday 09:12' developer start 6
 at 'yesterday 09:15' designer start 5

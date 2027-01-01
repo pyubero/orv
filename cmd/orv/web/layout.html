@@ -56,15 +56,31 @@
 <p class="meta">{{.ID}} · {{template "about" .}}</p>
 {{if .Answer}}{{template "answer" .}}{{end}}{{with .Withdrawn}}{{template "withdrawn" .}}{{end}}
 {{if .Unreviewed}}<p class="text">{{.Why}}</p>
-<p class="meta">Instead of: {{.Others}}</p>
-<form method="post" action="/questions/{{.ID}}/keep">
-<p class="save"><button name="keep" value="{{.Answer.Text}}" aria-label="Keep {{.ID}}">Keep</button> <a class="button" href="/questions/{{.ID}}" aria-label="Change {{.ID}}">Change</a></p>
+<p class="meta">Instead of: {{.Others}}</p>{{end}}
+{{if .ToReview}}<form method="post" action="/questions/{{.ID}}/keep">
+<p class="save">{{$keep := "Confirm"}}{{if .Unreviewed}}{{$keep = "Keep"}}{{end}}<button name="keep" value="{{.Answer.Text}}" aria-label="{{$keep}} {{.ID}}">{{$keep}}</button> <a class="button" href="/questions/{{.ID}}" aria-label="Change {{.ID}}">Change</a></p>
 </form>{{end}}</article>{{end}}
 
 {{define "review"}}<section class="panel"><h2>Decided without you</h2>
 <p class="meta">Choices that are easy to undo. The agents went on, so look at them whenever it suits you.</p>
 {{range .}}{{template "asked" .}}
 {{end}}</section>{{end}}
+
+{{define "recorded"}}<section class="panel"><h2>Answered for you</h2>
+<p class="meta">Agents recorded these answers, for example from the chat. Confirm them, or change what isn't right.</p>
+{{range .}}{{template "asked" .}}
+{{end}}</section>{{end}}
+
+{{define "finished"}}<section class="panel"><h2>Finished, not reviewed yet</h2>
+<p class="meta">Agents closed these issues. No work waits for you here, so look at them whenever it suits you.</p>
+{{range .Data.Finished}}<article class="asked">
+<h3><a href="/issues/{{.ID}}">{{.Title}}</a></h3>
+<p class="meta">{{.ID}} · closed by {{.ToReview.By}} · {{$.Time .ToReview.At}}</p>
+{{with .ToReview.Note}}<p class="text note">{{$.Link .}}</p>{{end}}
+<form method="post" action="/issues/{{.ID}}/accept">
+<p class="save"><button name="seen" value="{{.ToReview.Seen}}" aria-label="{{.ID}} looks good">Looks good</button> <a class="button" href="/issues/{{.ID}}#note" aria-label="Send {{.ID}} back">Send back</a></p>
+</form></article>
+{{end}}{{if gt .Data.ToReview (len .Data.Finished)}}<p><a href="/issues?status=to-review">All {{.Data.ToReview}} issues to review</a></p>{{end}}</section>{{end}}
 
 {{define "about"}}{{.AskedBy}} {{if eq .Kind "assumption"}}chose this{{else}}asks for {{if eq .Kind "question"}}an answer{{else if eq .Kind "approval"}}approval{{else}}a decision{{end}}{{end}}{{if .Issue}} on <a href="/issues/{{.Issue}}">{{.Issue}}</a>{{end}}{{if and .Blocking .Open}}, which can't go on without it{{end}}{{end}}
 

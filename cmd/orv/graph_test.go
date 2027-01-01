@@ -166,7 +166,7 @@ func TestGraphTickBoxes(t *testing.T) {
 	p.ok("o", "ask", "Settled?", "--issue", "2", "--blocking")
 	p.ok("o", "ask", "Unsettled?", "--issue", "2", "--blocking")
 	p.ok("o", "ask", "General?")
-	p.ok("o", "answer", "q-1", "Yes")
+	p.ok(ownerName(), "answer", "q-1", "Yes")
 	p.ok("o", "close", "1")
 	address := p.serve()
 	all := map[string]string{

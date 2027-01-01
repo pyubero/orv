@@ -127,7 +127,7 @@ func TestPages(t *testing.T) {
 	p.ok("o", "new", "Login screen", "--after", "1")
 	askDatabase(p)
 	p.ok("a", "ask", "Which colour?")
-	p.ok("o", "answer", "q-2", "Green", "--note", "Dark green")
+	p.ok(ownerName(), "answer", "q-2", "Green", "--note", "Dark green")
 	address := p.serve()
 	for path, wants := range map[string][]string{
 		"/":                     {"1 question needs you", "Which database", "<strong>0 of 2</strong> issues closed", "v0.1", `<span class="quiet">orv -</span> Demo</a>`},
@@ -138,7 +138,7 @@ func TestPages(t *testing.T) {
 		"/issues?status=closed": {"No issues match"},
 		"/issues/orv-1":         {`Blocks <a href="/issues/orv-2">orv-2</a>, not orv-77`, "Which database", "History"},
 		"/questions/q-1":        {`SQLite <span class="badge recommended">Recommended</span><span class="meta">no server to run</span>`, "Send answer", "The spec doesn&#39;t name one"},
-		"/questions/q-2":        {"Green", "Dark green", "Answered by o"},
+		"/questions/q-2":        {"Green", "Dark green", "Answered by " + ownerName()},
 		"/milestones":           {"0 of 1 closed"},
 		"/activity":             {`answered <a href="/questions/q-2">q-2</a>: Green`},
 		"/style.css":            {"--accent"},

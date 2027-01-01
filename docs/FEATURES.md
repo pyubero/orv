@@ -38,6 +38,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv wait` lets an agent wait for the answer and carry on by itself.
 - `orv assume` records a choice that is easy to undo, with what else was possible and why, so that an agent can go ahead and you can review it later. It is for agents at medium and high.
 - `orv keep` agrees with such a choice, and `orv answer` changes it. The agent hears about both.
+- Answers that an agent recorded for you, such as a yes you gave in the chat, are listed until you confirm them with `orv keep` or change them.
 - When you change an answer or a choice, orv lists the finished issues that may have relied on the old one, with their commits: the question's own issue, and those that waited for it.
 - `orv recheck` creates an issue with that list, for checking the work again. Nothing is reopened or undone by itself.
 - `orv rule` makes an answer a rule for the whole project, ends one, or lists them all. `orv answer --rule` answers and makes the rule in one step.
@@ -48,11 +49,17 @@ One line for each feature that works today. The [README](../README.md) explains 
 
 ## See where things stand
 
-- `orv` on its own shows what needs you, what agents decided without you, what is in progress and what is ready.
+- `orv` on its own shows what needs you, what agents decided, answered and finished without you, what is in progress and what is ready.
 - `orv show` shows an issue with its questions, commits and history, or a question with its background and options.
 - `orv log` shows the full history. Nothing in it is ever rewritten.
 - `orv report` writes a Markdown summary, or every issue in detail.
 - Commands that show something can print JSON with `--json`.
+
+## Review finished work
+
+- Issues that agents closed are listed until you've looked at them, with what the agent said it did, checked and didn't check.
+- `orv keep` accepts one, and `orv reopen` sends it back with your note, ready for the next agent.
+- Nothing waits for your review, and what was finished before v0.3.1 isn't listed.
 
 ## Use the dashboard
 
@@ -60,7 +67,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv view --background` starts it without a terminal and opens the browser; if it is already running, it only gives the address. `orv view --stop` ends it.
 - The graph shows every issue, question and milestone, coloured by status. What has to finish first is on the left, and thick red arrows show what still blocks an issue.
 - Tick boxes hide closed issues, settled questions, issues without links, finished links or the grouping by milestone.
-- You can answer and withdraw questions there, keep or change what agents decided without you, create, edit, close and reopen issues, put them on hold, add notes, release an issue from an agent that stopped, and manage milestones.
+- You can answer and withdraw questions there, keep or change what agents decided without you, accept finished work or send it back, create, edit, close and reopen issues, put them on hold, add notes, release an issue from an agent that stopped, and manage milestones.
 - Open pages update by themselves, and never throw away what you are typing.
 - If something changed while you were editing it, orv tells you before anything is overwritten.
 - New questions show as a desktop notice and in the terminal that runs `orv view`.
