@@ -106,7 +106,7 @@ func (st *State) writeSummary(out *strings.Builder, now time.Time) {
 	for _, section := range []struct {
 		name   string
 		issues []*Issue
-	}{{"In progress", by.Started}, {"Ready to start", by.Ready}, {"Blocked", by.Blocked}} {
+	}{{"In progress", by.Started}, {"Ready to start", by.Ready}, {"Blocked", by.Blocked}, {"On hold", by.Held}} {
 		if len(section.issues) > 0 {
 			fmt.Fprintf(out, "\n## %s\n\n", section.name)
 			for _, is := range section.issues {

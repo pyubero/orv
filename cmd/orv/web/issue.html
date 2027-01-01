@@ -28,6 +28,8 @@
 {{if ne .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/close">Close issue</button>{{end}}
 {{if eq .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/reopen">Reopen issue</button>{{end}}
 {{if eq .Issue.Status "in-progress"}}<button formaction="/issues/{{.Issue.ID}}/reopen" name="release" value="{{.Issue.Owner}}">Release from {{.Issue.Owner}}</button>{{end}}
+{{if .Issue.Hold}}<button formaction="/issues/{{.Issue.ID}}/hold" name="end" value="yes">End hold</button>
+{{else if ne .Issue.Status "closed"}}<button formaction="/issues/{{.Issue.ID}}/hold">Put on hold</button>{{end}}
 <span class="meta">Saved as {{$.Who}}</span></p>
 </form></section>
 </div>

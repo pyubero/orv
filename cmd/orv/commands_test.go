@@ -409,6 +409,8 @@ func TestHistoryText(t *testing.T) {
 	p.ok("o", "reopen", "1")
 	p.ok("o", "milestone", "close", "v1", "--tag", "v1.0")
 	p.ok("o", "milestone", "reopen", "v1")
+	p.ok("o", "hold", "1", "--why", "Not now")
+	p.ok("o", "hold", "1", "--end")
 	want := `owner  created project Demo
 o  created orv-1: title "First", description
 o  created orv-2: title "Second", labels [a, b], milestone "v1", parent orv-1
@@ -428,6 +430,8 @@ a  closed orv-1: Done
 o  reopened orv-1
 o  closed milestone v1
 o  reopened milestone v1
+o  put orv-1 on hold: Not now
+o  ended the hold on orv-1
 `
 	date := regexp.MustCompile(`(?m)^\d{4}-\d\d-\d\d \d\d:\d\d  `)
 	if got := date.ReplaceAllString(p.ok("o", "log"), ""); got != want {

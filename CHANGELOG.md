@@ -2,6 +2,16 @@
 
 What changed for you in each version, newest first.
 
+## v0.3.1 — not released yet
+
+**New**
+
+- You can put an issue on hold, with a reason, with `orv hold` or on the issue's page. Agents leave it alone until you end the hold: `orv next` skips it, and `orv start` refuses it. Use it for work that has to wait, or that you want to do yourself.
+
+**Updating**
+
+- You can't go back once a project has had an issue on hold: v0.3.0 and older can't open it then.
+
 ## v0.3.0 — 2026-12-31
 
 **New**

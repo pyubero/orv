@@ -130,3 +130,8 @@
 2027-01-01 — agents may put an issue on hold or lift the hold when the owner says so, and orv always shows who did (user's choice) — same rule as answering
 2027-01-01 — the list of finished work to look at leaves out what was finished before v0.3.1 (user's choice) — otherwise every project starts with a pile of old issues
 2027-01-01 — from a question, only web pages, images, PDFs, plain text and Markdown inside the project open; for anything else orv shows the path (user's choice) — agents write these files, and opening some kinds runs a program
+2027-01-01 — "the owner does this" is a reason for a hold, not a state of its own — agents leave the issue alone in the same way, and the reason says why
+2027-01-01 — putting an issue on hold gives up the claim on it — otherwise `orv next` would still skip it after the hold ends, as an agent that is long gone would have it
+2027-01-01 — `orv start` refuses an issue on hold, although it allows a blocked one — the owner said not now, so going on starts with ending the hold, which the history shows
+2027-01-01 — a hold also covers the sub-issues that nobody has started — their parent is blocked by them anyway, so a hold on it alone would change nothing; accepted limit: a sub-issue in progress goes on, and its agent isn't told
+2027-01-01 — a hold is its own kind of log entry — v0.3.0 and older refuse a project that has had one, instead of offering the issue to agents

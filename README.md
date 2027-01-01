@@ -142,6 +142,14 @@ Everything to be done is an issue: a task, a bug, a feature. Labels tell them ap
 - "Blocked" is worked out, never set by hand: an issue is blocked while an issue it waits for or one of its sub-issues is still open, or while a blocking question still waits for an answer.
 - An issue can't be closed while it has open sub-issues.
 - Starting an issue claims it. Anyone else who tries is told who has it, and can take it over explicitly. Reopening an issue in progress gives up the claim, so `orv next` offers it again.
+- You can put an issue **on hold**, with a reason, for work that has to wait or that you want to do yourself. `orv next` then skips it and `orv start` refuses it, until you end the hold. Its sub-issues can't be started either. Agents can do this for you when you tell them so, and the history shows who did.
+
+```console
+$ orv hold orv-2 --why "not before the designs are ready"
+orv-2  Login screen  [frontend]  (on hold: not before the designs are ready)
+$ orv hold orv-2 --end
+orv-2  Login screen  [frontend]
+```
 
 ### Milestones
 
@@ -264,7 +272,7 @@ That has two consequences:
 
 ## Dashboard
 
-`orv view` opens a local web page. The overview puts your open questions first, then what agents decided without you, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. A graph draws every issue, question and milestone, with thick red arrows from whatever still blocks an issue; tick boxes hide what you don't need. You can answer or withdraw questions there, keep or change what agents decided, create, edit and close issues, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
+`orv view` opens a local web page. The overview puts your open questions first, then what agents decided without you, above the issues and recent activity, with open milestones beside them, and a board shows issues as open, in progress and closed. A graph draws every issue, question and milestone, with thick red arrows from whatever still blocks an issue; tick boxes hide what you don't need. You can answer or withdraw questions there, keep or change what agents decided, create, edit and close issues, put them on hold, add notes, and release an issue from an agent that stopped. An open page updates by itself when something changes, including an issue page when a commit mentions the issue. It is meant to be good-looking, quick and quiet: plain HTML and CSS, no animations.
 
 The menu at the bottom of the sidebar switches between four themes: Ink (black and white, the default), Ember (warm and dark), Tide (dark with teal) and Light. Your browser remembers the choice for a year, for all your projects.
 
@@ -299,6 +307,7 @@ orv start           Claim an issue
 orv note            Add a progress note to an issue
 orv close           Close an issue, saying what was done
 orv reopen          Reopen a closed issue, or put a claimed one back
+orv hold            Put an issue on hold, so that nobody starts it, or end the hold
 orv milestone       Create, list, close and reopen milestones
 
 orv ask             Ask the project owner something

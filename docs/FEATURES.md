@@ -27,6 +27,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv note` adds progress to an issue.
 - `orv close` closes it, saying what was done, and reminds an agent how far to go on by itself.
 - `orv reopen` opens it again, or puts a claimed issue back for others.
+- `orv hold` puts an issue on hold with a reason, such as "not before the launch" or "the owner does this". `orv next` skips it and its sub-issues until the hold ends.
 - An agent hears what others added to its issue, such as a changed answer, whenever it adds a note, asks something or closes the issue.
 
 ## Ask and decide
@@ -59,7 +60,7 @@ One line for each feature that works today. The [README](../README.md) explains 
 - `orv view --background` starts it without a terminal and opens the browser; if it is already running, it only gives the address. `orv view --stop` ends it.
 - The graph shows every issue, question and milestone, coloured by status. What has to finish first is on the left, and thick red arrows show what still blocks an issue.
 - Tick boxes hide closed issues, settled questions, issues without links, finished links or the grouping by milestone.
-- You can answer and withdraw questions there, keep or change what agents decided without you, create, edit, close and reopen issues, add notes, release an issue from an agent that stopped, and manage milestones.
+- You can answer and withdraw questions there, keep or change what agents decided without you, create, edit, close and reopen issues, put them on hold, add notes, release an issue from an agent that stopped, and manage milestones.
 - Open pages update by themselves, and never throw away what you are typing.
 - If something changed while you were editing it, orv tells you before anything is overwritten.
 - New questions show as a desktop notice and in the terminal that runs `orv view`.

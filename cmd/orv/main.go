@@ -33,6 +33,7 @@ const usage = `Usage:
   orv note          Add a progress note to an issue
   orv close         Close an issue, saying what was done
   orv reopen        Reopen a closed issue, or put a claimed one back
+  orv hold          Put an issue on hold, so that nobody starts it, or end the hold
   orv milestone     Create, list, close and reopen milestones
 
   orv ask           Ask the project owner something
@@ -62,7 +63,7 @@ const unknownAgent = "unknown-agent"
 var commands = map[string]func([]string) error{
 	"init": cmdInit, "config": cmdConfig, "new": cmdNew, "list": cmdList, "show": cmdShow, "edit": cmdEdit,
 	"next": cmdNext, "start": cmdStart, "note": cmdNote, "close": cmdClose,
-	"reopen": cmdReopen, "milestone": cmdMilestone, "log": cmdLog,
+	"reopen": cmdReopen, "hold": cmdHold, "milestone": cmdMilestone, "log": cmdLog,
 	"ask": cmdAsk, "assume": cmdAssume, "keep": cmdKeep, "questions": cmdQuestions, "answer": cmdAnswer, "rule": cmdRule, "recheck": cmdRecheck, "wait": cmdWait, "withdraw": cmdWithdraw,
 	"view": cmdView, "report": cmdReport, "export": cmdExport, "import": cmdImport,
 	"version": cmdVersion, "guide": cmdGuide, "integrate": cmdIntegrate, "proactive": cmdProactive,

@@ -183,7 +183,7 @@ h2 + .asked { padding-top: 0; border-top: 0; }
 .ready { background: var(--ready-tint); color: var(--ready); }
 .active { background: var(--active-tint); color: var(--active); }
 .blocked { background: var(--blocked-tint); color: var(--blocked); }
-.closed { background: var(--closed-tint); color: var(--closed); }
+.closed, .held { background: var(--closed-tint); color: var(--closed); }
 .recommended { background: var(--accent-tint); color: var(--accent); }
 .label { display: inline-block; padding: 0 0.45rem; border: 1px solid var(--line); border-radius: 0.3rem; color: var(--quiet); font-size: 0.78rem; text-decoration: none; }
 a.label:hover { border-color: var(--accent); }

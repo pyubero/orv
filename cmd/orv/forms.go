@@ -160,6 +160,18 @@ func reopenFromForm(who string, r *http.Request) (string, error) {
 	})(who, r)
 }
 
+// holdFromForm takes the note as the reason.
+func holdFromForm(who string, r *http.Request) (string, error) {
+	do := holdIssue
+	if r.PostForm.Has("end") {
+		do = endHold
+	}
+	return issueAction(func(who string, id ID, text string) error {
+		_, _, err := do(who, id, text)
+		return err
+	})(who, r)
+}
+
 func answerFromForm(who string, r *http.Request) (string, error) {
 	var id QID
 	if err := id.UnmarshalText([]byte(r.PathValue("id"))); err != nil {

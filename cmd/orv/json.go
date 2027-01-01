@@ -19,6 +19,7 @@ type issueView struct {
 	Owner     string   `json:"owner,omitempty"`
 	Ready     bool     `json:"ready"`
 	BlockedBy []string `json:"blocked_by"`
+	OnHold    string   `json:"on_hold,omitempty"`
 	Labels    []string `json:"labels"`
 	Milestone string   `json:"milestone,omitempty"`
 	Parent    ID       `json:"parent,omitempty"`
@@ -41,6 +42,9 @@ func (st *State) view(is *Issue) issueView {
 	}
 	if is.Status != statusClosed {
 		v.BlockedBy = list(st.blockedBy(is))
+	}
+	if held := st.heldBy(is); held != nil {
+		v.OnHold = held.Hold
 	}
 	return v
 }

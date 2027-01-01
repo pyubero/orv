@@ -125,8 +125,8 @@ Version 0.3 let agents go further without you. Version 0.3.1 keeps you in contro
 
 "Not now" is written in an issue's text today, and `orv next` can't read it.
 
-- You put an issue on hold, or mark it as yours to do, with a reason
-- `orv next` skips it, and the terminal, the board and the graph show that it is on hold and why
+- You put an issue on hold with a reason, such as "not before the launch" or "I do this myself"
+- `orv next` skips it and its sub-issues, `orv start` refuses them, and the terminal, the board and the graph show that it is on hold and why
 - Issues that wait for it stay blocked
 - You lift the hold when you're ready
 - Agents may do both when you say so, for example in the chat, and the history shows who did it

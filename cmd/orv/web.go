@@ -147,6 +147,10 @@ func (st *State) row(is *Issue) row {
 		r.Badges = append(r.Badges, badge{"blocked", "Blocked"})
 		details = append(details, "blocked by "+strings.Join(blocked, ", "))
 	}
+	if hold := st.holdText(is); hold != "" {
+		r.Badges = append(r.Badges, badge{"held", "On hold"})
+		details = append(details, hold)
+	}
 	if len(r.Badges) == 0 {
 		r.Badges = []badge{{"ready", "Ready"}}
 	}
@@ -254,6 +258,7 @@ func routes() http.Handler {
 		return err
 	}))
 	act("POST /issues/{id}/reopen", "issue", issuePage, reopenFromForm)
+	act("POST /issues/{id}/hold", "issue", issuePage, holdFromForm)
 	act("POST /questions/{id}", "question", questionPage, answerFromForm)
 	act("POST /questions/{id}/withdraw", "question", questionPage, withdrawFromForm)
 	act("POST /questions/{id}/keep", "question", questionPage, keepFromForm)
@@ -448,13 +453,13 @@ func overviewPage(st *State, _ *http.Request) (page, error) {
 	}
 	by := st.group(st.Issues)
 	data := struct {
-		Closed, Active, Startable, Blocked int
-		Questions, Review                  []*Question
-		InProgress, Ready                  []row
-		Milestones                         []milestoneView
-		Events                             []Event
+		Closed, Active, Startable, Blocked, Held int
+		Questions, Review                        []*Question
+		InProgress, Ready                        []row
+		Milestones                               []milestoneView
+		Events                                   []Event
 	}{
-		Closed: len(by.Closed), Active: len(by.Started), Startable: len(by.Ready), Blocked: len(blocked),
+		Closed: len(by.Closed), Active: len(by.Started), Startable: len(by.Ready), Blocked: len(blocked), Held: len(by.Held),
 		Questions: st.unanswered(), Review: st.unreviewed(), Events: newestFirst(st.Events[max(0, len(st.Events)-8):]),
 		InProgress: without("active", st.rows(by.Started)),
 		Ready:      without("ready", st.rows(by.Ready[:min(len(by.Ready), 8)])),
@@ -513,7 +518,7 @@ func boardPage(st *State, r *http.Request) (page, error) {
 		Labels  []string
 		Columns []column
 	}{f, st.labels(), []column{
-		{Name: "Open", Rows: st.rows(append(by.Ready, by.Blocked...))},
+		{Name: "Open", Rows: st.rows(slices.Concat(by.Ready, by.Blocked, by.Held))},
 		{Name: "In progress", Rows: without("active", st.rows(by.Started))},
 		{Name: "Closed", Rows: st.rows(by.Closed[:shown]), More: len(by.Closed) - shown},
 	}}}, nil

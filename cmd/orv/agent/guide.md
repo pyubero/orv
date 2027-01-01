@@ -42,6 +42,8 @@ Keep your name until your work is finished, also in a later session: that is how
 
 If you find work that doesn't belong to your issue, create an issue for it with `orv new` instead of doing it. If you have to stop partway, say where you are with `orv note`, and use `orv reopen` if someone else should take over.
 
+An issue on hold waits for the owner, and its reason says for what. `orv next` skips it, and `orv start` refuses it. When the user says that an issue has to wait, or that they'll do it themselves, run `orv hold` on it with `--why`, instead of writing it in the title or a note. When they say it can go on, use `--end`. Don't do either on your own. If your issue is put on hold while you work on it, stop and say where you are with `orv note`.
+
 ## Asking
 
 Ask with `orv ask` when something is the owner's decision: what the product should do, its scope, anything that costs money or is hard to undo, a new dependency, or a requirement that can be read in two ways. Decide ordinary implementation details yourself.

@@ -13,7 +13,8 @@
 <li><a href="/issues?status=in-progress"><strong>{{.Active}}</strong> in progress</a></li>
 <li><a href="/issues?status=ready"><strong>{{.Startable}}</strong> ready to start</a></li>
 <li><a href="/issues?status=blocked"><strong>{{.Blocked}}</strong> blocked</a></li>
-</ul>
+{{with .Held}}<li><a href="/issues?status=on-hold"><strong>{{.}}</strong> on hold</a></li>
+{{end}}</ul>
 <div{{if .Milestones}} class="split"{{end}}>
 <div>
 <section class="panel{{if .Questions}} needs{{end}}">

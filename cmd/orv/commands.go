@@ -177,6 +177,9 @@ func (st *State) stateText(is *Issue) string {
 	if blocked := st.blockedBy(is); len(blocked) > 0 {
 		parts = append(parts, "blocked by "+strings.Join(blocked, ", "))
 	}
+	if hold := st.holdText(is); hold != "" {
+		parts = append(parts, hold)
+	}
 	return strings.Join(parts, ", ")
 }
 
@@ -367,7 +370,7 @@ func cmdEdit(args []string) error {
 type issueFilter struct{ Status, Label, Milestone string }
 
 // issueStatuses are the values a filter accepts. An empty one means not closed.
-var issueStatuses = []string{statusOpen, statusInProgress, "ready", "blocked", statusClosed, "all"}
+var issueStatuses = []string{statusOpen, statusInProgress, "ready", "blocked", "on-hold", statusClosed, "all"}
 
 func (st *State) filter(f issueFilter) ([]*Issue, error) {
 	if f.Status != "" && !slices.Contains(issueStatuses, f.Status) {
@@ -385,6 +388,8 @@ func (st *State) filter(f issueFilter) ([]*Issue, error) {
 			match = st.ready(is)
 		case "blocked":
 			match = is.Status != statusClosed && len(st.blockedBy(is)) > 0
+		case "on-hold":
+			match = st.heldBy(is) != nil
 		default:
 			match = is.Status == f.Status
 		}
@@ -595,6 +600,9 @@ func cmdStart(args []string) error {
 		}
 		if is.Status == statusClosed {
 			return nil, fmt.Errorf("%s is closed; reopen it first", id)
+		}
+		if held := st.heldBy(is); held != nil {
+			return nil, fmt.Errorf("%s is %s\n(if the owner says to go on, end the hold first: orv hold %s --end)", id, st.holdText(is), held.ID)
 		}
 		if is.Status == statusInProgress {
 			// Two unnamed agents share a name, so it doesn't prove a claim.
@@ -889,6 +897,13 @@ func headline(e Event) (what, note string) {
 		var w Withdrawal
 		json.Unmarshal(e.Data, &w) // already read once by rebuild
 		return "withdrew " + w.ID.String(), w.Note
+	case "issue.held", "issue.unheld":
+		var c issueChange
+		json.Unmarshal(e.Data, &c) // already read once by rebuild
+		if action == "held" {
+			return "put " + c.ID.String() + " on hold", c.Note
+		}
+		return "ended the hold on " + c.ID.String(), c.Note
 	}
 	switch kind {
 	case "project":

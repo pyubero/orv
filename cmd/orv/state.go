@@ -51,6 +51,7 @@ type Issue struct {
 	After     []ID
 	Status    string
 	Owner     string // who claimed it; empty unless in progress
+	Hold      string // why it is on hold; empty unless it is
 }
 
 type Milestone struct {
@@ -230,9 +231,13 @@ func (st *State) applyIssue(e Event, action string, c issueChange) error {
 		is.Status, is.Owner = statusInProgress, e.Actor
 	case "noted":
 	case "closed":
-		is.Status, is.Owner = statusClosed, ""
+		is.Status, is.Owner, is.Hold = statusClosed, "", ""
 	case "reopened":
 		is.Status, is.Owner = statusOpen, ""
+	case "held":
+		is.Status, is.Owner, is.Hold = statusOpen, "", c.Note
+	case "unheld":
+		is.Hold = ""
 	default:
 		return unknownEvent(e.Type)
 	}
@@ -288,12 +293,13 @@ func (st *State) blockedBy(is *Issue) []string {
 }
 
 func (st *State) ready(is *Issue) bool {
-	return is.Status == statusOpen && len(st.blockedBy(is)) == 0
+	return is.Status == statusOpen && len(st.blockedBy(is)) == 0 && st.heldBy(is) == nil
 }
 
 // groups holds issues by where they stand, each in exactly one group. Blocked
-// has only those that nobody has started.
-type groups struct{ Ready, Blocked, Started, Closed []*Issue }
+// has only those that nobody has started, and Held also those that are blocked
+// as well.
+type groups struct{ Ready, Blocked, Held, Started, Closed []*Issue }
 
 func (st *State) group(issues []*Issue) groups {
 	var by groups
@@ -303,6 +309,8 @@ func (st *State) group(issues []*Issue) groups {
 			by.Closed = append(by.Closed, is)
 		case is.Status == statusInProgress:
 			by.Started = append(by.Started, is)
+		case st.heldBy(is) != nil:
+			by.Held = append(by.Held, is)
 		case st.ready(is):
 			by.Ready = append(by.Ready, is)
 		default:
